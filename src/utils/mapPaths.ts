@@ -189,6 +189,14 @@ export function placePaths(
     return { origin: o ? { key: sel.originKey, x: o.x, z: o.z } : null, targets };
 }
 
+/**
+ * Whether a job label opens its hover popup (jobs, growth). With a paths card
+ * open a target keeps its plain chip: the card has the numbers.
+ */
+export function labelExpanded(hovered: boolean, pathMark: 'origin' | PathGroup | undefined, cardOpen: boolean): boolean {
+    return hovered && !(cardOpen && pathMark !== undefined && pathMark !== 'origin');
+}
+
 export function sameLevel(a: WorldLevel | null, b: WorldLevel | null): boolean {
     if (a === null || b === null) return a === b;
     return a.focusedFamily === b.focusedFamily && a.focusedContinent === b.focusedContinent;

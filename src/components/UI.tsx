@@ -6,7 +6,6 @@ import { SkillsModal } from './SkillsModal';
 import { useUserStore } from '../userStore';
 import { StartupIdeasModal } from './StartupIdeasModal';
 import { MethodologyModal } from './MethodologyModal';
-import { StudentGuideModal } from './Modals/StudentGuideModal';
 import { HealthCheckModal } from './Modals/HealthCheckModal';
 import { BLS_API, MAP_SIDEBAR } from '../config/constants';
 import RoleSelector from './RoleSelector';
@@ -29,6 +28,10 @@ import { GuidedTour } from './GuidedTour';
 import { toast } from './ui/Toast';
 import { IconInfo } from './ui/Icons';
 import { Z } from '../config/layers';
+
+// Loaded on first open. Its Career Paths card quotes the paths card's button,
+// which must stay out of the main bundle (audit T72).
+const StudentGuideModal = React.lazy(() => import('./Modals/StudentGuideModal').then((m) => ({ default: m.StudentGuideModal })));
 
 interface UIProps {
     /** True while /dashboard is showing. The map/3D chrome stays mounted
@@ -211,7 +214,13 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
         <div inert={dashboardOpen}>
             <IntroModal />
             <MethodologyModal isOpen={showMethodologyModal} onClose={() => setShowMethodologyModal(false)} />
-            <StudentGuideModal isOpen={showStudentGuide} onClose={() => setShowStudentGuide(false)} />
+            {showStudentGuide && (
+                <ErrorBoundary fallback={<></>}>
+                    <React.Suspense fallback={null}>
+                        <StudentGuideModal isOpen onClose={() => setShowStudentGuide(false)} />
+                    </React.Suspense>
+                </ErrorBoundary>
+            )}
             <HealthCheckModal isOpen={showHealthCheck} onClose={() => setShowHealthCheck(false)} />
 
             <Header

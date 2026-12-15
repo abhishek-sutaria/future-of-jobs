@@ -6,16 +6,31 @@ import { useEffect, useState } from 'react';
  * computed lazily so it never touches `window` during a server render.
  */
 export function useIsMobile(): boolean {
-    const [isMobile, setIsMobile] = useState(
-        () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+    return useMedia('(max-width: 767px)');
+}
+
+/**
+ * A short screen, such as a phone on its side: the `max-height: 480px` the
+ * year slider tightens at.
+ */
+export const SHORT_SCREEN = '(max-height: 480px)';
+
+export function useIsShort(): boolean {
+    return useMedia(SHORT_SCREEN);
+}
+
+function useMedia(query: string): boolean {
+    const [matches, setMatches] = useState(
+        () => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true
     );
 
     useEffect(() => {
-        const mq = window.matchMedia('(max-width: 767px)');
-        const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+        const mq = window.matchMedia?.(query);
+        if (!mq) return;
+        const onChange = (e: MediaQueryListEvent) => setMatches(e.matches);
         mq.addEventListener('change', onChange);
         return () => mq.removeEventListener('change', onChange);
-    }, []);
+    }, [query]);
 
-    return isMobile;
+    return matches;
 }

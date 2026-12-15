@@ -120,6 +120,39 @@ export function stageFitView(
     return { ...NO_STAGE_VIEW };
 }
 
+/** A row of the unslid picture that must stay in the free band, with the room it needs above and below it, in screen pixels. */
+export interface FitRow {
+    y: number;
+    above: number;
+    below: number;
+}
+
+/** The most a fit zooms the picture out, for a band too short to hold the rows otherwise. */
+export const MAX_FIT_SCALE = 6;
+
+/**
+ * `base` changed as little as it must for every row to sit between bandTop and
+ * bandBottom: a slide, and only when the rows are further apart than the band,
+ * a zoom-out of the picture too. Paths mode on phones fits its line ends with
+ * it, under the paths bar (which is taller than the field picker).
+ */
+export function fitRows(base: StageView, rows: readonly FitRow[], bandTop: number, bandBottom: number): StageView {
+    if (rows.length === 0) return base;
+    let scale = base.scale;
+    for (const low of rows) {
+        for (const high of rows) {
+            if (low.y > high.y) scale = Math.max(scale, (low.y - high.y) / Math.max(1, bandBottom - bandTop - low.below - high.above));
+        }
+    }
+    scale = Math.min(scale, MAX_FIT_SCALE);
+    // A row y lands at (y - offsetY) / scale on screen.
+    const least = Math.max(...rows.map((r) => r.y - scale * (bandBottom - r.below)));
+    const most = Math.min(...rows.map((r) => r.y - scale * (bandTop + r.above)));
+    // `base`'s own slide, rescaled about the middle of the band.
+    const wanted = base.offsetY + ((base.scale - scale) * (bandTop + bandBottom)) / 2;
+    return { offsetY: least > most ? (least + most) / 2 : Math.min(most, Math.max(least, wanted)), scale };
+}
+
 /**
  * Puts a StageView on the camera through setViewOffset: the picture slides by
  * offsetY and, past scale 1, shows that much more about the same centre. It

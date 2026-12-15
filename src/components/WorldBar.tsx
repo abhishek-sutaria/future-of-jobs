@@ -13,7 +13,7 @@ import { SchoolJobs } from './SchoolJobs';
 import { PathsBarHost } from './mapPaths/PathsHosts';
 import { highlightedRoles } from '../utils/iuSchools';
 import { getRoleEntries } from '../utils/roles';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsMobile, useIsShort } from '../hooks/useIsMobile';
 import { formatCount, formatGrowth, formatWorkersShort, growthColor } from '../utils/roleFormat';
 import { breadcrumbs, escapeGoesUp, familySummary, levelAnnouncement, levelKind, type Crumb, type WorldLevel } from '../utils/worldLevel';
 import { IconChevronDown, IconLayers } from './ui/Icons';
@@ -30,6 +30,27 @@ function barRight(frameRight: number, left: number, top: number, bottom: number)
         if (box.width > 0 && box.left > left && box.top < bottom && box.bottom > top) right = Math.min(right, box.left - 8);
     }
     return right;
+}
+
+/** The narrowest room the paths bar takes under the title on a short screen: its three chips and Show all in one row. */
+const SHORT_BAR_MIN_WIDTH = 420;
+
+/**
+ * On a short screen (a phone on its side) the header is tall only on its right,
+ * where the search sits under the buttons, and the paths bar needs the height:
+ * it goes under the title, stopping short of the search row. Null when there is
+ * not that much room, and the bar stays under the whole header.
+ */
+function underTitle(left: number): { top: number; width: number } | null {
+    const search = document.querySelector('[data-testid="header-career-paths"]')?.getBoundingClientRect();
+    const right = (search?.width ? search.left : 0) - 8;
+    if (right - left < SHORT_BAR_MIN_WIDTH) return null;
+    let bottom = 0;
+    for (const el of document.querySelectorAll('header h1, header button, header input')) {
+        const box = el.getBoundingClientRect();
+        if (box.width > 0 && box.left < right && box.right > left) bottom = Math.max(bottom, box.bottom);
+    }
+    return bottom > 0 ? { top: Math.round(bottom) + 4, width: Math.floor(right - left) } : null;
 }
 
 const CHROME_BUTTON = 'h-9 [@media(pointer:coarse)]:h-11 rounded-lg border bg-gray-900/70 backdrop-blur-sm text-xs font-semibold transition-colors';
@@ -159,6 +180,9 @@ export const WorldBar: React.FC = () => {
     // it, so the Back button and trail keep their place beside the field picker.
     const narrow = useIsMobile();
     const [top, setTop] = useState(112);
+    // Paths mode on a short screen: the room under the title (underTitle).
+    const short = useIsShort();
+    const [besideWidth, setBesideWidth] = useState<number | undefined>(undefined);
     // The frame is the room the bar may use; the bar inside it is only as wide
     // as what it shows, so the map's labels can use the rest.
     const frameRef = useRef<HTMLDivElement>(null);
@@ -194,8 +218,10 @@ export const WorldBar: React.FC = () => {
     // different heights across widths.
     useEffect(() => {
         const measure = () => {
+            const spot = short && pathsOn ? underTitle(frameRef.current?.getBoundingClientRect().left ?? 0) : null;
             const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 100;
-            setTop(Math.round(header) + 4);
+            setTop(spot?.top ?? Math.round(header) + 4);
+            setBesideWidth(spot?.width);
         };
         measure();
         // The header grows when it wraps (e.g. "Reset view" appearing on a
@@ -210,7 +236,7 @@ export const WorldBar: React.FC = () => {
             window.removeEventListener('resize', measure);
             window.removeEventListener('orientationchange', measure);
         };
-    }, []);
+    }, [short, pathsOn]);
 
     useEffect(() => {
         if (!open) return;
@@ -238,7 +264,10 @@ export const WorldBar: React.FC = () => {
             // Paths mode: Esc closes its card, then leaves it. Nothing underneath sees the key.
             if (world.pathsFrom) {
                 e.stopPropagation();
+                // On a short screen the bar's notes are a sheet of their own.
+                const notes = document.querySelector<HTMLButtonElement>('[data-paths-notes-close]');
                 if (world.pathsCard) world.setPathsCard(null);
+                else if (notes) notes.click();
                 else world.exitPaths();
                 return;
             }
@@ -323,9 +352,10 @@ export const WorldBar: React.FC = () => {
             ref={frameRef}
             className="absolute left-[calc(1rem+var(--safe-left))] right-[calc(1rem+var(--safe-right))] md:left-[calc(2rem+var(--safe-left))] md:right-[calc(2rem+var(--safe-right))] md:max-w-[66rem] pointer-events-none"
             // Open, the list must lie over the year slider, which outranks the bar.
-            style={{ top, zIndex: open || schoolOpen ? Z.sidebar : Z.base }}
+            // Beside the header it must lie over it: the header's right column takes taps across its whole box.
+            style={{ top, zIndex: open || schoolOpen ? Z.sidebar : besideWidth ? Z.header + 1 : Z.base }}
         >
-            <div ref={rootRef} data-world-bar data-tour="tour-fields" className="w-fit max-w-full flex flex-col gap-1.5" style={{ maxWidth }}>
+            <div ref={rootRef} data-world-bar data-tour="tour-fields" className="w-fit max-w-full flex flex-col gap-1.5" style={{ maxWidth: besideWidth ?? maxWidth }}>
                 <p className="sr-only" aria-live="polite">{levelAnnouncement(level, showingFields)}</p>
                 {pathsOn ? <PathsBarHost /> : (
                     <>

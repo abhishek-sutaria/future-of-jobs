@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Plane, Raycaster, Vector2, Vector3 } f
 import { Html } from '@react-three/drei';
 import { useStore } from '../../store';
 import { highlightKey, highlightOn, isHighlighted } from '../../utils/iuSchools';
-import { PATH_COLORS, PATH_GROUP_LABEL, type PathGroup } from '../../utils/mapPaths';
+import { labelExpanded, PATH_COLORS, PATH_GROUP_LABEL, type PathGroup } from '../../utils/mapPaths';
 import { arcEnds, DOT_HIT_PX, hitPathTarget, PATH_HIT } from '../../utils/mapPathsPointer';
 import { useWorldStore } from '../../worldStore';
 import { YEAR_MIN, YEAR_MAX } from '../../config/constants';
@@ -68,6 +68,7 @@ const groundHit = new Vector3();
  * the origin's and its targets', at any level. A click or hover on a target (its
  * end dot, label, peak or line) opens its card; a click never changes level.
  * Target labels are buttons for keyboards, in the order the lines are listed.
+ * While a card is open a target's label stays a plain chip, hovered or not.
  *
  * Every label keeps its world map position at every level and is drawn through
  * the view's map, so it rides along with its job or tile through a flight. A
@@ -106,6 +107,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
     const pathsSelection = useWorldStore((s) => s.pathsSelection);
+    const pathsCardOpen = useWorldStore((s) => s.pathsCard != null);
     // Paths mode dims and labels by its lit jobs only, with both filters paused.
     const highlight = useMemo(() => {
         const paths = pathsSelection?.litSocs ?? null;
@@ -639,6 +641,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                     : item.id === pathsSelection.originKey
                         ? 'origin'
                         : pathsSelection.shown.find((t) => t.key === item.id)?.group;
+                const expanded = labelExpanded(isHovered, pathMark, pathsCardOpen);
                 return (
                     <Html
                         key={lit ? `${pathsKey}|${item.id}` : item.id}
@@ -680,10 +683,10 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                                     }}
                                     className="pointer-events-none block text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                                 >
-                                    <PeakLabel peak={item.peak} expanded={isHovered} year={year} pathMark={pathMark} />
+                                    <PeakLabel peak={item.peak} expanded={expanded} year={year} pathMark={pathMark} />
                                 </button>
                             ) : (
-                                <PeakLabel peak={item.peak} expanded={isHovered} year={year} pathMark={pathMark} />
+                                <PeakLabel peak={item.peak} expanded={expanded} year={year} pathMark={pathMark} />
                             )}
                         </div>
                     </Html>

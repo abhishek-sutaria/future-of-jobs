@@ -4,18 +4,19 @@
  * No Claude call: only "Open job" can lead to one, through the role panel.
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../../store';
 import { useWorldStore } from '../../worldStore';
 import { Z } from '../../config/layers';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
 import { PATH_COLORS, PATH_GROUP_LABEL, PATHS_TEXT, TOP_COUNT, type PathsSelection, type PathsTarget, type StepGroup } from '../../utils/mapPaths';
 import { aiExposureFor, JOB_ZONE_NAMES } from '../../utils/careerPaths';
 import { aiView, payView, titleOf } from '../../utils/careerPathsView';
 import { roleScaleFor } from '../../utils/allRoleScale';
 import { getRoleEntries } from '../../utils/roles';
 import { pathsScreen } from '../world/pathsScreen';
-import { IconX } from '../ui/Icons';
+import { IconInfo, IconX } from '../ui/Icons';
 
 /** The card's hop button. Here, not in PATHS_TEXT: see audit T72. */
 export const PATHS_FROM_HERE = 'Paths from here';
@@ -33,6 +34,48 @@ const Dot: React.FC<{ color: string }> = ({ color }) => (
     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} aria-hidden="true" />
 );
 
+/** A sheet along the bottom of a phone screen, above the year slider and the safe area. */
+const SHEET = 'pointer-events-auto fixed left-0 right-0 bottom-0 overflow-y-auto custom-scrollbar rounded-t-2xl border-t border-cyan-400/30 bg-gray-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 text-gray-300 pl-[calc(12px+var(--safe-left))] pr-[calc(12px+var(--safe-right))]';
+const CLOSE = 'shrink-0 inline-flex items-center justify-center w-7 h-7 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 rounded-md text-gray-400 hover:text-white hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300';
+
+/** A sheet stops under the paths bar, so it never hides it, and never takes more than half the screen. */
+function fitSheet(el: HTMLElement): void {
+    const bar = document.querySelector('[data-world-bar]')?.getBoundingClientRect();
+    const under = bar && bar.height > 0 ? window.innerHeight - bar.bottom - 4 : Infinity;
+    el.style.maxHeight = `${Math.min(window.innerHeight / 2, under)}px`;
+}
+
+/**
+ * The bar's notes on a short screen, behind its "i" button: the bar has no
+ * height to spare there. The close button is also what Esc presses (WorldBar).
+ */
+const NotesSheet: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => {
+    const box = useRef<HTMLDivElement>(null);
+    const close = useRef<HTMLButtonElement>(null);
+    useLayoutEffect(() => {
+        if (box.current) fitSheet(box.current);
+    });
+    useEffect(() => {
+        close.current?.focus();
+        const outside = (e: PointerEvent) => {
+            if (!(e.target as Element | null)?.closest?.('[data-paths-notes-sheet], [data-paths-notes-open]')) onClose();
+        };
+        document.addEventListener('pointerdown', outside, true);
+        return () => document.removeEventListener('pointerdown', outside, true);
+    }, [onClose]);
+    return createPortal(
+        <div ref={box} role="dialog" aria-label="About these lines" data-testid="paths-notes-sheet" data-paths-notes-sheet className={`${SHEET} pt-2 pb-[calc(8px+var(--safe-bottom))]`} style={{ zIndex: Z.sidebar }}>
+            <div className="flex items-start gap-2">
+                <div className="flex-1 min-w-0 self-center flex flex-col gap-1 text-xs leading-snug">{children}</div>
+                <button ref={close} type="button" onClick={onClose} aria-label="Close" data-paths-notes-close className={CLOSE}>
+                    <IconX size={14} aria-hidden="true" />
+                </button>
+            </div>
+        </div>,
+        document.body,
+    );
+};
+
 export const PathsBar: React.FC = () => {
     const from = useWorldStore((s) => s.pathsFrom);
     const trail = useWorldStore((s) => s.pathsTrail);
@@ -41,6 +84,18 @@ export const PathsBar: React.FC = () => {
     const filters = useWorldStore((s) => s.pathsFilters);
     const showAll = useWorldStore((s) => s.pathsShowAll);
     const jobs = useStore((s) => s.jobs);
+    // A short screen (a phone on its side): tighter, with the notes behind "i".
+    const short = useIsShort();
+    const [notesOpen, setNotesOpen] = useState(false);
+    const info = useRef<HTMLButtonElement>(null);
+    const closeNotes = useCallback(() => {
+        setNotesOpen(false);
+        if (document.activeElement?.closest('[data-paths-notes-sheet]')) info.current?.focus();
+    }, []);
+    // A card takes the sheet's place.
+    useEffect(() => useWorldStore.subscribe((s, prev) => {
+        if (s.pathsCard && s.pathsCard !== prev.pathsCard) setNotesOpen(false);
+    }), []);
     if (!from) return null;
 
     const world = useWorldStore.getState();
@@ -48,12 +103,21 @@ export const PathsBar: React.FC = () => {
     const key = trail[trail.length - 1]?.key;
     const title = selection?.originTitle ?? getRoleEntries(jobs).find((e) => e.key === key)?.title ?? titleOf(from);
     const ready = status === 'ready' && selection ? selection : null;
+    const chip = short ? `${BUTTON} !px-2` : BUTTON;
+    const notes = (
+        <>
+            <p>{PATHS_TEXT.meaning}</p>
+            {ready && ready.originHasLevel && ready.counts.none > 0 && <p>{PATHS_TEXT.noLevelNote}</p>}
+            {ready && !ready.originHasLevel && <p>{PATHS_TEXT.originNoLevel}</p>}
+            {ready && ready.notOnMap > 0 && <p>{PATHS_TEXT.notOnMap(ready.notOnMap)}</p>}
+        </>
+    );
 
     return (
         <section
             aria-label="Paths on the map"
             data-testid="paths-bar"
-            className="pointer-events-auto w-[34rem] max-w-full flex flex-col gap-1.5 rounded-xl border border-cyan-400/25 bg-gray-900/80 backdrop-blur-sm p-2"
+            className={`pointer-events-auto w-[34rem] max-w-full flex flex-col gap-1.5 rounded-xl border border-cyan-400/25 bg-gray-900/80 backdrop-blur-sm ${short ? 'p-1.5' : 'p-2'}`}
         >
             <div className="flex items-start gap-2">
                 <h2 className="flex-1 min-w-0 self-center text-sm font-bold text-white leading-snug break-words" data-testid="paths-title">
@@ -62,6 +126,23 @@ export const PathsBar: React.FC = () => {
                 {trail.length > 1 && (
                     <button type="button" onClick={world.backPaths} className={`${PLAIN} shrink-0`} data-testid="paths-back">
                         ← {PATHS_TEXT.back}
+                    </button>
+                )}
+                {short && (
+                    <button
+                        ref={info}
+                        type="button"
+                        onClick={() => {
+                            if (!notesOpen) world.setPathsCard(null);
+                            setNotesOpen(!notesOpen);
+                        }}
+                        aria-label="About these lines"
+                        aria-expanded={notesOpen}
+                        className={`${PLAIN} shrink-0 min-w-8 [@media(pointer:coarse)]:min-w-[44px]`}
+                        data-testid="paths-info"
+                        data-paths-notes-open
+                    >
+                        <IconInfo size={14} aria-hidden="true" />
                     </button>
                 )}
                 <button type="button" onClick={() => world.exitPaths()} aria-label="Exit paths" className={`${PLAIN} shrink-0`} data-testid="paths-exit">
@@ -91,7 +172,7 @@ export const PathsBar: React.FC = () => {
                                 disabled={count === 0}
                                 onClick={() => world.setPathsFilter(g, !on)}
                                 data-testid={`paths-chip-${g}`}
-                                className={`${BUTTON} disabled:opacity-50 ${on ? 'text-white' : 'text-gray-400 border-white/20 bg-transparent'}`}
+                                className={`${chip} disabled:opacity-50 ${on ? 'text-white' : 'text-gray-400 border-white/20 bg-transparent'}`}
                                 style={on ? { backgroundColor: `${PATH_COLORS[g]}33`, borderColor: `${PATH_COLORS[g]}99` } : undefined}
                             >
                                 <Dot color={PATH_COLORS[g]} />
@@ -100,19 +181,16 @@ export const PathsBar: React.FC = () => {
                         );
                     })}
                     {ready.total > TOP_COUNT && (
-                        <button type="button" onClick={() => world.setPathsShowAll(!showAll)} className={PLAIN} data-testid="paths-show-all">
+                        <button type="button" onClick={() => world.setPathsShowAll(!showAll)} className={`${PLAIN}${short ? ' !px-2' : ''}`} data-testid="paths-show-all">
                             {showAll ? PATHS_TEXT.topFive : PATHS_TEXT.showAll(ready.total)}
                         </button>
                     )}
                 </div>
             )}
 
-            <div className="flex flex-col gap-0.5 text-[10px] leading-snug text-gray-400" data-testid="paths-notes">
-                <p>{PATHS_TEXT.meaning}</p>
-                {ready && ready.originHasLevel && ready.counts.none > 0 && <p>{PATHS_TEXT.noLevelNote}</p>}
-                {ready && !ready.originHasLevel && <p>{PATHS_TEXT.originNoLevel}</p>}
-                {ready && ready.notOnMap > 0 && <p>{PATHS_TEXT.notOnMap(ready.notOnMap)}</p>}
-            </div>
+            {short ? notesOpen && <NotesSheet onClose={closeNotes}>{notes}</NotesSheet> : (
+                <div className="flex flex-col gap-0.5 text-[10px] leading-snug text-gray-400" data-testid="paths-notes">{notes}</div>
+            )}
 
             <p className="sr-only" aria-live="polite">
                 {ready ? `Paths from ${title}: ${ready.shown.length} similar jobs shown.` : ''}
@@ -162,7 +240,10 @@ export const PathsCard: React.FC = () => {
     const from = useWorldStore((s) => s.pathsFrom);
     const selection = useWorldStore((s) => s.pathsSelection);
     const jobs = useStore((s) => s.jobs);
-    const phone = useIsMobile();
+    const narrow = useIsMobile();
+    const short = useIsShort();
+    // A phone, upright or on its side: the card is a bottom sheet.
+    const phone = narrow || short;
     const box = useRef<HTMLDivElement>(null);
     const first = useRef<HTMLButtonElement>(null);
     /** A press that began on this card. */
@@ -175,10 +256,15 @@ export const PathsCard: React.FC = () => {
         pressed.current = false;
     }, [card?.key]);
 
-    // Desktop: beside the pointer, inside the window and above the year slider.
+    // A sheet stops under the bar. Desktop: beside the pointer, inside the window and above the year slider.
     useLayoutEffect(() => {
         const el = box.current;
-        if (!el || !card || phone) return;
+        if (!el || !card) return;
+        if (phone) {
+            el.style.left = el.style.top = '';
+            fitSheet(el);
+            return;
+        }
         const slider = document.querySelector('[data-tour="tour-slider"]')?.getBoundingClientRect();
         const bottom = (slider && slider.height > 0 ? slider.top : window.innerHeight) - EDGE;
         el.style.maxHeight = `${bottom - EDGE}px`;
@@ -210,6 +296,12 @@ export const PathsCard: React.FC = () => {
         world.openRole(entry);
     };
 
+    const close = (place: string) => (
+        <button type="button" onClick={() => world.setPathsCard(null)} aria-label="Close" className={`${CLOSE} ${place}`}>
+            <IconX size={14} aria-hidden="true" />
+        </button>
+    );
+
     return (
         <div
             ref={box}
@@ -237,36 +329,29 @@ export const PathsCard: React.FC = () => {
                     e.stopPropagation();
                 }
             }}
-            className={`pointer-events-auto fixed overflow-y-auto custom-scrollbar border-cyan-400/30 bg-gray-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 text-gray-300 ${
-                phone
-                    ? 'left-0 right-0 bottom-0 max-h-[50vh] rounded-t-2xl border-t pt-3 pl-[calc(12px+var(--safe-left))] pr-[calc(12px+var(--safe-right))] pb-[calc(12px+var(--safe-bottom))]'
-                    : 'w-[280px] rounded-xl border p-3'
-            }`}
+            className={phone
+                ? `${SHEET} ${short ? 'pt-2 pb-[calc(8px+var(--safe-bottom))] flex items-start gap-3' : 'pt-3 pb-[calc(12px+var(--safe-bottom))]'}`
+                : 'pointer-events-auto fixed overflow-y-auto custom-scrollbar w-[280px] rounded-xl border border-cyan-400/30 bg-gray-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 text-gray-300 p-3'}
             style={{ zIndex: Z.sidebar }}
         >
-            <div className="flex items-start gap-2">
-                <h3 className="flex-1 min-w-0 text-sm font-semibold text-white leading-snug break-words" data-testid="paths-card-title">{target.title}</h3>
-                <button
-                    type="button"
-                    onClick={() => world.setPathsCard(null)}
-                    aria-label="Close"
-                    className="order-last shrink-0 inline-flex items-center justify-center w-7 h-7 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 -mt-1 -mr-1 rounded-md text-gray-400 hover:text-white hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-                >
-                    <IconX size={14} aria-hidden="true" />
-                </button>
+            <div className={short ? 'flex-1 min-w-0 self-center' : undefined}>
+                <div className="flex items-start gap-2">
+                    <h3 className="flex-1 min-w-0 text-sm font-semibold text-white leading-snug break-words" data-testid="paths-card-title">{target.title}</h3>
+                    {!short && close('order-last -mt-1 -mr-1')}
+                </div>
+                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug" data-testid="paths-card-step">
+                    <span className="mt-[2px] flex"><Dot color={target.color} /></span>
+                    <span>{stepLine(selection, target)}</span>
+                </p>
+                <p className="mt-1.5 text-[11px] leading-snug tabular-nums" title={pay.title} data-testid="paths-card-pay">
+                    {pay.change?.kind === 'change' ? `Pay: ${pay.exact} a year (median, BLS May 2025)` : `Pay: ${pay.exact}`}
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 text-[11px] leading-snug tabular-nums" data-testid="paths-card-ai">
+                    <Dot color={ai.color} />
+                    {ai.band === 'not scored' ? 'AI Exposure: not scored' : `AI Exposure ${ai.percentText}`}
+                </p>
             </div>
-            <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-snug" data-testid="paths-card-step">
-                <span className="mt-[2px] flex"><Dot color={target.color} /></span>
-                <span>{stepLine(selection, target)}</span>
-            </p>
-            <p className="mt-1.5 text-[11px] leading-snug tabular-nums" title={pay.title} data-testid="paths-card-pay">
-                {pay.change?.kind === 'change' ? `Pay: ${pay.exact} a year (median, BLS May 2025)` : `Pay: ${pay.exact}`}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-[11px] leading-snug tabular-nums" data-testid="paths-card-ai">
-                <Dot color={ai.color} />
-                {ai.band === 'not scored' ? 'AI Exposure: not scored' : `AI Exposure ${ai.percentText}`}
-            </p>
-            <div className={`mt-2.5 flex gap-1.5 ${phone ? 'flex-col' : ''}`}>
+            <div className={short ? 'w-44 shrink-0 flex flex-col gap-1.5' : `mt-2.5 flex gap-1.5 ${phone ? 'flex-col' : ''}`}>
                 <button
                     ref={first}
                     type="button"
@@ -279,6 +364,7 @@ export const PathsCard: React.FC = () => {
                     {PATHS_TEXT.openJob}
                 </button>
             </div>
+            {short && close('')}
         </div>
     );
 };
