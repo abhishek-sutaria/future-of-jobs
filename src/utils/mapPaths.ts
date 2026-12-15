@@ -20,7 +20,11 @@ export const TOP_COUNT = 5;
 export const PATH_COLORS: Readonly<Record<PathGroup, string>> = { up: '#38bdf8', same: '#a78bfa', down: '#f472b6', none: '#94a3b8' };
 /** Must equal careerPathsView GROUP_LABEL (a test checks). */
 export const PATH_GROUP_LABEL: Readonly<Record<PathGroup, string>> = { up: 'Step up', same: 'Same level', down: 'Step down', none: 'Level not available' };
-/** Fixed wording, read by the UI and the tests. */
+/**
+ * Fixed wording, read by the UI and the tests. This object ships in the main
+ * bundle; the card's hop label (PATHS_FROM_HERE) lives in PathsUi instead, so
+ * audit T72 can tell by it that the bar and card stayed lazy.
+ */
 export const PATHS_TEXT = {
     button: 'Show paths on map',
     seeOnMap: 'See on map',
@@ -37,7 +41,6 @@ export const PATHS_TEXT = {
     noLinks: 'O*NET lists no related jobs for this one.',
     back: 'Back',
     exit: 'Exit',
-    pathsFromHere: 'Paths from here',
     openJob: 'Open job',
 } as const;
 

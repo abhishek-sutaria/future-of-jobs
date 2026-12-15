@@ -379,6 +379,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
         useStore.getState().setSelectedJob(null);
         set({ selectedOccupationSoc: null });
         get().closeCareerPaths({ restoreFocus: false });
+        // The lines are on the 3D map: go there first (from the state map, the
+        // tasks view or the dashboard), while pathsFrom is not yet set.
+        const main = useStore.getState();
+        if (main.route !== 'map') main.navigate('map');
+        if (main.mapView !== 'globe') main.setMapView('globe');
         const s = get();
         set({
             pathsPrevLevel: s.pathsFrom ? s.pathsPrevLevel : { focusedFamily: s.focusedFamily, focusedContinent: s.focusedContinent },

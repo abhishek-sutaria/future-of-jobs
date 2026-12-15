@@ -4,7 +4,8 @@ import { BufferAttribute, BufferGeometry, Plane, Raycaster, Vector2, Vector3 } f
 import { Html } from '@react-three/drei';
 import { useStore } from '../../store';
 import { highlightKey, highlightOn, isHighlighted } from '../../utils/iuSchools';
-import { PATH_COLORS, type PathGroup } from '../../utils/mapPaths';
+import { PATH_COLORS, PATH_GROUP_LABEL, type PathGroup } from '../../utils/mapPaths';
+import { arcEnds, DOT_HIT_PX, hitPathTarget, PATH_HIT } from '../../utils/mapPathsPointer';
 import { useWorldStore } from '../../worldStore';
 import { YEAR_MIN, YEAR_MAX } from '../../config/constants';
 import { CONTINENT_DISPLAY_NAMES } from '../../config/continents';
@@ -23,6 +24,7 @@ import { LABEL_FADE_MS, type LabelDecision } from '../../utils/labelLevel';
 import { buildLabelCandidates, familyMarker, groupMarker, labelWeights, markerOnStage, peakMarker, regionMarker, sortMarkers, stageMarkerHeights, stagePeakMarker, type GroundMap, type MarkerItem } from './labelCandidates';
 import { prefersReducedMotion } from './worldCamera';
 import { worldPointer } from './worldPointer';
+import { pathsScreen } from './pathsScreen';
 import { displayToWorld, layerOf, stageSurfaceAt, toDisplayX, toDisplayZ, worldView } from './worldView';
 import { WORLD_LAYER } from '../../utils/stageTransition';
 import { UNSCORED_LABEL } from '../../utils/blsScores';
@@ -63,7 +65,9 @@ const groundHit = new Vector3();
  * always shown them.
  *
  * In Paths mode (docs/plans/map-paths.md) the only labels, hovers and hits are
- * the origin's and its targets', at any level, and a click changes nothing.
+ * the origin's and its targets', at any level. A click or hover on a target (its
+ * end dot, label, peak or line) opens its card; a click never changes level.
+ * Target labels are buttons for keyboards, in the order the lines are listed.
  *
  * Every label keeps its world map position at every level and is drawn through
  * the view's map, so it rides along with its job or tile through a flight. A
@@ -385,6 +389,35 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             return code && stage.tiles.some((t) => t.code === code) ? code : null;
         };
 
+        // Paths mode: the target under the pointer. Its end dot is drawn over the
+        // labels, then its label, then its peak or line.
+        const hitTarget = (x: number, y: number, touch: boolean): string | null => {
+            const selection = useWorldStore.getState().pathsSelection;
+            if (!selection || !pathsScreen.visible) return null;
+            const targets = new Set(selection.shown.map((t) => t.key));
+            const ends = arcEnds(pathsScreen.arcs);
+            const dot = hitPathTarget(x, y, ends, new Map(), targets, DOT_HIT_PX);
+            if (dot) return dot;
+            const label = hitLabel(x, y);
+            if (label?.kind === 'peak') return targets.has(label.id) ? label.id : null;
+            const radius = touch ? PATH_HIT.touch : PATH_HIT.mouse;
+            return hitPathTarget(x, y, ends, pathsScreen.arcs, targets, radius.peak, radius.line);
+        };
+        const openCard = (key: string, clientX: number, clientY: number, pinned: boolean) => {
+            const world = useWorldStore.getState();
+            const target = world.pathsSelection?.shown.find((t) => t.key === key);
+            if (!target) return;
+            pathsScreen.opener = null;
+            world.setPathsCard({ key, soc: target.soc, x: clientX, y: clientY, pinned });
+        };
+        // The pointer left a hovered card's target: the card lingers, so it can be reached.
+        const hoverOutCard = () => {
+            const world = useWorldStore.getState();
+            if (!world.pathsCard || world.pathsCard.pinned) return;
+            pathsScreen.hoverOut = true;
+            world.setPathsCard(null);
+        };
+
         const onDown = (e: PointerEvent) => {
             if (e.button !== 0) return;
             downX = e.clientX;
@@ -397,8 +430,14 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 10 || performance.now() - downT >= 500) return;
             const { x, y, w, h } = local(e.clientX, e.clientY);
             const world = useWorldStore.getState();
-            // Paths mode: a click never changes level or opens a job (its own clicks come in Step 4).
-            if (world.pathsFrom) return;
+            // Paths mode: a click opens a target's card or, on empty map, closes it. Never the level.
+            if (world.pathsFrom) {
+                if (!pathsScreen.visible) return;
+                const key = hitTarget(x, y, e.pointerType === 'touch');
+                if (key) openCard(key, e.clientX, e.clientY, true);
+                else world.setPathsCard(null);
+                return;
+            }
             const label = hitLabel(x, y);
             const peak = label ? null : hitPeak(x, y);
             const stage = stageRef.current;
@@ -444,6 +483,19 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             const peak = label ? null : hitPeak(x, y);
             const hoverPeak = label?.kind === 'peak' ? label.peak : peak;
             const world = useWorldStore.getState();
+            if (world.pathsFrom) {
+                worldPointer.hoverRegion = null;
+                worldPointer.hoverFamily = null;
+                worldPointer.hoverPeakContinent = null;
+                worldPointer.hoverPeakIndex = -1;
+                const key = hitTarget(x, y, false);
+                setHoveredId(key ?? hoverPeak?.entry.key ?? null);
+                el.style.cursor = key ? 'pointer' : '';
+                if (world.pathsCard?.pinned) return;
+                if (!key) hoverOutCard();
+                else if (world.pathsCard?.key !== key) openCard(key, e.clientX, e.clientY, false);
+                return;
+            }
             const focusedNow = world.focusedContinent;
             const stage = stageRef.current;
             const under = stage ? hitStage(x, y, w, h, stage) : levelKind(world) === 'world' && g ? regionAt(scene.layout.regions, g.x, g.z)?.code ?? null : null;
@@ -469,7 +521,10 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             el.style.cursor = hoverFamily != null || hoverPeak || (region && region !== focusedNow) ? 'pointer' : '';
         };
 
-        const onLeave = () => {
+        const onLeave = (e: PointerEvent) => {
+            // Onto the card itself is not leaving it. React has already told the
+            // card the pointer arrived by the time this native event fires.
+            if (!(e.relatedTarget as Element | null)?.closest?.('[data-paths-card]')) hoverOutCard();
             setHoveredId(null);
             worldPointer.hoverRegion = null;
             worldPointer.hoverFamily = null;
@@ -491,6 +546,13 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             el.style.cursor = '';
         };
     }, [gl, getThree, scene]);
+
+    // A hovered card belongs to a still map: orbiting or zooming closes it.
+    useEffect(() => {
+        if (!isOrbiting) return;
+        const world = useWorldStore.getState();
+        if (world.pathsCard && !world.pathsCard.pinned) world.setPathsCard(null);
+    }, [isOrbiting]);
 
     // Leader lines for every peak label in one draw call.
     const leaderGeometry = useMemo(() => {
@@ -561,12 +623,16 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
 
     // A hovered region has no label of its own at the broad view, and must not dim the family names.
     const anyHover = items.some((item) => item.id === hoveredId);
+    // Paths mode mounts its labels in the lines' order (origin, then O*NET order),
+    // and again when the lit set changes, so Tab walks them in that order.
+    const lit = pathsSelection ? [...pathsSelection.litKeys] : null;
+    const mounted = lit ? [...items].sort((a, b) => lit.indexOf(a.id) - lit.indexOf(b.id)) : items;
     return (
         <group>
             <lineSegments geometry={leaderGeometry} frustumCulled={false}>
                 <lineBasicMaterial color="#ffffff" transparent opacity={0.55} />
             </lineSegments>
-            {items.map((item) => {
+            {mounted.map((item) => {
                 const isHovered = item.id === hoveredId || item.id === tappedKey;
                 const pathMark = !pathsSelection || item.kind !== 'peak'
                     ? undefined
@@ -575,7 +641,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                         : pathsSelection.shown.find((t) => t.key === item.id)?.group;
                 return (
                     <Html
-                        key={item.id}
+                        key={lit ? `${pathsKey}|${item.id}` : item.id}
                         position={[item.x, item.tipY, item.z]}
                         center
                         calculatePosition={() => placements.current.get(item.id) ?? HIDDEN_LABEL_POSITION}
@@ -599,6 +665,23 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                                 <GroupLabel group={item.group} />
                             ) : item.kind === 'family' ? (
                                 <FamilyLabel family={item.family} highlighted={isHovered} leaving={fading} />
+                            ) : pathMark && pathMark !== 'origin' ? (
+                                // Keyboards and screen readers open the card here; pointers go through the canvas.
+                                <button
+                                    type="button"
+                                    data-path-target={item.id}
+                                    aria-label={`${item.peak.entry.title}, ${PATH_GROUP_LABEL[pathMark]}`}
+                                    onFocus={() => setHoveredId(item.id)}
+                                    onBlur={() => setHoveredId(null)}
+                                    onClick={(e) => {
+                                        const box = e.currentTarget.getBoundingClientRect();
+                                        pathsScreen.opener = e.currentTarget;
+                                        useWorldStore.getState().setPathsCard({ key: item.id, soc: item.peak.entry.soc, x: box.left + box.width / 2, y: box.top + box.height / 2, pinned: true });
+                                    }}
+                                    className="pointer-events-none block text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                                >
+                                    <PeakLabel peak={item.peak} expanded={isHovered} year={year} pathMark={pathMark} />
+                                </button>
                             ) : (
                                 <PeakLabel peak={item.peak} expanded={isHovered} year={year} pathMark={pathMark} />
                             )}

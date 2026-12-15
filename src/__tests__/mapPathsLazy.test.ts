@@ -45,3 +45,11 @@ describe('the path lines stay out of the main bundle', () => {
         expect(src).toMatch(/\{pathsSelection && \(\s*<React\.Suspense fallback=\{null\}>[\s\S]{0,200}<PathArcs scene=\{scene\} onReady=\{bumpInteraction\} \/>/);
     });
 });
+
+describe('the path lines’ timing', () => {
+    it('does not use the R3F clock, which restarts when the frame loop wakes and would hide the lines', () => {
+        const src = readFileSync(join(SRC, ARCS), 'utf8');
+        expect(src).not.toMatch(/clock\.(elapsedTime|getElapsedTime)/);
+        expect(src).toMatch(/const now = performance\.now\(\) \/ 1000;/);
+    });
+});
