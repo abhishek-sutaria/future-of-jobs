@@ -11,12 +11,14 @@ import { beginTransition, levelViewOf, viewAt, WORLD_LAYER, worldLevelView } fro
 import type { Rect } from '../../utils/worldLayout';
 import { levelKind, zoomedOutOfLevel } from '../../utils/worldLevel';
 import { attachWheelGate, flyingGate, landedGate, pressGate, releaseGate, stepGate, UNLANDED_GATE, WORLD_BASE, type ZoomOutGate } from '../../utils/zoomOutGate';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
 import { prefersReducedMotion, stopInertia, worldCamera } from './worldCamera';
 import {
-    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, stageFitView, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
+    applyStageView, atDistance, fitRows, framingDistance, NO_STAGE_VIEW, stageFitView, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
 } from './framing';
+import { pathsRows } from './pathsFit';
 import type { WorldScene } from './worldScene';
+import type { PathsSelection } from '../../utils/mapPaths';
 import { worldView } from './worldView';
 
 const FLY_MS = 900;
@@ -80,6 +82,10 @@ interface Flight {
  * in the middle of it (stageViewOffset), on a desktop only as far as it must to
  * clear the year slider (stageFitView), which a tall window does not need. The
  * camera itself stays on the live numbers.
+ *
+ * In Paths mode on a phone, at every level the world included, the picture also
+ * moves as far as it must to keep every line end and the origin's label below
+ * the paths bar and above the year slider (framing fitRows, pathsFit).
  * `homeDistance` is the distance of the default view (and Reset view), read once
  * like the rest of that framing; zoom counts from it or the current whole-world
  * framing, whichever is closer, so after a rotate both still read as zoomed out.
@@ -103,6 +109,10 @@ export const CameraRig: React.FC<{
     const gl = useThree((s) => s.gl);
     const getThree = useThree((s) => s.get);
     const isMobile = useIsMobile();
+    const isShort = useIsShort();
+    // What Paths mode's fit was last measured against.
+    const fitted = useRef({ selection: null as PathsSelection | null, stage: '', top: 0, bottom: 0 });
+    const scratch = useRef(new PerspectiveCamera());
     // The picture's slide now, where it is heading, and until when to re-measure
     // the chrome. Measured only then: at rest a Kelley note must not move the view.
     const picture = useRef<StageView>(NO_STAGE_VIEW);
@@ -264,16 +274,49 @@ export const CameraRig: React.FC<{
         const labels = labelsAt(kind, baseDistanceRef.current / distance, world.labels);
         if (labels !== world.labels) useWorldStore.setState({ labels });
 
-        if (kind === 'world') pictureGoal.current = NO_STAGE_VIEW;
+        // Paths mode on a phone: the bar is tall and changes with what it
+        // shows, so a new bar, stage or set of lines is measured again.
+        const phone = isMobile || isShort;
+        const selection = phone ? world.pathsSelection : null;
+        const last = fitted.current;
+        if (selection || last.selection) {
+            const band = selection ? freeBand() : null;
+            const stage = world.drawnStage?.key ?? '';
+            if (selection !== last.selection || stage !== last.stage || (band?.top ?? 0) !== last.top || (band?.bottom ?? 0) !== last.bottom) {
+                fitted.current = { selection, stage, top: band?.top ?? 0, bottom: band?.bottom ?? 0 };
+                measureUntil.current = now + CHROME_SETTLE_MS;
+            }
+        }
+        // While the next job's links load, the picture waits where it is.
+        const loading = phone && !!world.pathsFrom && !world.pathsSelection;
+
+        if (loading) { /* keep the goal */ }
+        else if (kind === 'world' && !selection) pictureGoal.current = NO_STAGE_VIEW;
         else if (flight.current || now < measureUntil.current) {
             const band = freeBand();
-            const level = worldView.level;
-            const outline = level && stageKey(world) === level.key ? mapRect(level.map, level.rect) : null;
-            pictureGoal.current = !band || !outline
+            // Before the first flight the view has no level yet: it is the world's.
+            const level = worldView.level ?? worldLevelView(EP_PATH_MAX);
+            const atLevel = (stageKey(world) ?? WORLD_LAYER) === level.key ? level : null;
+            const outline = atLevel && kind !== 'world' ? mapRect(atLevel.map, atLevel.rect) : null;
+            let goal: StageView = !band || !outline
                 ? NO_STAGE_VIEW
                 : isMobile
                     ? { offsetY: stageViewOffset(camera.fov, size.height, band.top, band.bottom, outline), scale: 1 }
                     : stageFitView(camera.fov, size.height, band.top, band.bottom, outline);
+            // Above the world the line ends stand on the stage's surface: wait for it.
+            const drawn = kind === 'world' ? undefined : worldView.surfaces.get(world.drawnStage?.key ?? '');
+            if (band && selection && atLevel && (kind === 'world' || drawn?.stage.key === atLevel.key)) {
+                const eye = scratch.current.copy(camera);
+                eye.clearViewOffset();
+                // In flight, look from where it will land.
+                if (flight.current) {
+                    eye.position.copy(flight.current.toP);
+                    eye.lookAt(flight.current.toT);
+                }
+                eye.updateMatrixWorld();
+                goal = fitRows(goal, pathsRows(eye, size.height, scene, selection, atLevel.map, drawn ?? null), band.top, band.bottom);
+            }
+            pictureGoal.current = goal;
         }
         const goal = pictureGoal.current;
         const step = prefersReducedMotion() ? 1 : 1 - Math.exp(-delta * VIEW_OFFSET_RATE);

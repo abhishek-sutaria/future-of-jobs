@@ -1,0 +1,11 @@
+curl -s localhost:5173/__mock/claude-calls  (FOJ_MOCK_CLAUDE=1 npm run dev)
+
+Before the first screenshot:
+{"calls":[],"savedAnswers":0,"saved":[]}
+
+After the last screenshot:
+{"calls":[{"feature":"analyze","at":1797311451006,"stream":false}],"savedAnswers":1,"saved":[{"role":"soc:29-1141","feature":"analyze","createdAt":"2026-12-15T05:10:51.008Z"}]}
+
+The calls after are the Registered Nurses role panel, opened to reach "Show paths on map"
+(desktop-chips-up-only and desktop-card). The mock saves its answer, so the second
+opening asks Claude nothing. Paths mode added no call.

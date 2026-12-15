@@ -287,6 +287,23 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                         compare heights within one, not across them.
                     </p>
                 </div>
+
+                <div className="h-px bg-white/[0.06]" />
+
+                <div className="space-y-2">
+                    <div className="flex items-center gap-2.5">
+                        <IconLayers size={18} className="text-cyan-400" />
+                        <h3 className="text-base font-semibold text-cyan-400">Career paths on the map</h3>
+                    </div>
+                    <p className="text-sm text-gray-300 leading-relaxed">
+                        The lines show the jobs O*NET 30.1 lists as related to the one you picked (Related
+                        Occupations: similar skills and work), not records of real job moves. The top 5 are
+                        O*NET&apos;s first five, in its own order. Colors compare O*NET Job Zones: blue is a step up
+                        (more preparation), violet the same level, pink a step down, and gray when O*NET gives no
+                        single Job Zone for one of the two jobs. Line ends sit on each peak at the year on the
+                        slider.
+                    </p>
+                </div>
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/[0.06] text-center">

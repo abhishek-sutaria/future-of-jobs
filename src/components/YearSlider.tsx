@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStore } from '../store';
+import { useWorldStore } from '../worldStore';
 import { Z } from '../config/layers';
 import { YEAR_MIN, YEAR_MAX, YEAR_RANGE } from '../config/constants';
 
@@ -7,6 +8,8 @@ export const YearSlider: React.FC = () => {
     const year = useStore((state) => state.year);
     const setYear = useStore((state) => state.setYear);
     const progress = ((year - YEAR_MIN) / YEAR_RANGE) * 100;
+    // Paths mode on a short screen: the caption goes, to leave the lines a band under the paths bar.
+    const pathsOn = useWorldStore((s) => s.pathsFrom != null);
 
     return (
         // Horizontal placement is width-dependent, in three bands:
@@ -19,7 +22,7 @@ export const YearSlider: React.FC = () => {
         <div className="absolute left-[var(--safe-left)] right-[var(--safe-right)] bottom-[calc(1.5rem+var(--safe-bottom))] [@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))] flex justify-center px-4 pr-[192px] md:max-[1199px]:pr-[264px] md:max-[1199px]:pl-[224px] pointer-events-none" style={{ zIndex: Z.timeBar }}>
             <div className="w-full max-w-2xl pointer-events-auto">
             <div data-tour="tour-slider" className="bg-gray-900/60 backdrop-blur-xl border border-cyan-400/25 rounded-2xl px-4 py-3 md:px-6 md:py-4 [@media(max-height:480px)]:!py-1.5 shadow-lg shadow-cyan-500/5 overflow-hidden">
-                <div className="mb-2 [@media(max-height:480px)]:!mb-1 min-w-0">
+                <div className={`mb-2 [@media(max-height:480px)]:!mb-1 min-w-0${pathsOn ? ' [@media(max-height:480px)]:hidden' : ''}`}>
                     <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">
                         Number of Jobs
                     </p>
@@ -28,9 +31,9 @@ export const YearSlider: React.FC = () => {
                     </p>
                 </div>
 
-                <div className="flex justify-between items-center mb-2 [@media(max-height:480px)]:!mb-0.5 text-sm font-medium tracking-widest gap-2 min-w-0">
+                <div className={`flex justify-between items-center mb-2 [@media(max-height:480px)]:!mb-0.5 text-sm font-medium tracking-widest gap-2 min-w-0${pathsOn ? ' [@media(max-height:480px)]:!mb-0 [@media(max-height:480px)]:!leading-none' : ''}`}>
                     <span className="text-gray-500 text-xs">{YEAR_MIN}</span>
-                    <span className="text-cyan-400 text-lg font-bold tabular-nums shrink-0 min-w-0 text-center" aria-live="polite">
+                    <span className={`text-cyan-400 text-lg font-bold tabular-nums shrink-0 min-w-0 text-center${pathsOn ? ' [@media(max-height:480px)]:!text-sm' : ''}`} aria-live="polite">
                         {year.toFixed(0)}
                     </span>
                     <span className="text-gray-500 text-xs">{YEAR_MAX}</span>

@@ -29,6 +29,8 @@ let root: Root;
 let container: HTMLDivElement;
 let fetchSpy: ReturnType<typeof vi.fn>;
 let phone = false;
+/** A phone on its side: `max-height: 480px`. */
+let short = false;
 const initialWorld = useWorldStore.getState();
 
 const q = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T & HTMLElement>(sel);
@@ -51,7 +53,9 @@ const level = () => ({ focusedFamily: world().focusedFamily, focusedContinent: w
 
 beforeAll(() => {
     window.matchMedia = ((query: string) => ({
-        matches: query.includes('prefers-reduced-motion') ? true : query.includes('max-width: 767px') || query.includes('pointer: coarse') ? phone : false,
+        matches: query.includes('prefers-reduced-motion') ? true
+            : query.includes('max-height: 480px') ? short
+                : query.includes('max-width: 767px') || query.includes('pointer: coarse') ? phone : false,
         media: query, onchange: null,
         addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {},
         dispatchEvent: () => false,
@@ -60,6 +64,7 @@ beforeAll(() => {
 
 beforeEach(() => {
     phone = false;
+    short = false;
     fetchSpy = vi.fn(async () => new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
     useWorldStore.setState(initialWorld, true);
@@ -368,6 +373,60 @@ describe('the card', () => {
         await act(async () => world().setPathsCard({ key: target.key, soc: target.soc, x: 10, y: 10, pinned: false }));
         await act(async () => world().setPathsCard(null));
         expect(testid('paths-card')).toBeNull();
+    });
+});
+
+describe('on a short screen (a phone on its side)', () => {
+    const esc = () => act(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+    const sheet = () => testid('paths-notes-sheet');
+
+    async function showShortBar() {
+        short = true;
+        await render(<><WorldBar /><PathsCardHost /></>);
+        await ready();
+        await until(() => testid('paths-chips'), 'the paths bar');
+    }
+
+    it('puts the notes behind an “i” button, in a bottom sheet', async () => {
+        await showShortBar();
+        expect(testid('paths-notes')).toBeNull();
+        expect(sheet()).toBeNull();
+        await click(testid('paths-info'));
+        expect(sheet()!.textContent).toContain(PATHS_TEXT.meaning);
+        expect(sheet()!.textContent).toContain(PATHS_TEXT.noLevelNote);
+        expect(sheet()!.className).toContain('bottom-0');
+        await click(sheet()!.querySelector('[aria-label="Close"]'));
+        expect(sheet()).toBeNull();
+        expect(world().pathsFrom).toBe('29-1141');
+    });
+
+    it('has no “i” button on any other screen', async () => {
+        await showBar();
+        expect(testid('paths-info')).toBeNull();
+        expect(notes()).toContain(PATHS_TEXT.meaning);
+    });
+
+    it('Esc closes the notes first, then exits', async () => {
+        await showShortBar();
+        await click(testid('paths-info'));
+        await esc();
+        expect(sheet()).toBeNull();
+        expect(world().pathsFrom).toBe('29-1141');
+        await esc();
+        expect(world().pathsFrom).toBeNull();
+    });
+
+    it('shows one sheet at a time: the card is a bottom sheet and takes the notes’ place', async () => {
+        await showShortBar();
+        await click(testid('paths-info'));
+        await act(async () => world().setPathsCard({ key: 'soc:29-1171', soc: '29-1171', x: 1, y: 1, pinned: true }));
+        await until(() => testid('paths-card'), 'the card');
+        expect(sheet()).toBeNull();
+        expect(testid('paths-card')!.className).toContain('bottom-0');
+        expect(testid('paths-card')!.querySelectorAll('[aria-label="Close"]')).toHaveLength(1);
+        await click(testid('paths-info'));
+        expect(world().pathsCard).toBeNull();
+        expect(sheet()).not.toBeNull();
     });
 });
 
