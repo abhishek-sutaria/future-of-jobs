@@ -181,7 +181,9 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
             return;
         }
 
-        const now = state.clock.elapsedTime;
+        // Not the R3F clock: it restarts at 0 each time the loop pauses and wakes (phone
+        // idle, a hidden tab), which would put the landing in the future and hide the lines.
+        const now = performance.now() / 1000;
         const reduced = prefersReducedMotion();
         landedAt.current ??= now;
         const fade = arcFade((now - landedAt.current) * 1000, reduced);

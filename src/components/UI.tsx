@@ -22,6 +22,7 @@ import { YearSlider } from './YearSlider';
 import { JobDetailPanel } from './JobDetailPanel';
 import { OccupationPanel } from './OccupationPanel';
 import { WorldBar } from './WorldBar';
+import { PathsCardHost } from './mapPaths/PathsHosts';
 import { useWorldStore } from '../worldStore';
 import { ErrorBoundary } from './ErrorBoundary';
 import { GuidedTour } from './GuidedTour';
@@ -282,6 +283,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
             )}
 
             {mapView === 'globe' && <WorldBar />}
+            {mapView === 'globe' && <PathsCardHost />}
 
             {/* Both are 3D-terrain controls/keys — they do nothing over the 2D map, so
                 they are hidden there rather than floating inertly above it. */}

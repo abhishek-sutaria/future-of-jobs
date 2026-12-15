@@ -57,6 +57,8 @@ export const Landscape: React.FC = () => {
     const school = useWorldStore((s) => s.school);
     const focusRequestId = useWorldStore((s) => s.focusRequestId);
     const pathsSelection = useWorldStore((s) => s.pathsSelection);
+    // The open card picks out its line, and may close from the page, not the canvas.
+    const pathsCardKey = useWorldStore((s) => s.pathsCard?.key ?? null);
     const scene = useWorldScene();
     const setIsDefaultView = useStore((s) => s.setIsDefaultView);
     const resetViewRequestId = useStore((s) => s.resetViewRequestId);
@@ -134,7 +136,7 @@ export const Landscape: React.FC = () => {
         return () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
-    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection]);
+    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection, pathsCardKey]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover

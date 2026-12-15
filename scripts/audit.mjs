@@ -3,7 +3,7 @@
  * EXHAUSTIVE AUDIT TEST SUITE
  * Future of Jobs — Data Integrity & Production Readiness
  *
- * Runs 67 automated checks across 10 categories:
+ * Runs 68 automated checks across 10 categories:
  *   [CAT-1]  Telemetry Cleanup
  *   [CAT-2]  Dead Code Removal
  *   [CAT-3]  Data Integrity — Jobs & Tasks
@@ -980,6 +980,21 @@ check(
     'T71 — Career Paths view and its data are a lazy chunk, absent from the main bundle',
     main.length === 1 && view.length === 1 && leaked.length === 0 && inLazy.length === needles.length,
     `main chunks: ${main.length}, view chunks: ${view.length}, leaked: ${leaked.join(' | ') || 'none'}, in a lazy chunk: ${inLazy.length}/${needles.length}`
+  );
+}
+
+// T72: the Paths mode bar and card (components/mapPaths/PathsUi) load lazily:
+// the main bundle holds only the panel button and the hosts.
+{
+  const assetsDir = path.join(ROOT, 'dist', 'assets');
+  const files = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
+  const main = files.filter(f => /^index-.*\.js$/.test(f)).map(f => fs.readFileSync(path.join(assetsDir, f), 'utf8'));
+  const ui = files.filter(f => /^PathsUi-.*\.js$/.test(f));
+  const leaked = main.some(code => code.includes('Paths from here'));
+  check(
+    'T72 — Paths mode bar and card are a lazy chunk, absent from the main bundle',
+    main.length === 1 && ui.length === 1 && !leaked,
+    `main chunks: ${main.length}, PathsUi chunks: ${ui.length}, "Paths from here" in main: ${leaked}`
   );
 }
 

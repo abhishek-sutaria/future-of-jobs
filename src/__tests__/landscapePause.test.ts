@@ -21,12 +21,12 @@ describe('Landscape GL pause hardening', () => {
 
     it('wakes the mobile idle timer when a panel, level change, the Kelley filter or the IU school filter changes', () => {
         // A level change that left the loop asleep would freeze its fades partway.
-        expect(src).toMatch(/bumpInteraction,\s*year,\s*mapView,\s*selectedJob,\s*route,\s*canvasKey,\s*selectedOccupationSoc,\s*focusedContinent,\s*focusedFamily,\s*drawnStage,\s*kelleyOnly,\s*school,\s*focusRequestId,\s*careerPathsOpen,\s*pathsSelection\]/);
+        expect(src).toMatch(/bumpInteraction,\s*year,\s*mapView,\s*selectedJob,\s*route,\s*canvasKey,\s*selectedOccupationSoc,\s*focusedContinent,\s*focusedFamily,\s*drawnStage,\s*kelleyOnly,\s*school,\s*focusRequestId,\s*careerPathsOpen,\s*pathsSelection,\s*pathsCardKey\]/);
     });
 
     it('wakes the loop when Paths mode draws or changes its lines', () => {
         expect(src).toMatch(/const pathsSelection = useWorldStore\(\(s\) => s\.pathsSelection\);/);
-        expect(src).toMatch(/careerPathsOpen,\s*pathsSelection\]\);/);
+        expect(src).toMatch(/careerPathsOpen,\s*pathsSelection,\s*pathsCardKey\]\);/);
     });
 
     it('pauses while the Career Paths page covers the screen, and wakes when it closes', () => {

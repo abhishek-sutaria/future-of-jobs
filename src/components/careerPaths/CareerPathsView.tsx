@@ -68,6 +68,7 @@ import {
     type LaidArrow,
     type MeasureText,
 } from '../../utils/careerPathsLayout';
+import { PATHS_TEXT } from '../../utils/mapPaths';
 import { CloseButton } from '../ui/CloseButton';
 import { IconArrowRight, IconCareerPaths, IconSearch } from '../ui/Icons';
 
@@ -251,6 +252,14 @@ export default function CareerPathsView({ layoutWidth }: Props) {
         openRole(entry);
     };
 
+    const enterPaths = useWorldStore((s) => s.enterPaths);
+    const seeOnMap = centreSoc && paths && paths.links.length > 0
+        ? () => {
+              close({ restoreFocus: false });
+              enterPaths(centreSoc, roleKey);
+          }
+        : undefined;
+
     // With no job picked on a phone or tablet, focus starts on the dialog (not the search: no keyboard pops up).
     const dialogRef = useRef<HTMLDivElement>(null);
     const [heroAutoFocus] = useState(isDesktopPointer);
@@ -365,12 +374,12 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                         {layout ? (
                             <div ref={stageRef} className="relative mx-auto" style={{ width: layout.width, height: layout.height }} data-testid="career-stage">
                                 <Arrows layout={layout} hot={hot} />
-                                <CentreCard ref={centreRef} centre={centre} ready={!!ready} absent={absent} onOpen={openDetails} style={{ position: 'absolute', left: layout.centre.x, top: layout.centre.y, width: layout.centre.w, height: layout.centre.h }} />
+                                <CentreCard ref={centreRef} centre={centre} ready={!!ready} absent={absent} onOpen={openDetails} onMap={seeOnMap} style={{ position: 'absolute', left: layout.centre.x, top: layout.centre.y, width: layout.centre.w, height: layout.centre.h }} />
                                 <DesktopLists layout={layout} groups={groups} levels={levels} {...cardProps} />
                             </div>
                         ) : (
                             <div className="mx-auto w-full max-w-[640px]">
-                                <CentreCard ref={centreRef} centre={centre} ready={!!ready} absent={absent} onOpen={openDetails} />
+                                <CentreCard ref={centreRef} centre={centre} ready={!!ready} absent={absent} onOpen={openDetails} onMap={seeOnMap} />
                                 <div ref={stageRef}>{paths && <StackedLists groups={groups} levels={levels} {...cardProps} />}</div>
                             </div>
                         )}
@@ -671,8 +680,8 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
     );
 }
 
-const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: boolean; absent: readonly string[]; onOpen: () => void; style?: React.CSSProperties }>(function CentreCard(
-    { centre, ready, absent, onOpen, style },
+const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: boolean; absent: readonly string[]; onOpen: () => void; onMap?: () => void; style?: React.CSSProperties }>(function CentreCard(
+    { centre, ready, absent, onOpen, onMap, style },
     ref,
 ) {
     const fixed = style != null;
@@ -697,7 +706,13 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
                         {centre.title}
                     </h3>
                 </div>
-                {fixed && <OpenDetails onOpen={onOpen} />}
+                {fixed && (
+                    // Stacked, so the title keeps the room the layout measured it in.
+                    <div className="shrink-0 flex flex-col gap-1.5">
+                        <OpenDetails onOpen={onOpen} />
+                        {onMap && <SeeOnMap onOpen={onMap} />}
+                    </div>
+                )}
             </div>
             <dl className="mt-auto pt-3 grid grid-cols-3 gap-3 md:gap-4">
                 <div className="min-w-0">
@@ -729,16 +744,29 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
                 </p>
             )}
             {!fixed && <OpenDetails onOpen={onOpen} wide />}
+            {!fixed && onMap && <SeeOnMap onOpen={onMap} wide />}
         </section>
     );
 });
+
+const centreButtonClass = (wide: boolean | undefined, gap: string) =>
+    `shrink-0 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-gray-100 transition-colors ${wide ? `${gap} w-full min-h-[44px]` : 'min-h-[36px] [@media(pointer:coarse)]:min-h-[44px]'}`;
+
+/** Into Paths mode on the 3D map, from the chosen job. */
+function SeeOnMap({ onOpen, wide }: { onOpen: () => void; wide?: boolean }) {
+    return (
+        <button type="button" onClick={onOpen} className={centreButtonClass(wide, 'mt-2')} data-testid="career-see-on-map">
+            {PATHS_TEXT.seeOnMap}
+        </button>
+    );
+}
 
 function OpenDetails({ onOpen, wide }: { onOpen: () => void; wide?: boolean }) {
     return (
         <button
             type="button"
             onClick={onOpen}
-            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-gray-100 transition-colors ${wide ? 'mt-4 w-full min-h-[44px]' : 'min-h-[36px] [@media(pointer:coarse)]:min-h-[44px]'}`}
+            className={centreButtonClass(wide, 'mt-4')}
             data-testid="career-open-details"
         >
             Open job details <IconArrowRight size={12} aria-hidden="true" />

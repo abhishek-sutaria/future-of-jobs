@@ -19,6 +19,7 @@ import { saveScenario } from '../lib/userData';
 import { SharedAnswerNote } from './SharedAnswerNote';
 import { OccupationAbout } from './OccupationPanel';
 import { OpenCareerPathsButton } from './careerPaths/OpenCareerPathsButton';
+import { ShowPathsOnMapButton } from './mapPaths/ShowPathsOnMapButton';
 import { useStore } from '../store';
 import { roleScaleFor } from '../utils/allRoleScale';
 import { bandFor, rankScopeText, roundHuman } from '../utils/roleScale';
@@ -277,6 +278,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     </span>
                                 )}
                                 {soc && <OpenCareerPathsButton soc={soc} roleKey={job.id} />}
+                                {soc && <ShowPathsOnMapButton soc={soc} roleKey={job.id} />}
                             </div>
                             <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">{job.title}</h2>
                             <RolePay title={job.title} occupation={occupation} />

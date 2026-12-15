@@ -10,6 +10,7 @@ import { familyOf } from '../config/socFamilies';
 import { createLongPress } from '../utils/schoolShortcut';
 import { SchoolPicker } from './SchoolPicker';
 import { SchoolJobs } from './SchoolJobs';
+import { PathsBarHost } from './mapPaths/PathsHosts';
 import { highlightedRoles } from '../utils/iuSchools';
 import { getRoleEntries } from '../utils/roles';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -149,6 +150,8 @@ export const WorldBar: React.FC = () => {
     const school = useWorldStore((s) => s.school);
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const jobs = useStore((s) => s.jobs);
+    // Paths mode's own bar stands in for the picker and everything under it.
+    const pathsOn = useWorldStore((s) => s.pathsFrom != null);
     const setFieldPickerMounted = useWorldStore((s) => s.setFieldPickerMounted);
     const [open, setOpen] = useState(false);
     const [schoolOpen, setSchoolOpen] = useState(false);
@@ -232,6 +235,13 @@ export const WorldBar: React.FC = () => {
             if (e.key !== 'Escape' || e.repeat) return;
             const main = useStore.getState();
             const world = useWorldStore.getState();
+            // Paths mode: Esc closes its card, then leaves it. Nothing underneath sees the key.
+            if (world.pathsFrom) {
+                e.stopPropagation();
+                if (world.pathsCard) world.setPathsCard(null);
+                else world.exitPaths();
+                return;
+            }
             // The school picker handles its own Esc (close its list, or hide it), and so does the school's job list.
             if (main.route === 'dashboard' || (e.target as Element | null)?.closest?.('input, textarea, select, [data-school-picker], [data-school-jobs]')) return;
             if (document.querySelector('[data-school-jobs-list]')) return;
@@ -317,119 +327,123 @@ export const WorldBar: React.FC = () => {
         >
             <div ref={rootRef} data-world-bar data-tour="tour-fields" className="w-fit max-w-full flex flex-col gap-1.5" style={{ maxWidth }}>
                 <p className="sr-only" aria-live="polite">{levelAnnouncement(level, showingFields)}</p>
-                <div data-testid="world-bar-nav" className="flex items-center gap-1.5 min-w-0">
-                    <div className="relative shrink-0 pointer-events-auto" style={open ? { zIndex: 1 } : undefined}>
-                        <button
-                            type="button"
-                            data-field-picker
-                            onClick={() => {
-                                if (longPress.consumeClick()) return;
-                                setOpen((o) => !o);
-                            }}
-                            onPointerDown={(e) => longPress.down(e)}
-                            onPointerMove={(e) => longPress.move(e)}
-                            onPointerUp={() => longPress.up()}
-                            onPointerCancel={() => longPress.cancel()}
-                            onPointerLeave={() => longPress.cancel()}
-                            // No callout, text selection or context menu while a finger rests on it.
-                            onContextMenu={(e) => {
-                                if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
-                            }}
-                            aria-expanded={open}
-                            aria-haspopup="listbox"
-                            title="Pick one of the 22 fields (BLS major occupation groups)"
-                            className="h-9 [@media(pointer:coarse)]:h-11 pl-3 pr-2.5 rounded-lg border border-cyan-400/30 bg-gray-900/70 backdrop-blur-sm text-xs font-semibold text-cyan-100 hover:bg-cyan-500/10 transition-colors flex items-center gap-1.5 whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
-                        >
-                            <IconLayers size={13} className="text-cyan-400" />
-                            All 22 fields
-                            <IconChevronDown size={13} className="text-gray-400" />
-                        </button>
-                        {open && (
-                            <ul
-                                role="listbox"
-                                aria-label="Fields"
-                                className="absolute left-0 mt-1.5 w-[min(20rem,calc(100vw-2rem))] max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1"
+                {pathsOn ? <PathsBarHost /> : (
+                    <>
+                    <div data-testid="world-bar-nav" className="flex items-center gap-1.5 min-w-0">
+                        <div className="relative shrink-0 pointer-events-auto" style={open ? { zIndex: 1 } : undefined}>
+                            <button
+                                type="button"
+                                data-field-picker
+                                onClick={() => {
+                                    if (longPress.consumeClick()) return;
+                                    setOpen((o) => !o);
+                                }}
+                                onPointerDown={(e) => longPress.down(e)}
+                                onPointerMove={(e) => longPress.move(e)}
+                                onPointerUp={() => longPress.up()}
+                                onPointerCancel={() => longPress.cancel()}
+                                onPointerLeave={() => longPress.cancel()}
+                                // No callout, text selection or context menu while a finger rests on it.
+                                onContextMenu={(e) => {
+                                    if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
+                                }}
+                                aria-expanded={open}
+                                aria-haspopup="listbox"
+                                title="Pick one of the 22 fields (BLS major occupation groups)"
+                                className="h-9 [@media(pointer:coarse)]:h-11 pl-3 pr-2.5 rounded-lg border border-cyan-400/30 bg-gray-900/70 backdrop-blur-sm text-xs font-semibold text-cyan-100 hover:bg-cyan-500/10 transition-colors flex items-center gap-1.5 whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
                             >
-                                <li>
-                                    <button
-                                        type="button"
-                                        role="option"
-                                        aria-selected={kind === 'world'}
-                                        onClick={() => pick(null)}
-                                        className="w-full text-left px-3 py-2.5 text-xs text-gray-300 hover:bg-white/[0.06]"
-                                    >
-                                        All families <span className="text-gray-500">· whole map</span>
-                                    </button>
-                                </li>
-                                {INDEX_CONTINENTS.map((c) => (
-                                    <li key={c.code}>
+                                <IconLayers size={13} className="text-cyan-400" />
+                                All 22 fields
+                                <IconChevronDown size={13} className="text-gray-400" />
+                            </button>
+                            {open && (
+                                <ul
+                                    role="listbox"
+                                    aria-label="Fields"
+                                    className="absolute left-0 mt-1.5 w-[min(20rem,calc(100vw-2rem))] max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1"
+                                >
+                                    <li>
                                         <button
                                             type="button"
                                             role="option"
-                                            aria-selected={focused === c.code}
-                                            onClick={() => pick(c.code)}
-                                            title={c.title}
-                                            className={`w-full text-left px-3 py-2 min-h-[40px] flex items-center justify-between gap-3 hover:bg-white/[0.06] ${focused === c.code ? 'bg-cyan-500/10' : ''}`}
+                                            aria-selected={kind === 'world'}
+                                            onClick={() => pick(null)}
+                                            className="w-full text-left px-3 py-2.5 text-xs text-gray-300 hover:bg-white/[0.06]"
                                         >
-                                            <span className="text-[13px] text-gray-200 truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
-                                            <span className="flex items-center gap-2 shrink-0">
-                                                {schoolByField && (
-                                                    <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-600'}`}>
-                                                        {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
-                                                    </span>
-                                                )}
-                                                <span className="text-[11px] text-gray-500 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
-                                            </span>
+                                            All families <span className="text-gray-500">· whole map</span>
                                         </button>
                                     </li>
-                                ))}
-                            </ul>
-                        )}
+                                    {INDEX_CONTINENTS.map((c) => (
+                                        <li key={c.code}>
+                                            <button
+                                                type="button"
+                                                role="option"
+                                                aria-selected={focused === c.code}
+                                                onClick={() => pick(c.code)}
+                                                title={c.title}
+                                                className={`w-full text-left px-3 py-2 min-h-[40px] flex items-center justify-between gap-3 hover:bg-white/[0.06] ${focused === c.code ? 'bg-cyan-500/10' : ''}`}
+                                            >
+                                                <span className="text-[13px] text-gray-200 truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
+                                                <span className="flex items-center gap-2 shrink-0">
+                                                    {schoolByField && (
+                                                        <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-600'}`}>
+                                                            {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
+                                                        </span>
+                                                    )}
+                                                    <span className="text-[11px] text-gray-500 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                        {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
+                        {!narrow && schoolJobs}
+                        {kind !== 'world' && <Breadcrumb crumbs={breadcrumbs(level)} onGo={goToLevel} onBack={goUp} fitWithin={frameRef} />}
                     </div>
-                    {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
-                    {!narrow && schoolJobs}
-                    {kind !== 'world' && <Breadcrumb crumbs={breadcrumbs(level)} onGo={goToLevel} onBack={goUp} fitWithin={frameRef} />}
-                </div>
-                {narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
-                {narrow && schoolJobs && <div data-testid="world-bar-school" className="flex">{schoolJobs}</div>}
-                {kind !== 'world' && (
-                    <div data-testid="world-bar-info" className="flex flex-wrap items-center gap-1.5">
-                        {region && (
-                            <p className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
-                                <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>
-                                    {formatCount(region.ep.employment2025)} workers
-                                </span>
-                                <span className="tabular-nums" style={{ color: growthColor(region.ep.percentChange) }}> · {formatGrowth(region.ep.percentChange)} by {YEAR_MAX}</span>
-                                <span> · {region.occupationCount} occupations</span>
-                            </p>
-                        )}
-                        {region && (
-                            <p
-                                className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
-                                title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
-                                data-testid="field-scale-note"
-                            >
-                                Peak heights scaled within this field.
-                            </p>
-                        )}
-                        {family && familyInfo && (
-                            <p data-testid="family-info" className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
-                                {/* On a phone, upright or on its side, the family's name is right above, in the breadcrumb. */}
-                                <span className="max-md:hidden [@media(max-height:500px)]:hidden text-gray-200 font-medium" title={family.title}>{family.shortName} · </span>
-                                <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>{formatCount(familyInfo.workers)} workers</span>
-                                <span> · {familyInfo.fields} fields · {familyInfo.occupations} occupations</span>
-                            </p>
-                        )}
-                        {family && (
-                            <p
-                                className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
-                                title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
-                                data-testid="family-scale-note"
-                            >
-                                Peak heights scaled within this family.
-                            </p>
-                        )}
-                    </div>
+                    {narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
+                    {narrow && schoolJobs && <div data-testid="world-bar-school" className="flex">{schoolJobs}</div>}
+                    {kind !== 'world' && (
+                        <div data-testid="world-bar-info" className="flex flex-wrap items-center gap-1.5">
+                            {region && (
+                                <p className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                    <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>
+                                        {formatCount(region.ep.employment2025)} workers
+                                    </span>
+                                    <span className="tabular-nums" style={{ color: growthColor(region.ep.percentChange) }}> · {formatGrowth(region.ep.percentChange)} by {YEAR_MAX}</span>
+                                    <span> · {region.occupationCount} occupations</span>
+                                </p>
+                            )}
+                            {region && (
+                                <p
+                                    className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
+                                    data-testid="field-scale-note"
+                                >
+                                    Peak heights scaled within this field.
+                                </p>
+                            )}
+                            {family && familyInfo && (
+                                <p data-testid="family-info" className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                    {/* On a phone, upright or on its side, the family's name is right above, in the breadcrumb. */}
+                                    <span className="max-md:hidden [@media(max-height:500px)]:hidden text-gray-200 font-medium" title={family.title}>{family.shortName} · </span>
+                                    <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>{formatCount(familyInfo.workers)} workers</span>
+                                    <span> · {familyInfo.fields} fields · {familyInfo.occupations} occupations</span>
+                                </p>
+                            )}
+                            {family && (
+                                <p
+                                    className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
+                                    data-testid="family-scale-note"
+                                >
+                                    Peak heights scaled within this family.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
         </div>
