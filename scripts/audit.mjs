@@ -963,21 +963,23 @@ check(
 }
 
 // T71: the Career Paths view (components/careerPaths/CareerPathsView) and
-// utils/careerPaths load lazily on first open: the main bundle holds only the
-// host and the buttons. Its source line and O*NET's credit line (read from
-// src/data/career_paths/index.json) live only in the view's own chunk.
+// utils/careerPaths load lazily on first use: the main bundle holds only the
+// host and the buttons. The view's source line and O*NET's credit line (read
+// from src/data/career_paths/index.json) live only in lazy chunks: Paths mode
+// loads utils/careerPaths too, so it has a chunk of its own.
 {
   const assetsDir = path.join(ROOT, 'dist', 'assets');
   const files = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
   const main = files.filter(f => /^index-.*\.js$/.test(f)).map(f => fs.readFileSync(path.join(assetsDir, f), 'utf8'));
   const view = files.filter(f => /^CareerPathsView-.*\.js$/.test(f)).map(f => fs.readFileSync(path.join(assetsDir, f), 'utf8'));
+  const lazy = files.filter(f => f.endsWith('.js') && !/^index-.*\.js$/.test(f)).map(f => fs.readFileSync(path.join(assetsDir, f), 'utf8'));
   const needles = ['not records of actual job moves', 'USDOL/ETA has not approved, endorsed, or tested these modifications'];
   const leaked = needles.filter(n => main.some(code => code.includes(n)));
-  const inView = needles.filter(n => view.some(code => code.includes(n)));
+  const inLazy = needles.filter(n => lazy.some(code => code.includes(n)));
   check(
     'T71 — Career Paths view and its data are a lazy chunk, absent from the main bundle',
-    main.length === 1 && view.length === 1 && leaked.length === 0 && inView.length === needles.length,
-    `main chunks: ${main.length}, view chunks: ${view.length}, leaked: ${leaked.join(' | ') || 'none'}, in view chunk: ${inView.length}/${needles.length}`
+    main.length === 1 && view.length === 1 && leaked.length === 0 && inLazy.length === needles.length,
+    `main chunks: ${main.length}, view chunks: ${view.length}, leaked: ${leaked.join(' | ') || 'none'}, in a lazy chunk: ${inLazy.length}/${needles.length}`
   );
 }
 
