@@ -8,6 +8,7 @@ import { WorldMarkers } from './world/WorldMarkers';
 import { StagePins } from './world/StagePins';
 import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
+import { LinesBoundary } from './world/LinesBoundary';
 import { CameraRig } from './world/CameraRig';
 import { useWorldScene } from './world/worldScene';
 import { stopInertia, worldCamera } from './world/worldCamera';
@@ -18,6 +19,9 @@ import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { WORLD_BOUNDS } from '../utils/worldLayout';
 import { framingDistance, worldFraming } from './world/framing';
+
+/** Paths mode's lines, in their own chunk: drei's Line stays out of the main bundle until Paths mode starts. */
+const PathArcs = React.lazy(() => import('./world/PathArcs'));
 
 /** Matches MapView's own `isDefault = position.zoom === 1` — a single simple
  * check, not a multi-axis comparison. Pan target drifting from the origin is
@@ -52,6 +56,7 @@ export const Landscape: React.FC = () => {
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
     const focusRequestId = useWorldStore((s) => s.focusRequestId);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
     const scene = useWorldScene();
     const setIsDefaultView = useStore((s) => s.setIsDefaultView);
     const resetViewRequestId = useStore((s) => s.resetViewRequestId);
@@ -122,13 +127,14 @@ export const Landscape: React.FC = () => {
     // filter must wake it too, or the camera and the fades would freeze partway. A
     // repeat request for the same level changes neither, so the request id
     // wakes it. A stage going up or down is its own moment: the hills start
-    // rising only once the world has gone. Closing Career Paths wakes it too.
+    // rising only once the world has gone. Closing Career Paths wakes it too, and
+    // so does a new set of path lines.
     useEffect(() => {
         bumpInteraction();
         return () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
-    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen]);
+    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover
@@ -294,6 +300,14 @@ export const Landscape: React.FC = () => {
             <StagePins />
             <SchoolRings scene={scene} />
             <WorldMarkers scene={scene} />
+            <LinesBoundary>
+                {pathsSelection && (
+                    <React.Suspense fallback={null}>
+                        {/* onReady: a chunk that arrives after a phone went idle still gets drawn. */}
+                        <PathArcs scene={scene} onReady={bumpInteraction} />
+                    </React.Suspense>
+                )}
+            </LinesBoundary>
 
             <OrbitControls
                 ref={controlsRef}

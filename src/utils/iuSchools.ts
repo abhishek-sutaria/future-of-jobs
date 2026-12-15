@@ -44,15 +44,18 @@ export function loadIuSchools(): Promise<IuSchool[]> {
 export interface Highlight {
     kelleyOnly: boolean;
     school: SchoolFilter | null;
+    /** Paths mode's lit SOCs (the origin and the shown targets). Set, it is the only filter. */
+    paths?: ReadonlySet<string> | null;
 }
 
-export const highlightOn = (h: Highlight): boolean => h.kelleyOnly || h.school !== null;
+export const highlightOn = (h: Highlight): boolean => h.kelleyOnly || h.school !== null || !!h.paths;
 
 export const isHighlighted = (h: Highlight, role: { kind: RoleKind; soc: string }): boolean =>
-    (!h.kelleyOnly || role.kind === 'kelley') && (!h.school || h.school.socs.has(role.soc));
+    h.paths ? h.paths.has(role.soc) : (!h.kelleyOnly || role.kind === 'kelley') && (!h.school || h.school.socs.has(role.soc));
 
 /** A short key for "what is highlighted", to tell when a bake or a view must change. */
-export const highlightKey = (h: Highlight): string => `${h.kelleyOnly ? 'k' : ''}|${h.school?.id ?? ''}`;
+export const highlightKey = (h: Highlight): string =>
+    `${h.kelleyOnly ? 'k' : ''}|${h.school?.id ?? ''}${h.paths ? `|p:${[...h.paths].sort().join(',')}` : ''}`;
 
 /** Short names for the school's chip ("Kelley · 12 jobs here"); any other school shows its full name. */
 export const SCHOOL_SHORT_NAMES: Readonly<Record<string, string>> = {

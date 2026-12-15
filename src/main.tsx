@@ -14,6 +14,8 @@ window.addEventListener('vite:preloadError', (event) => {
 // Dev: open with ?resetClaude=1 to see the Connect Claude modal again (clears saved choice before React boots).
 // Optional: &clearScores=1 also drops cached AI task scores so scoring runs fresh.
 if (import.meta.env.DEV) {
+  // Paths mode has no buttons yet (docs/plans/map-paths.md, Step 3): enter it from the console.
+  void import('./worldStore').then((m) => { (window as unknown as { __fojWorld?: unknown }).__fojWorld = m.useWorldStore; });
   const params = new URLSearchParams(window.location.search)
   if (params.get('resetClaude') === '1') {
     localStorage.removeItem('foj_ai_mode')

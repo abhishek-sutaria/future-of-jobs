@@ -179,7 +179,9 @@ export const StageTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
         const live = slots.current;
         worldView.yearMix = yearMix(useStore.getState().year);
 
-        const highlight: Highlight = { kelleyOnly: level.kelleyOnly, school: level.school };
+        // Paths mode dims by its lit jobs only, with both filters paused.
+        const paths = level.pathsSelection?.litSocs ?? null;
+        const highlight: Highlight = paths ? { kelleyOnly: false, school: null, paths } : { kelleyOnly: level.kelleyOnly, school: level.school };
         const wantedKey = highlightKey(highlight);
         const take = (key: string) => {
             const slot = makeSlot(buildStage(levelOfKey(key), scene)!, longSide, format, highlight);

@@ -80,6 +80,7 @@ interface RegionMesh {
 export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = ({ scene, isMobile }) => {
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
 
     const bell = useMemo(() => (isMobile ? makeBellGeometry(12, 6) : makeBellGeometry(20, 10)), [isMobile]);
 
@@ -167,19 +168,22 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
 
     // The Kelley filter dims every peak it leaves out, as it always has. The IU
     // school instead greys and sinks what it leaves out, eased frame by frame below.
+    // Paths mode dims by its lit jobs only, with both filters paused.
     const sinking = useRef(false);
     useEffect(() => {
+        const paths = pathsSelection?.litSocs ?? null;
+        const highlight = paths ? { kelleyOnly: false, school: null, paths } : { kelleyOnly, school };
         for (const m of regionMeshes) {
             const arr = m.aEmph.array as Float32Array;
             m.peaks.forEach((p, i) => {
-                const t = peakFilterTargets({ kelleyOnly, school }, p.entry);
+                const t = peakFilterTargets(highlight, p.entry);
                 arr[i] = t.emphasis;
                 m.outTarget[i] = t.out;
             });
             m.aEmph.needsUpdate = true;
         }
         sinking.current = true;
-    }, [regionMeshes, kelleyOnly, school]);
+    }, [regionMeshes, kelleyOnly, school, pathsSelection]);
 
     const lastYear = useRef<number | null>(null);
     const groundRef = useRef<Mesh>(null);

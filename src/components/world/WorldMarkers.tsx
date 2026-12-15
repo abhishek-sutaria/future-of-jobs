@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Plane, Raycaster, Vector2, Vector3 } f
 import { Html } from '@react-three/drei';
 import { useStore } from '../../store';
 import { highlightKey, highlightOn, isHighlighted } from '../../utils/iuSchools';
+import { PATH_COLORS, type PathGroup } from '../../utils/mapPaths';
 import { useWorldStore } from '../../worldStore';
 import { YEAR_MIN, YEAR_MAX } from '../../config/constants';
 import { CONTINENT_DISPLAY_NAMES } from '../../config/continents';
@@ -61,6 +62,9 @@ const groundHit = new Vector3();
  * Kelley filter on, the job labels are the Kelley roles on stage, as the map has
  * always shown them.
  *
+ * In Paths mode (docs/plans/map-paths.md) the only labels, hovers and hits are
+ * the origin's and its targets', at any level, and a click changes nothing.
+ *
  * Every label keeps its world map position at every level and is drawn through
  * the view's map, so it rides along with its job or tile through a flight. A
  * stage's labels stand on its baked surface and belong to the stage that is
@@ -97,7 +101,12 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const focusedFamily = useWorldStore((s) => s.focusedFamily);
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
-    const highlight = useMemo(() => ({ kelleyOnly, school }), [kelleyOnly, school]);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
+    // Paths mode dims and labels by its lit jobs only, with both filters paused.
+    const highlight = useMemo(() => {
+        const paths = pathsSelection?.litSocs ?? null;
+        return paths ? { kelleyOnly: false, school: null, paths } : { kelleyOnly, school };
+    }, [pathsSelection, kelleyOnly, school]);
     const filterOn = highlightOn(highlight);
     const labels = useWorldStore((s) => s.labels);
     const drawnStage = useWorldStore((s) => s.drawnStage);
@@ -114,9 +123,10 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const stage = shown.drawnStage?.key === stageKey(shown) ? shown.drawnStage : null;
 
     // Hover and tap belong to the view they happened in: zooming, changing
-    // level or changing the Kelley or school filter drops them, and orbiting
+    // level, changing the Kelley or school filter or the path lines drops them, and orbiting
     // hides the hover card. Derived during render rather than reset from an effect.
-    const viewKey = `${focused ?? ''}|${family ?? ''}|${highlightKey(highlight)}|${shown.labels.level}`;
+    const pathsKey = pathsSelection ? [...pathsSelection.litKeys].join(',') : '';
+    const viewKey = `${focused ?? ''}|${family ?? ''}|${highlightKey(highlight)}|${shown.labels.level}|${pathsKey}`;
     const viewKeyRef = useRef(viewKey);
     const [hover, setHover] = useState<{ id: string; view: string } | null>(null);
     const [tap, setTap] = useState<{ key: string; view: string } | null>(null);
@@ -219,6 +229,14 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     // its fields, and job roles only appear once one is open. A school shows
     // only its jobs, so the rest of a field cannot be opened while one is picked.
     const tappablePeaks = useMemo<ScenePeak[]>(() => {
+        // Paths mode: the origin and its targets, at any level.
+        if (pathsSelection) {
+            // Above the world, wait for the stage to be drawn.
+            if (!stage && (levelKind(shown) !== 'world' || shown.drawnStage)) return [];
+            return [...pathsSelection.litKeys]
+                .map((key) => scene.peakByKey.get(key))
+                .filter((p): p is ScenePeak => !!p && isOnStage(shown, p.entry.continent) && (!stage || stage.byKey.has(p.entry.key)));
+        }
         if (stage) {
             if (stage.kind !== 'field') return [];
             const peaks = stage.jobs.map((j) => scene.peakByKey.get(j.key)!);
@@ -226,7 +244,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         }
         if (levelKind(shown) === 'world' && shown.labels.jobs && filterOn) return scene.peaks.filter((p) => isHighlighted(highlight, p.entry));
         return [];
-    }, [scene, stage, shown, highlight, school, filterOn]);
+    }, [scene, stage, shown, highlight, school, filterOn, pathsSelection]);
 
     // Which peaks carry a label without being hovered: the largest jobs, or with
     // a filter on, the jobs it keeps (a school's largest first, as many as fit).
@@ -237,11 +255,12 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 .slice(0, STAGE_LABEL_CAP)
                 .map((p) => p.entry.key),
         );
+        if (pathsSelection) return new Set(pathsSelection.litKeys);
         if (stage?.kind === 'field' && !filterOn) return largest(tappablePeaks);
         if (school) return largest(tappablePeaks.filter((p) => isHighlighted(highlight, p.entry)));
         if (kelleyOnly) return new Set(tappablePeaks.filter((p) => p.entry.kind === 'kelley').map((p) => p.entry.key));
         return new Set();
-    }, [stage, kelleyOnly, school, highlight, filterOn, tappablePeaks]);
+    }, [stage, kelleyOnly, school, highlight, filterOn, tappablePeaks, pathsSelection]);
 
     const items = useMemo<MarkerItem[]>(() => {
         if (mapView !== 'globe') return [];
@@ -254,7 +273,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             if (!labelledPeakKeys.has(key) && !extra.has(key)) continue;
             out.push(stage ? stagePeakMarker(p) : peakMarker(p, year));
         }
-        if (stage) {
+        // Paths mode names no region, group or family.
+        if (!pathsSelection && stage) {
             // A family's field names on their tiles; a field's minor groups, which take what room is left.
             if (stage.kind === 'family') {
                 for (const tile of stage.tiles) {
@@ -265,13 +285,13 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             else for (const g of scene.layout.minorGroupsByContinent.get(stage.jobs[0]?.code ?? '') ?? []) out.push(groupMarker(g));
         }
         // The world's own labels wait until the stage has fully gone.
-        else if (levelKind(shown) === 'world' && !shown.drawnStage) {
+        else if (!pathsSelection && levelKind(shown) === 'world' && !shown.drawnStage) {
             if (shown.labels.fields) for (const r of scene.layout.regions) out.push(regionMarker(r.code, r.cx, r.cz));
             if (shown.labels.families) for (const f of scene.layout.families) out.push(familyMarker(f));
         }
-        // Earlier items win collisions.
-        return sortMarkers(out, (m) => m.id === hoveredId || m.id === tappedKey, filterOn);
-    }, [mapView, tappablePeaks, labelledPeakKeys, hoveredId, tappedKey, shown, stage, scene, year, filterOn]);
+        // Earlier items win collisions. Paths mode's origin always counts as front.
+        return sortMarkers(out, (m) => m.id === hoveredId || m.id === tappedKey || m.id === pathsSelection?.originKey, filterOn);
+    }, [mapView, tappablePeaks, labelledPeakKeys, hoveredId, tappedKey, shown, stage, scene, year, filterOn, pathsSelection]);
 
     const regionWeights = useRef<Map<string, number>>(new Map());
 
@@ -377,6 +397,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 10 || performance.now() - downT >= 500) return;
             const { x, y, w, h } = local(e.clientX, e.clientY);
             const world = useWorldStore.getState();
+            // Paths mode: a click never changes level or opens a job (its own clicks come in Step 4).
+            if (world.pathsFrom) return;
             const label = hitLabel(x, y);
             const peak = label ? null : hitPeak(x, y);
             const stage = stageRef.current;
@@ -546,6 +568,11 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             </lineSegments>
             {items.map((item) => {
                 const isHovered = item.id === hoveredId || item.id === tappedKey;
+                const pathMark = !pathsSelection || item.kind !== 'peak'
+                    ? undefined
+                    : item.id === pathsSelection.originKey
+                        ? 'origin'
+                        : pathsSelection.shown.find((t) => t.key === item.id)?.group;
                 return (
                     <Html
                         key={item.id}
@@ -573,7 +600,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                             ) : item.kind === 'family' ? (
                                 <FamilyLabel family={item.family} highlighted={isHovered} leaving={fading} />
                             ) : (
-                                <PeakLabel peak={item.peak} expanded={isHovered} year={year} />
+                                <PeakLabel peak={item.peak} expanded={isHovered} year={year} pathMark={pathMark} />
                             )}
                         </div>
                     </Html>
@@ -638,7 +665,8 @@ export const FamilyLabel: React.FC<{ family: FamilyLayout; highlighted: boolean;
     </button>
 );
 
-export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: number }> = ({ peak, expanded, year }) => {
+/** A job's chip. `pathMark` (Paths mode) marks the origin, or a target in its step's colour. */
+export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: number; pathMark?: 'origin' | PathGroup }> = ({ peak, expanded, year, pathMark }) => {
     const { entry } = peak;
     const partners = entry.kind === 'kelley' ? socPartnerTitles(entry.title) : [];
     // The whole title, in at most two lines (three on phones): a long title
@@ -646,11 +674,15 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
     const fit = (lines: number) => `${Math.ceil(entry.title.length / lines) + 6}ch`;
     return (
         <div
-            style={{ '--fit-2': fit(2), '--fit-3': fit(3) } as React.CSSProperties}
+            style={{
+                '--fit-2': fit(2),
+                '--fit-3': fit(3),
+                ...(pathMark && pathMark !== 'origin' ? { boxShadow: `inset 3px 0 0 ${PATH_COLORS[pathMark]}` } : {}),
+            } as React.CSSProperties}
             // Title font on the chip itself, so the ch widths above are the title's.
             className={`flex flex-col w-max text-[10px] max-md:text-[9px] max-w-[min(max(13rem,var(--fit-2)),calc(100vw-2rem))] max-md:max-w-[min(max(9.5rem,var(--fit-3)),calc(100vw-2rem))] overflow-hidden rounded border shadow-sm select-none transition-all duration-200 ${
-                expanded ? 'bg-[#0F172A]/95 scale-105 ring-1 ring-white/25 border-cyan-400/60 shadow-xl shadow-black/50' : 'bg-[#0F172A]/90 border-slate-600/40'
-            }`}
+                expanded ? `bg-[#0F172A]/95 scale-105 ${pathMark === 'origin' ? '' : 'ring-1 ring-white/25 '}border-cyan-400/60 shadow-xl shadow-black/50` : 'bg-[#0F172A]/90 border-slate-600/40'
+            }${pathMark === 'origin' ? ' ring-2 ring-white/80' : ''}`}
         >
             <div className="flex items-start gap-1.5 px-1.5 py-0.5 max-md:gap-1 max-md:px-1 min-w-0">
                 <div
@@ -658,6 +690,7 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                     style={{ backgroundColor: peak.pipColor, boxShadow: entry.scored ? `0 0 4px ${peak.pipColor}` : undefined }}
                 />
                 <span className="text-white text-[10px] max-md:text-[9px] font-medium leading-tight tracking-wide font-sans min-w-0 break-words">
+                    {pathMark === 'origin' && <span className="mr-1 rounded-sm bg-white/20 px-1 text-[8px] font-semibold uppercase">From</span>}
                     {entry.title}
                 </span>
             </div>
