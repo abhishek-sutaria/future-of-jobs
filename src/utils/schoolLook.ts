@@ -48,9 +48,10 @@ export const WORLD_DIM_EMPHASIS = 0.22;
 /**
  * What each filter does to one world peak: the Kelley filter dims what it
  * leaves out (emphasis, exactly as before the school filter), the IU school
- * greys and sinks what it leaves out (out = 1).
+ * greys and sinks what it leaves out (out = 1). Paths mode only dims, by its lit SOCs.
  */
 export function peakFilterTargets(h: Highlight, role: { kind: RoleKind; soc: string }): { emphasis: number; out: 0 | 1 } {
+    if (h.paths) return { emphasis: h.paths.has(role.soc) ? 1 : WORLD_DIM_EMPHASIS, out: 0 };
     return {
         emphasis: isHighlighted({ kelleyOnly: h.kelleyOnly, school: null }, role) ? 1 : WORLD_DIM_EMPHASIS,
         out: h.school && !h.school.socs.has(role.soc) ? 1 : 0,

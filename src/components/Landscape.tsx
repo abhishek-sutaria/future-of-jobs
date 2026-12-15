@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { MOUSE, TOUCH } from 'three';
 import { WorldTerrain } from './world/WorldTerrain';
 import { WorldMarkers } from './world/WorldMarkers';
+import { PathArcs } from './world/PathArcs';
 import { StagePins } from './world/StagePins';
 import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
@@ -52,6 +53,7 @@ export const Landscape: React.FC = () => {
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
     const focusRequestId = useWorldStore((s) => s.focusRequestId);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
     const scene = useWorldScene();
     const setIsDefaultView = useStore((s) => s.setIsDefaultView);
     const resetViewRequestId = useStore((s) => s.resetViewRequestId);
@@ -122,13 +124,14 @@ export const Landscape: React.FC = () => {
     // filter must wake it too, or the camera and the fades would freeze partway. A
     // repeat request for the same level changes neither, so the request id
     // wakes it. A stage going up or down is its own moment: the hills start
-    // rising only once the world has gone. Closing Career Paths wakes it too.
+    // rising only once the world has gone. Closing Career Paths wakes it too, and
+    // so does a new set of path lines.
     useEffect(() => {
         bumpInteraction();
         return () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
-    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen]);
+    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover
@@ -294,6 +297,7 @@ export const Landscape: React.FC = () => {
             <StagePins />
             <SchoolRings scene={scene} />
             <WorldMarkers scene={scene} />
+            <PathArcs scene={scene} />
 
             <OrbitControls
                 ref={controlsRef}
