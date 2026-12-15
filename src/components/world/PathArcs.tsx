@@ -39,6 +39,9 @@ const CARD_WIDTH = 3;
 /** Every other line while a card is open, as a share of its usual opacity. */
 const CARD_REST = 0.45;
 const ORIGIN_RING_OPACITY = 0.9;
+/** Screen px: the dot that moves along a line, and the one that marks its end. */
+const MOVING_DOT_PX = 6;
+const END_DOT_PX = 9;
 /** The most links any job has (15-1299). */
 const MAX_DOTS = 53;
 /** Over the terrain's layers and the school rings. */
@@ -108,6 +111,7 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     const group = useRef<Group>(null);
     const ring = useRef<Mesh>(null);
     const dots = useRef<Points>(null);
+    const ends = useRef<Points>(null);
     const glows = useRef(new Map<string, Line2>());
     const cores = useRef(new Map<string, Line2>());
     const landedAt = useRef<number | null>(null);
@@ -129,15 +133,17 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
 
     const ringGeometry = useMemo(() => new RingGeometry(SCENE.ANCHOR.RING_INNER, SCENE.ANCHOR.RING_OUTER, SCENE.ANCHOR.RING_SEGMENTS), []);
     const dotGeometry = useMemo(makeDotGeometry, []);
+    const endGeometry = useMemo(makeDotGeometry, []);
     const dotTexture = useMemo(makeDotTexture, []);
-    useEffect(() => () => { ringGeometry.dispose(); dotGeometry.dispose(); dotTexture.dispose(); }, [ringGeometry, dotGeometry, dotTexture]);
+    useEffect(() => () => { ringGeometry.dispose(); dotGeometry.dispose(); endGeometry.dispose(); dotTexture.dispose(); }, [ringGeometry, dotGeometry, endGeometry, dotTexture]);
     useEffect(() => hideScreen, []);
 
     useFrame((state) => {
         const root = group.current;
         const points = dots.current;
         const originRing = ring.current;
-        if (!root || !points || !originRing) return;
+        const endPoints = ends.current;
+        if (!root || !points || !originRing || !endPoints) return;
 
         const world = useWorldStore.getState();
         const wanted = stageKey(world);
@@ -177,12 +183,14 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                 points: new Float32Array((ARC_SEGMENTS + 1) * 3),
                 screen: new Float32Array((ARC_SEGMENTS + 1) * 2),
             }));
-            const colors = points.geometry.getAttribute('color') as BufferAttribute;
-            d.arcs.forEach((arc, i) => {
-                tint.set(arc.color);
-                colors.setXYZ(i, tint.r, tint.g, tint.b);
-            });
-            colors.needsUpdate = true;
+            for (const geometry of [points.geometry, endPoints.geometry]) {
+                const colors = geometry.getAttribute('color') as BufferAttribute;
+                d.arcs.forEach((arc, i) => {
+                    tint.set(arc.color);
+                    colors.setXYZ(i, tint.r, tint.g, tint.b);
+                });
+                colors.needsUpdate = true;
+            }
             pathsScreen.arcs.clear();
         }
 
@@ -218,6 +226,11 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                     arc.b[2] = toDisplayZ(arc.z);
                     arcPoints(arc.a, arc.b, arc.points);
                 }
+                // A dot stays on each target's peak top, so a line whose label is hidden still has an end to find.
+                const at = endPoints.geometry.getAttribute('position') as BufferAttribute;
+                d.arcs.forEach((arc, i) => at.setXYZ(i, arc.b[0], arc.b[1], arc.b[2]));
+                at.needsUpdate = true;
+                endPoints.geometry.setDrawRange(0, d.arcs.length);
             }
         }
 
@@ -262,6 +275,7 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
         points.geometry.setDrawRange(0, moving);
         position.needsUpdate = true;
         (points.material as PointsMaterial).opacity = fade;
+        (endPoints.material as PointsMaterial).opacity = fade;
         pathsScreen.visible = fade >= 1;
     });
 
@@ -298,9 +312,24 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                     />
                 </React.Fragment>
             ))}
+            {/* No depth test: a taller peak in front must not hide where a line ends. */}
+            <points ref={ends} geometry={endGeometry} frustumCulled={false} renderOrder={ORDER.top}>
+                <pointsMaterial
+                    size={END_DOT_PX}
+                    sizeAttenuation={false}
+                    vertexColors
+                    map={dotTexture}
+                    alphaTest={0.01}
+                    transparent
+                    depthTest={false}
+                    depthWrite={false}
+                    toneMapped={false}
+                    fog={false}
+                />
+            </points>
             <points ref={dots} geometry={dotGeometry} frustumCulled={false} renderOrder={ORDER.top}>
                 <pointsMaterial
-                    size={6}
+                    size={MOVING_DOT_PX}
                     sizeAttenuation={false}
                     vertexColors
                     map={dotTexture}
@@ -318,11 +347,17 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     );
 };
 
-/** Paths mode's lines (docs/plans/map-paths.md): nothing unless a selection is up on the 3D view. */
-export const PathArcs: React.FC<{ scene: WorldScene }> = ({ scene }) => {
+/**
+ * Paths mode's lines (docs/plans/map-paths.md): nothing unless a selection is up
+ * on the 3D view. The default export, because Landscape loads this file lazily.
+ */
+const PathArcs: React.FC<{ scene: WorldScene; onReady?: () => void }> = ({ scene, onReady }) => {
     const selection = useWorldStore((s) => s.pathsSelection);
     const cardKey = useWorldStore((s) => s.pathsCard?.key ?? null);
     const mapView = useStore((s) => s.mapView);
+    useEffect(() => { onReady?.(); }, [onReady]);
     if (!selection || mapView !== 'globe') return null;
     return <Arcs scene={scene} selection={selection} cardKey={cardKey} />;
 };
+
+export default PathArcs;

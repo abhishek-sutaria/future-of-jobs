@@ -5,7 +5,6 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { MOUSE, TOUCH } from 'three';
 import { WorldTerrain } from './world/WorldTerrain';
 import { WorldMarkers } from './world/WorldMarkers';
-import { PathArcs } from './world/PathArcs';
 import { StagePins } from './world/StagePins';
 import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
@@ -19,6 +18,9 @@ import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { WORLD_BOUNDS } from '../utils/worldLayout';
 import { framingDistance, worldFraming } from './world/framing';
+
+/** Paths mode's lines, in their own chunk: drei's Line stays out of the main bundle until Paths mode starts. */
+const PathArcs = React.lazy(() => import('./world/PathArcs'));
 
 /** Matches MapView's own `isDefault = position.zoom === 1` — a single simple
  * check, not a multi-axis comparison. Pan target drifting from the origin is
@@ -297,7 +299,12 @@ export const Landscape: React.FC = () => {
             <StagePins />
             <SchoolRings scene={scene} />
             <WorldMarkers scene={scene} />
-            <PathArcs scene={scene} />
+            {pathsSelection && (
+                <React.Suspense fallback={null}>
+                    {/* onReady: a chunk that arrives after a phone went idle still gets drawn. */}
+                    <PathArcs scene={scene} onReady={bumpInteraction} />
+                </React.Suspense>
+            )}
 
             <OrbitControls
                 ref={controlsRef}
