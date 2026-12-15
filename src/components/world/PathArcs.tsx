@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import type { Line2 } from 'three-stdlib';
 import {
@@ -42,6 +42,8 @@ const ORIGIN_RING_OPACITY = 0.9;
 /** Screen px: the dot that moves along a line, and the one that marks its end. */
 const MOVING_DOT_PX = 6;
 const END_DOT_PX = 9;
+/** Over every job label (the front ones are at 2147483000 in index.css). The 3D view's isolated layer keeps it under the app's chrome. */
+const END_DOTS_Z = 2147483001;
 /** The most links any job has (15-1299). */
 const MAX_DOTS = 53;
 /** Over the terrain's layers and the school rings. */
@@ -65,6 +67,10 @@ interface Arc {
     points: Float32Array;
     /** The same points on screen, CSS px. */
     screen: Float32Array;
+    /** The end dot on the page, and where it was last put. */
+    dot: HTMLDivElement | null;
+    dotX: number;
+    dotY: number;
 }
 
 const projected = new Vector3();
@@ -111,7 +117,7 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     const group = useRef<Group>(null);
     const ring = useRef<Mesh>(null);
     const dots = useRef<Points>(null);
-    const ends = useRef<Points>(null);
+    const endLayer = useRef<HTMLDivElement | null>(null);
     const glows = useRef(new Map<string, Line2>());
     const cores = useRef(new Map<string, Line2>());
     const landedAt = useRef<number | null>(null);
@@ -119,6 +125,7 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     const drawn = useRef({
         placed: null as Placed | null,
         arcs: [] as Arc[],
+        layer: null as HTMLDivElement | null,
         version: 0,
         year: NaN,
         yearMix: NaN,
@@ -133,17 +140,33 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
 
     const ringGeometry = useMemo(() => new RingGeometry(SCENE.ANCHOR.RING_INNER, SCENE.ANCHOR.RING_OUTER, SCENE.ANCHOR.RING_SEGMENTS), []);
     const dotGeometry = useMemo(makeDotGeometry, []);
-    const endGeometry = useMemo(makeDotGeometry, []);
     const dotTexture = useMemo(makeDotTexture, []);
-    useEffect(() => () => { ringGeometry.dispose(); dotGeometry.dispose(); endGeometry.dispose(); dotTexture.dispose(); }, [ringGeometry, dotGeometry, endGeometry, dotTexture]);
+    useEffect(() => () => { ringGeometry.dispose(); dotGeometry.dispose(); dotTexture.dispose(); }, [ringGeometry, dotGeometry, dotTexture]);
     useEffect(() => hideScreen, []);
+
+    // The end dots are page elements beside the job labels: a label is drawn over
+    // the canvas, so a dot inside the scene disappears under it.
+    const canvas = useThree((s) => s.gl.domElement);
+    const connected = useThree((s) => s.events.connected) as HTMLElement | undefined;
+    useEffect(() => {
+        const layer = document.createElement('div');
+        layer.dataset.pathEnds = '';
+        layer.setAttribute('aria-hidden', 'true');
+        layer.style.cssText = `position:absolute;top:0;left:0;pointer-events:none;visibility:hidden;z-index:${END_DOTS_Z}`;
+        (connected ?? canvas.parentElement)?.appendChild(layer);
+        endLayer.current = layer;
+        return () => {
+            layer.remove();
+            endLayer.current = null;
+        };
+    }, [canvas, connected]);
 
     useFrame((state) => {
         const root = group.current;
         const points = dots.current;
         const originRing = ring.current;
-        const endPoints = ends.current;
-        if (!root || !points || !originRing || !endPoints) return;
+        const layer = endLayer.current;
+        if (!root || !points || !originRing || !layer) return;
 
         const world = useWorldStore.getState();
         const wanted = stageKey(world);
@@ -153,6 +176,7 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
         if (!landed) {
             landedAt.current = null;
             root.visible = false;
+            layer.style.visibility = 'hidden';
             hideScreen();
             return;
         }
@@ -182,16 +206,28 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                 b: [0, 0, 0],
                 points: new Float32Array((ARC_SEGMENTS + 1) * 3),
                 screen: new Float32Array((ARC_SEGMENTS + 1) * 2),
+                dot: null,
+                dotX: NaN,
+                dotY: NaN,
             }));
-            for (const geometry of [points.geometry, endPoints.geometry]) {
-                const colors = geometry.getAttribute('color') as BufferAttribute;
-                d.arcs.forEach((arc, i) => {
-                    tint.set(arc.color);
-                    colors.setXYZ(i, tint.r, tint.g, tint.b);
-                });
-                colors.needsUpdate = true;
-            }
+            const colors = points.geometry.getAttribute('color') as BufferAttribute;
+            d.arcs.forEach((arc, i) => {
+                tint.set(arc.color);
+                colors.setXYZ(i, tint.r, tint.g, tint.b);
+            });
+            colors.needsUpdate = true;
             pathsScreen.arcs.clear();
+        }
+        // One dot per line, made again only when the lines or their layer change.
+        if (newLines || layer !== d.layer) {
+            d.layer = layer;
+            layer.replaceChildren(...d.arcs.map((arc) => {
+                const el = document.createElement('div');
+                el.style.cssText = `position:absolute;top:0;left:0;width:${END_DOT_PX}px;height:${END_DOT_PX}px;border-radius:50%;background:${arc.color}`;
+                arc.dot = el;
+                arc.dotX = NaN;
+                return el;
+            }));
         }
 
         if (
@@ -226,11 +262,6 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                     arc.b[2] = toDisplayZ(arc.z);
                     arcPoints(arc.a, arc.b, arc.points);
                 }
-                // A dot stays on each target's peak top, so a line whose label is hidden still has an end to find.
-                const at = endPoints.geometry.getAttribute('position') as BufferAttribute;
-                d.arcs.forEach((arc, i) => at.setXYZ(i, arc.b[0], arc.b[1], arc.b[2]));
-                at.needsUpdate = true;
-                endPoints.geometry.setDrawRange(0, d.arcs.length);
             }
         }
 
@@ -238,6 +269,10 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
         (originRing.material as MeshBasicMaterial).opacity = ORIGIN_RING_OPACITY * fade;
 
         const { camera, size } = state;
+        // This frame's camera, not the last render's, so the page dots do not trail an orbit.
+        camera.updateMatrixWorld();
+        layer.style.visibility = placed.origin ? 'visible' : 'hidden';
+        layer.style.opacity = fade < 1 ? String(fade) : '1';
         const carded = cardKey !== null && d.arcs.some((arc) => arc.key === cardKey);
         const position = points.geometry.getAttribute('position') as BufferAttribute;
         let moving = 0;
@@ -271,11 +306,20 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                 arc.screen[i * 2 + 1] = inFront ? -((projected.y * size.height) / 2) + size.height / 2 : NaN;
             }
             pathsScreen.arcs.set(arc.key, arc.screen);
+
+            // The line's last point is the target's peak top: the dot goes there.
+            const x = arc.screen[ARC_SEGMENTS * 2];
+            const y = arc.screen[ARC_SEGMENTS * 2 + 1];
+            if (arc.dot && !(Math.abs(x - arc.dotX) < 0.1 && Math.abs(y - arc.dotY) < 0.1)) {
+                arc.dotX = x;
+                arc.dotY = y;
+                arc.dot.style.display = Number.isNaN(x) ? 'none' : 'block';
+                arc.dot.style.transform = `translate3d(${x - END_DOT_PX / 2}px,${y - END_DOT_PX / 2}px,0)`;
+            }
         }
         points.geometry.setDrawRange(0, moving);
         position.needsUpdate = true;
         (points.material as PointsMaterial).opacity = fade;
-        (endPoints.material as PointsMaterial).opacity = fade;
         pathsScreen.visible = fade >= 1;
     });
 
@@ -312,21 +356,6 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                     />
                 </React.Fragment>
             ))}
-            {/* No depth test: a taller peak in front must not hide where a line ends. */}
-            <points ref={ends} geometry={endGeometry} frustumCulled={false} renderOrder={ORDER.top}>
-                <pointsMaterial
-                    size={END_DOT_PX}
-                    sizeAttenuation={false}
-                    vertexColors
-                    map={dotTexture}
-                    alphaTest={0.01}
-                    transparent
-                    depthTest={false}
-                    depthWrite={false}
-                    toneMapped={false}
-                    fog={false}
-                />
-            </points>
             <points ref={dots} geometry={dotGeometry} frustumCulled={false} renderOrder={ORDER.top}>
                 <pointsMaterial
                     size={MOVING_DOT_PX}

@@ -8,6 +8,7 @@ import { WorldMarkers } from './world/WorldMarkers';
 import { StagePins } from './world/StagePins';
 import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
+import { LinesBoundary } from './world/LinesBoundary';
 import { CameraRig } from './world/CameraRig';
 import { useWorldScene } from './world/worldScene';
 import { stopInertia, worldCamera } from './world/worldCamera';
@@ -299,12 +300,14 @@ export const Landscape: React.FC = () => {
             <StagePins />
             <SchoolRings scene={scene} />
             <WorldMarkers scene={scene} />
-            {pathsSelection && (
-                <React.Suspense fallback={null}>
-                    {/* onReady: a chunk that arrives after a phone went idle still gets drawn. */}
-                    <PathArcs scene={scene} onReady={bumpInteraction} />
-                </React.Suspense>
-            )}
+            <LinesBoundary>
+                {pathsSelection && (
+                    <React.Suspense fallback={null}>
+                        {/* onReady: a chunk that arrives after a phone went idle still gets drawn. */}
+                        <PathArcs scene={scene} onReady={bumpInteraction} />
+                    </React.Suspense>
+                )}
+            </LinesBoundary>
 
             <OrbitControls
                 ref={controlsRef}
