@@ -34,9 +34,10 @@ describe('the path lines stay out of the main bundle', () => {
         expect(importersOf((_, from) => /(^|\/)PathArcs$/.test(from))).toEqual([]);
     });
 
-    it('only PathArcs imports drei’s Line or the arc math', () => {
+    it('only PathArcs imports drei’s Line, and only it and the picture fit import the arc math', () => {
         expect(importersOf((what, from) => from === '@react-three/drei' && /\bLine\b/.test(what))).toEqual([ARCS]);
-        expect(importersOf((_, from) => /(^|\/)mapPathsArc$/.test(from))).toEqual([ARCS]);
+        // The fit (pathsFit, read by CameraRig) finds each line's highest point on screen: pure math, a few hundred bytes, no drei.
+        expect(importersOf((_, from) => /(^|\/)mapPathsArc$/.test(from))).toEqual([ARCS, 'components/world/pathsFit.ts']);
     });
 
     it('Landscape loads it lazily, only while there is a selection, and wakes the loop when it arrives', () => {

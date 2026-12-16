@@ -13,6 +13,9 @@ export const PATH_HIT = {
 /** The end dot itself is drawn over the job labels, so it wins over a label under it. */
 export const DOT_HIT_PX = 10;
 
+/** Screen px around a numbered pin's centre: its 10px radius, and a finger's extra reach. */
+export const PIN_HIT = { mouse: 11, touch: 14 } as const;
+
 /** Where each line ends on screen: its target's peak top, where the end dot is drawn. */
 export function arcEnds(arcs: ReadonlyMap<string, Float32Array>): Map<string, { x: number; y: number }> {
     const ends = new Map<string, { x: number; y: number }>();

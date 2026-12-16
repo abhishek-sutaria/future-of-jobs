@@ -4,8 +4,8 @@ import { BufferAttribute, BufferGeometry, Plane, Raycaster, Vector2, Vector3 } f
 import { Html } from '@react-three/drei';
 import { useStore } from '../../store';
 import { highlightKey, highlightOn, isHighlighted } from '../../utils/iuSchools';
-import { labelExpanded, PATH_COLORS, PATH_GROUP_LABEL, type PathGroup } from '../../utils/mapPaths';
-import { arcEnds, DOT_HIT_PX, hitPathTarget, PATH_HIT } from '../../utils/mapPathsPointer';
+import { labelExpanded, PATH_COLORS, type PathGroup } from '../../utils/mapPaths';
+import { arcEnds, hitPathTarget, PATH_HIT, PIN_HIT } from '../../utils/mapPathsPointer';
 import { useWorldStore } from '../../worldStore';
 import { YEAR_MIN, YEAR_MAX } from '../../config/constants';
 import { CONTINENT_DISPLAY_NAMES } from '../../config/continents';
@@ -108,6 +108,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const school = useWorldStore((s) => s.school);
     const pathsSelection = useWorldStore((s) => s.pathsSelection);
     const pathsCardOpen = useWorldStore((s) => s.pathsCard != null);
+    const pathsSelectionRef = useRef(pathsSelection);
     // Paths mode dims and labels by its lit jobs only, with both filters paused.
     const highlight = useMemo(() => {
         const paths = pathsSelection?.litSocs ?? null;
@@ -239,7 +240,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         if (pathsSelection) {
             // Above the world, wait for the stage to be drawn.
             if (!stage && (levelKind(shown) !== 'world' || shown.drawnStage)) return [];
-            return [...pathsSelection.litKeys]
+            // Only the origin is labelled: the targets are numbered pins, listed in the bar.
+            return [pathsSelection.originKey]
                 .map((key) => scene.peakByKey.get(key))
                 .filter((p): p is ScenePeak => !!p && isOnStage(shown, p.entry.continent) && (!stage || stage.byKey.has(p.entry.key)));
         }
@@ -261,7 +263,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 .slice(0, STAGE_LABEL_CAP)
                 .map((p) => p.entry.key),
         );
-        if (pathsSelection) return new Set(pathsSelection.litKeys);
+        if (pathsSelection) return new Set([pathsSelection.originKey]);
         if (stage?.kind === 'field' && !filterOn) return largest(tappablePeaks);
         if (school) return largest(tappablePeaks.filter((p) => isHighlighted(highlight, p.entry)));
         if (kelleyOnly) return new Set(tappablePeaks.filter((p) => p.entry.kind === 'kelley').map((p) => p.entry.key));
@@ -272,8 +274,9 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         if (mapView !== 'globe') return [];
         const out: MarkerItem[] = [];
         const extra = new Set<string>();
-        if (hoveredId && !hoveredId.startsWith('region:')) extra.add(hoveredId);
-        if (tappedKey) extra.add(tappedKey);
+        // Paths mode has no hover popups or tap reveals: the origin's label is the only one.
+        if (hoveredId && !hoveredId.startsWith('region:') && !pathsSelection) extra.add(hoveredId);
+        if (tappedKey && !pathsSelection) extra.add(tappedKey);
         for (const p of tappablePeaks) {
             const key = p.entry.key;
             if (!labelledPeakKeys.has(key) && !extra.has(key)) continue;
@@ -309,7 +312,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         tappedKeyRef.current = tappedKey;
         labelledKeysRef.current = labelledPeakKeys;
         stageRef.current = stage;
-    }, [items, tappablePeaks, tappedKey, labelledPeakKeys, viewKey, hoveredId, stage]);
+        pathsSelectionRef.current = pathsSelection;
+    }, [items, tappablePeaks, tappedKey, labelledPeakKeys, viewKey, hoveredId, stage, pathsSelection]);
 
     // Canvas-level input: hover, tap and click.
     useEffect(() => {
@@ -391,19 +395,16 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             return code && stage.tiles.some((t) => t.code === code) ? code : null;
         };
 
-        // Paths mode: the target under the pointer. Its end dot is drawn over the
-        // labels, then its label, then its peak or line.
+        // Paths mode: the target under the pointer. Its numbered pin is drawn over
+        // everything, so it wins; then its line's end or the line itself.
         const hitTarget = (x: number, y: number, touch: boolean): string | null => {
             const selection = useWorldStore.getState().pathsSelection;
             if (!selection || !pathsScreen.visible) return null;
             const targets = new Set(selection.shown.map((t) => t.key));
-            const ends = arcEnds(pathsScreen.arcs);
-            const dot = hitPathTarget(x, y, ends, new Map(), targets, DOT_HIT_PX);
-            if (dot) return dot;
-            const label = hitLabel(x, y);
-            if (label?.kind === 'peak') return targets.has(label.id) ? label.id : null;
+            const pin = hitPathTarget(x, y, pathsScreen.pins, new Map(), targets, touch ? PIN_HIT.touch : PIN_HIT.mouse);
+            if (pin) return pin;
             const radius = touch ? PATH_HIT.touch : PATH_HIT.mouse;
-            return hitPathTarget(x, y, ends, pathsScreen.arcs, targets, radius.peak, radius.line);
+            return hitPathTarget(x, y, arcEnds(pathsScreen.arcs), pathsScreen.arcs, targets, radius.peak, radius.line);
         };
         const openCard = (key: string, clientX: number, clientY: number, pinned: boolean) => {
             const world = useWorldStore.getState();
@@ -491,7 +492,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 worldPointer.hoverPeakContinent = null;
                 worldPointer.hoverPeakIndex = -1;
                 const key = hitTarget(x, y, false);
-                setHoveredId(key ?? hoverPeak?.entry.key ?? null);
+                setHoveredId(null);
+                world.setPathsHover(key);
                 el.style.cursor = key ? 'pointer' : '';
                 if (world.pathsCard?.pinned) return;
                 if (!key) hoverOutCard();
@@ -527,6 +529,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             // Onto the card itself is not leaving it. React has already told the
             // card the pointer arrived by the time this native event fires.
             if (!(e.relatedTarget as Element | null)?.closest?.('[data-paths-card]')) hoverOutCard();
+            useWorldStore.getState().setPathsHover(null);
             setHoveredId(null);
             worldPointer.hoverRegion = null;
             worldPointer.hoverFamily = null;
@@ -590,6 +593,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 y: -((projected.y * size.height) / 2) + size.height / 2,
             });
         }
+        // Paths mode's origin label stays on its own peak: a nudge it took while the picture was still sliding must not stick.
+        if (pathsSelectionRef.current) labelOffsets.current.delete(pathsSelectionRef.current.originKey);
         buildLabelCandidates(itemsRef.current, camera, size, safeBand.current, labelHalfSize.current, list, tipHeights.current, toScreenGround);
         // Region labels compete by size: when two collide, the field with fewer
         // workers (EP 2025) is the one hidden. Hovered/tapped labels never yield.
@@ -636,11 +641,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             </lineSegments>
             {mounted.map((item) => {
                 const isHovered = item.id === hoveredId || item.id === tappedKey;
-                const pathMark = !pathsSelection || item.kind !== 'peak'
-                    ? undefined
-                    : item.id === pathsSelection.originKey
-                        ? 'origin'
-                        : pathsSelection.shown.find((t) => t.key === item.id)?.group;
+                const pathMark = pathsSelection && item.kind === 'peak' && item.id === pathsSelection.originKey ? 'origin' : undefined;
                 const expanded = labelExpanded(isHovered, pathMark, pathsCardOpen);
                 return (
                     <Html
@@ -668,23 +669,6 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                                 <GroupLabel group={item.group} />
                             ) : item.kind === 'family' ? (
                                 <FamilyLabel family={item.family} highlighted={isHovered} leaving={fading} />
-                            ) : pathMark && pathMark !== 'origin' ? (
-                                // Keyboards and screen readers open the card here; pointers go through the canvas.
-                                <button
-                                    type="button"
-                                    data-path-target={item.id}
-                                    aria-label={`${item.peak.entry.title}, ${PATH_GROUP_LABEL[pathMark]}`}
-                                    onFocus={() => setHoveredId(item.id)}
-                                    onBlur={() => setHoveredId(null)}
-                                    onClick={(e) => {
-                                        const box = e.currentTarget.getBoundingClientRect();
-                                        pathsScreen.opener = e.currentTarget;
-                                        useWorldStore.getState().setPathsCard({ key: item.id, soc: item.peak.entry.soc, x: box.left + box.width / 2, y: box.top + box.height / 2, pinned: true });
-                                    }}
-                                    className="pointer-events-none block text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-                                >
-                                    <PeakLabel peak={item.peak} expanded={expanded} year={year} pathMark={pathMark} />
-                                </button>
                             ) : (
                                 <PeakLabel peak={item.peak} expanded={expanded} year={year} pathMark={pathMark} />
                             )}
@@ -760,6 +744,7 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
     const fit = (lines: number) => `${Math.ceil(entry.title.length / lines) + 6}ch`;
     return (
         <div
+            data-path-origin-label={pathMark === 'origin' ? entry.key : undefined}
             style={{
                 '--fit-2': fit(2),
                 '--fit-3': fit(3),

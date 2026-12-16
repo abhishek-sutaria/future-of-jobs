@@ -22,6 +22,7 @@ import { useWorldStore } from '../../worldStore';
 import { SCENE } from '../../config/constants';
 import { placePaths, type PathsSelection } from '../../utils/mapPaths';
 import { ARC_SEGMENTS, arcFade, arcPointAt, arcPoints, dotT } from '../../utils/mapPathsArc';
+import { createPinLayout, layoutPins, pinNumber, PIN_SIZE, type PinLayout } from '../../utils/mapPathsPins';
 import { stageKey, type Stage } from '../../utils/stageLayout';
 import { WORLD_LAYER } from '../../utils/stageTransition';
 import type { RoleEntry } from '../../utils/roles';
@@ -39,11 +40,12 @@ const CARD_WIDTH = 3;
 /** Every other line while a card is open, as a share of its usual opacity. */
 const CARD_REST = 0.45;
 const ORIGIN_RING_OPACITY = 0.9;
-/** Screen px: the dot that moves along a line, and the one that marks its end. */
+/** Screen px: the dot that moves along a line. */
 const MOVING_DOT_PX = 6;
-const END_DOT_PX = 9;
-/** Over every job label (the front ones are at 2147483000 in index.css). The 3D view's isolated layer keeps it under the app's chrome. */
-const END_DOTS_Z = 2147483001;
+/** The numbered pins sit over everything on the canvas (the front job labels are at 2147483000 in index.css). The 3D view's isolated layer keeps them under the app's chrome. */
+const PINS_Z = 2147483001;
+/** Every pin but the lit one, while one is lit (a hovered row or pin, or the open card). */
+const PIN_REST = 0.45;
 /** The most links any job has (15-1299). */
 const MAX_DOTS = 53;
 /** Over the terrain's layers and the school rings. */
@@ -67,11 +69,17 @@ interface Arc {
     points: Float32Array;
     /** The same points on screen, CSS px. */
     screen: Float32Array;
-    /** The end dot on the page, and where it was last put. */
-    dot: HTMLDivElement | null;
-    dotX: number;
-    dotY: number;
+    /** The numbered pin and its leader line on the page, and where each was last put. */
+    pin: HTMLDivElement | null;
+    leader: HTMLDivElement | null;
+    pinX: number;
+    pinY: number;
+    leaderOn: boolean;
+    lit: boolean | null;
 }
+
+/** Pin centres and where the lines end, one set per set of lines. */
+type Pins = PinLayout;
 
 const projected = new Vector3();
 const tint = new Color();
@@ -104,6 +112,30 @@ function makeDotGeometry(): BufferGeometry {
 function hideScreen(): void {
     pathsScreen.visible = false;
     pathsScreen.arcs.clear();
+    pathsScreen.pins.clear();
+}
+
+/** A pin: a numbered circle in its step's colour, a dashed outline when the level is not available. */
+function makePin(arc: Arc, number: number, dashed: boolean): HTMLDivElement {
+    const el = document.createElement('div');
+    el.dataset.pathPin = arc.key;
+    el.textContent = String(number);
+    el.style.cssText = [
+        'position:absolute;top:0;left:0',
+        `width:${PIN_SIZE}px;height:${PIN_SIZE}px;box-sizing:border-box;border-radius:50%`,
+        `background:${arc.color};border:1px ${dashed ? 'dashed' : 'solid'} rgba(15,23,42,0.9)`,
+        'color:#fff;font:700 11px/18px Inter,system-ui,sans-serif;text-align:center',
+        'text-shadow:0 0 2px rgba(0,0,0,0.65);will-change:transform',
+    ].join(';');
+    return el;
+}
+
+/** A pin's leader line: one pixel, in the pin's colour, from its centre to the exact line end. */
+function makeLeader(arc: Arc): HTMLDivElement {
+    const el = document.createElement('div');
+    el.dataset.pathLeader = arc.key;
+    el.style.cssText = `position:absolute;top:0;left:0;height:1px;width:0;transform-origin:0 0;background:${arc.color};display:none`;
+    return el;
 }
 
 /**
@@ -125,6 +157,8 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     const drawn = useRef({
         placed: null as Placed | null,
         arcs: [] as Arc[],
+        pins: null as Pins | null,
+        lit: null as string | null,
         layer: null as HTMLDivElement | null,
         version: 0,
         year: NaN,
@@ -144,15 +178,15 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
     useEffect(() => () => { ringGeometry.dispose(); dotGeometry.dispose(); dotTexture.dispose(); }, [ringGeometry, dotGeometry, dotTexture]);
     useEffect(() => hideScreen, []);
 
-    // The end dots are page elements beside the job labels: a label is drawn over
-    // the canvas, so a dot inside the scene disappears under it.
+    // The pins are page elements beside the origin's label: a label is drawn over
+    // the canvas, so a dot inside the scene would disappear under it.
     const canvas = useThree((s) => s.gl.domElement);
     const connected = useThree((s) => s.events.connected) as HTMLElement | undefined;
     useEffect(() => {
         const layer = document.createElement('div');
         layer.dataset.pathEnds = '';
         layer.setAttribute('aria-hidden', 'true');
-        layer.style.cssText = `position:absolute;top:0;left:0;pointer-events:none;visibility:hidden;z-index:${END_DOTS_Z}`;
+        layer.style.cssText = `position:absolute;top:0;left:0;pointer-events:none;visibility:hidden;z-index:${PINS_Z}`;
         (connected ?? canvas.parentElement)?.appendChild(layer);
         endLayer.current = layer;
         return () => {
@@ -208,10 +242,14 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
                 b: [0, 0, 0],
                 points: new Float32Array((ARC_SEGMENTS + 1) * 3),
                 screen: new Float32Array((ARC_SEGMENTS + 1) * 2),
-                dot: null,
-                dotX: NaN,
-                dotY: NaN,
+                pin: null,
+                leader: null,
+                pinX: NaN,
+                pinY: NaN,
+                leaderOn: false,
+                lit: null,
             }));
+            d.pins = createPinLayout(d.arcs.length);
             const colors = points.geometry.getAttribute('color') as BufferAttribute;
             d.arcs.forEach((arc, i) => {
                 tint.set(arc.color);
@@ -220,16 +258,22 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
             colors.needsUpdate = true;
             pathsScreen.arcs.clear();
         }
-        // One dot per line, made again only when the lines or their layer change.
+        // One numbered pin (1, 2, 3... in O*NET order) and one leader per line, made again only when the lines or their layer change.
         if (newLines || layer !== d.layer) {
             d.layer = layer;
-            layer.replaceChildren(...d.arcs.map((arc) => {
-                const el = document.createElement('div');
-                el.style.cssText = `position:absolute;top:0;left:0;width:${END_DOT_PX}px;height:${END_DOT_PX}px;border-radius:50%;background:${arc.color}`;
-                arc.dot = el;
-                arc.dotX = NaN;
-                return el;
-            }));
+            const dashed = new Set(selection.shown.filter((t) => t.group === 'none').map((t) => t.key));
+            d.arcs.forEach((arc) => {
+                arc.leader = makeLeader(arc);
+                arc.pinX = NaN;
+                arc.pinY = NaN;
+                arc.leaderOn = false;
+                arc.lit = null;
+            });
+            // Leaders first, so a pin is always drawn over them.
+            layer.replaceChildren(
+                ...d.arcs.map((arc) => arc.leader!),
+                ...d.arcs.map((arc, i) => (arc.pin = makePin(arc, pinNumber(i), dashed.has(arc.key)))),
+            );
         }
 
         if (
@@ -275,11 +319,13 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
         camera.updateMatrixWorld();
         layer.style.visibility = placed.origin ? 'visible' : 'hidden';
         layer.style.opacity = fade < 1 ? String(fade) : '1';
-        const carded = cardKey !== null && d.arcs.some((arc) => arc.key === cardKey);
+        // The lit target: a hovered row or pin, else the open card's.
+        const litKey = world.pathsHover ?? cardKey;
+        const carded = litKey !== null && d.arcs.some((arc) => arc.key === litKey);
         const position = points.geometry.getAttribute('position') as BufferAttribute;
         let moving = 0;
         for (const arc of d.arcs) {
-            const isCard = carded && arc.key === cardKey;
+            const isCard = carded && arc.key === litKey;
             const rest = carded && !isCard ? CARD_REST : 1;
             const glow = glows.current.get(arc.key);
             const core = cores.current.get(arc.key);
@@ -309,15 +355,52 @@ const Arcs: React.FC<{ scene: WorldScene; selection: PathsSelection; cardKey: st
             }
             pathsScreen.arcs.set(arc.key, arc.screen);
 
-            // The line's last point is the target's peak top: the dot goes there.
-            const x = arc.screen[ARC_SEGMENTS * 2];
-            const y = arc.screen[ARC_SEGMENTS * 2 + 1];
-            if (arc.dot && !(Math.abs(x - arc.dotX) < 0.1 && Math.abs(y - arc.dotY) < 0.1)) {
-                arc.dotX = x;
-                arc.dotY = y;
-                arc.dot.style.display = Number.isNaN(x) ? 'none' : 'block';
-                arc.dot.style.transform = `translate3d(${x - END_DOT_PX / 2}px,${y - END_DOT_PX / 2}px,0)`;
+            // The line's last point is the target's peak top: its pin goes there.
+            if (d.pins) {
+                const i = d.arcs.indexOf(arc);
+                d.pins.endX[i] = arc.screen[ARC_SEGMENTS * 2];
+                d.pins.endY[i] = arc.screen[ARC_SEGMENTS * 2 + 1];
             }
+        }
+        // Pins that would overlap spread apart, each keeping a leader line to its end.
+        if (d.pins) {
+            const pins = d.pins;
+            layoutPins(pins);
+            d.arcs.forEach((arc, i) => {
+                const x = pins.x[i];
+                const y = pins.y[i];
+                const lit = !carded || arc.key === litKey;
+                if (arc.pin && (arc.lit !== lit || !(Math.abs(x - arc.pinX) < 0.1 && Math.abs(y - arc.pinY) < 0.1) || (Number.isNaN(x) !== Number.isNaN(arc.pinX)))) {
+                    const hit = carded && arc.key === litKey;
+                    arc.lit = lit;
+                    arc.pinX = x;
+                    arc.pinY = y;
+                    arc.pin.style.display = Number.isNaN(x) ? 'none' : 'block';
+                    arc.pin.style.transform = `translate3d(${x - PIN_SIZE / 2}px,${y - PIN_SIZE / 2}px,0)${hit ? ' scale(1.18)' : ''}`;
+                    arc.pin.style.opacity = lit ? '1' : String(PIN_REST);
+                    arc.pin.style.boxShadow = hit ? '0 0 0 2px #fff, 0 0 8px 2px rgba(255,255,255,0.45)' : 'none';
+                    arc.pin.style.zIndex = hit ? '2' : '1';
+                    if (arc.leader) arc.leader.style.opacity = lit ? '1' : String(PIN_REST);
+                }
+                if (arc.leader) {
+                    const on = pins.leader[i] === 1 && !Number.isNaN(x);
+                    if (on) {
+                        const dx = pins.endX[i] - x;
+                        const dy = pins.endY[i] - y;
+                        arc.leader.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
+                        arc.leader.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
+                    }
+                    if (on !== arc.leaderOn) {
+                        arc.leaderOn = on;
+                        arc.leader.style.display = on ? 'block' : 'none';
+                    }
+                }
+                // The pin is the target's hit spot for the pointer (WorldMarkers).
+                const spot = pathsScreen.pins.get(arc.key);
+                if (Number.isNaN(x)) pathsScreen.pins.delete(arc.key);
+                else if (spot) { spot.x = x; spot.y = y; }
+                else pathsScreen.pins.set(arc.key, { x, y });
+            });
         }
         points.geometry.setDrawRange(0, moving);
         position.needsUpdate = true;

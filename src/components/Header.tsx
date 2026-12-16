@@ -1,7 +1,8 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useStore } from '../store';
-import { IconZap, IconGlobe, IconMap, IconSearch, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconBook, IconCareerPaths } from './ui/Icons';
+import { IconZap, IconGlobe, IconMap, IconSearch, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconCareerPaths } from './ui/Icons';
 import { MobileMoreSheet } from './MobileMoreSheet';
+import { HelpMenu } from './HelpMenu';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useUserStore } from '../userStore';
 import { Z } from '../config/layers';
@@ -69,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                 doesn't render at all (RoleFilterButton/Sheet takes over) —
                 applying it there used to shove this title almost entirely
                 off a phone screen for no benefit. */}
-            <div className="flex flex-col ml-0 min-w-0" style={{ marginLeft: mapView !== 'globe' && !isMobile ? MAP_SIDEBAR.CLEARANCE_PX : 0 }}>
+            <div className="flex flex-col ml-0 min-w-0 md:max-[1239px]:[@media(min-height:481px)]:basis-[395px] md:max-[1239px]:[@media(min-height:481px)]:grow-0" style={{ marginLeft: mapView !== 'globe' && !isMobile ? MAP_SIDEBAR.CLEARANCE_PX : 0 }}>
                 <h1 className="text-lg md:text-xl font-semibold text-white tracking-wide flex items-center gap-2.5">
                     <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
                     <span className="text-white/80 font-light">&</span>
@@ -120,15 +121,19 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                 </div>
             </div>
 
-            <div className="flex flex-col items-end gap-2 pointer-events-auto w-full md:w-auto max-[1199px]:min-w-0">
-                {/* Below 1200px this row wraps instead of spilling off the right
-                    edge (every button is shrink-0). The old threshold was 1366px,
-                    set when the row was seven separate pills plus a Health button;
+            <div className="flex flex-col items-end gap-2 pointer-events-auto w-full md:w-auto max-[1239px]:min-w-0 md:max-[1239px]:flex-1">
+                {/* Below 1240px this row wraps instead of spilling off the right
+                    edge (every button is shrink-0), and the title column keeps a
+                    fixed 395px (its badges row) so the row gets the rest and wraps
+                    into whole groups. The threshold was 1366px, then 1200px, set
+                    when the row was seven separate pills plus a Health button;
                     grouping them into view / tools / help segments made it ~40%
-                    narrower. The Saved/Account button resolves asynchronously
+                    narrower, and Career Paths joining the tools group (with Guide
+                    and Tour becoming one Help button) added about 55px: the whole
+                    row, with the title column, now needs 1240px. The Saved/Account button resolves asynchronously
                     (authStatus), so re-verify empirically with it rendered if this
                     row's content changes again — don't trust one quick pass. */}
-                <div className={`flex items-center gap-1.5 sm:gap-2 justify-end max-[1199px]:flex-wrap max-[1199px]:shrink max-[1199px]:min-w-0 ${
+                <div className={`flex items-center gap-1.5 sm:gap-2 justify-end max-[1239px]:flex-wrap max-[1239px]:shrink max-[1239px]:min-w-0 ${
                     // The sidebar takes 336px off the header, so the width at which these
                     // buttons must start wrapping is 336px higher whenever it is open.
                     // Without this they kept their full width at ~1440 and the title ran
@@ -180,26 +185,28 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                         >
                             <IconRocket size={14} className="text-violet-300" /> Startup Ideas
                         </button>
+                        {/* The planning group: skills, startup ideas, then career paths. */}
+                        {!isMobile && <CareerPathsButton grouped onClick={() => openCareerPaths()} />}
                     </div>
 
-                    <div role="group" aria-label="Help" className={`flex ${GROUP_CLASS}`}>
-                        <button
-                            onClick={onOpenStudentGuide}
-                            title="Student Feature Guide — printable reference"
-                            className={`hidden md:flex ${GROUP_BUTTON_CLASS}`}
-                        >
-                            <IconBook size={14} className="text-amber-400" /> Guide
-                        </button>
-                        <button
-                            onClick={onStartTour}
-                            title="Take a guided tour"
-                            aria-label="Take a guided tour"
-                            className={`flex ${GROUP_BUTTON_CLASS}`}
-                        >
-                            <IconInfo size={14} />
-                            <span className="hidden md:inline">Tour</span>
-                        </button>
-                    </div>
+                    {/* One Help button on a desktop or tablet (the guide and the tour in a small menu);
+                        on a phone the guide is in the More sheet and the tour keeps its icon. */}
+                    {isMobile ? (
+                        <div role="group" aria-label="Help" className={`flex ${GROUP_CLASS}`}>
+                            <button
+                                onClick={onStartTour}
+                                title="Take a guided tour"
+                                aria-label="Take a guided tour"
+                                className={`flex ${GROUP_BUTTON_CLASS}`}
+                            >
+                                <IconInfo size={14} />
+                            </button>
+                        </div>
+                    ) : (
+                        <div className={`hidden md:flex ${GROUP_CLASS}`}>
+                            <HelpMenu onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex ${GROUP_BUTTON_CLASS}`} />
+                        </div>
+                    )}
 
                     {/* My Skills, Startup Ideas, and Guide above are desktop-only —
                         this is their only way in on a phone. */}
@@ -238,23 +245,12 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
 
                 <div className="flex md:flex-wrap items-center gap-2 w-full md:w-auto justify-end">
                     {/* Career Paths: its own full-screen page (components/careerPaths), not a
-                        fourth view of the map. Beside the job search, so the button row above
-                        keeps its width (at 1280px it already sits close to the title); after
-                        the search box on a phone. Its label shows from 1024px: from 768 to
-                        1199px this column is only as wide as one button group, so below 1024
-                        it is the icon (named by aria-label). Opens with no job, or the path
-                        walked last. */}
-                    <button
-                        type="button"
-                        onClick={() => openCareerPaths()}
-                        title="Career Paths: similar jobs you could move to (O*NET)"
-                        aria-label="Career Paths"
-                        data-testid="header-career-paths"
-                        className="shrink-0 max-md:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
-                    >
-                        <IconCareerPaths size={14} className="text-cyan-300" aria-hidden="true" />
-                        <span className="hidden lg:inline">Career Paths</span>
-                    </button>
+                        fourth view of the map. On a desktop or tablet it is the last button of the
+                        planning group above (My Skills, Startup Ideas, Career Paths), so search sits
+                        alone on this row; a phone has no such group, so its one-tap button stays
+                        after the search box. Its label shows from 1024px, the icon alone (named by
+                        aria-label) below. Opens with no job, or the path walked last. */}
+                    {isMobile && <CareerPathsButton onClick={() => openCareerPaths()} />}
                     <div data-tour="tour-search" className="w-full md:w-auto min-w-0">
                         <SearchBar onSelectRole={openRole} />
                     </div>
@@ -275,6 +271,24 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
         </>
     );
 };
+
+/** The header's Career Paths button: in the planning group (`grouped`), or on its own on a phone. */
+const CareerPathsButton: React.FC<{ onClick: () => void; grouped?: boolean }> = ({ onClick, grouped }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title="Career Paths: similar jobs you could move to (O*NET)"
+        aria-label="Career Paths"
+        data-testid="header-career-paths"
+        data-tour="tour-career-paths"
+        className={grouped
+            ? `flex ${GROUP_BUTTON_CLASS}`
+            : 'shrink-0 max-md:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors'}
+    >
+        <IconCareerPaths size={14} className="text-cyan-300" aria-hidden="true" />
+        <span className="hidden lg:inline">Career Paths</span>
+    </button>
+);
 
 const GROUP_CLASS = 'shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03]';
 const GROUP_BUTTON_CLASS = 'items-center justify-center gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 rounded-md text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-white/[0.06] transition-colors';

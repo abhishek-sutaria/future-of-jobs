@@ -126,6 +126,8 @@ interface WorldState extends WorldLevel {
     pathsLevel: WorldLevel | null;
     /** The open card (Step 4 fills it). pinned: opened by a click or tap, not by hover. */
     pathsCard: { key: string; soc: string; x: number; y: number; pinned: boolean } | null;
+    /** The target a list row or pin is hovered or focused on (its line and pin light up); null for none. */
+    pathsHover: string | null;
     enterPaths: (soc: string, roleKey?: string | null) => void;
     exitPaths: (opts?: { restoreLevel?: boolean }) => void;
     hopPaths: (soc: string, key: string) => void;
@@ -134,6 +136,7 @@ interface WorldState extends WorldLevel {
     setPathsFilter: (group: StepGroup, on: boolean) => void;
     setPathsShowAll: (on: boolean) => void;
     setPathsCard: (card: WorldState['pathsCard']) => void;
+    setPathsHover: (key: string | null) => void;
     /** For the loader and the tests: the data for `soc` arrived (null: O*NET has none), or failed. */
     setPathsData: (soc: string, data: PathsData | null, failed?: boolean) => void;
 }
@@ -153,6 +156,7 @@ const PATHS_OFF = {
     pathsPrevLevel: null,
     pathsLevel: null,
     pathsCard: null,
+    pathsHover: null,
 } satisfies Partial<WorldState>;
 
 /** The only way the store reaches career paths data: the lazy chunk, never a static import (audit T71). */
@@ -392,6 +396,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
             pathsFilters: ALL_STEPS_ON,
             pathsShowAll: false,
             pathsCard: null,
+            pathsHover: null,
             pathsLevel: null,
             pathsData: null,
             pathsSelection: null,
@@ -413,6 +418,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
             pathsTrail: [...pathsTrail, { soc, key }].slice(-PATHS_TRAIL_MAX),
             pathsFrom: soc,
             pathsCard: null,
+            pathsHover: null,
             pathsData: null,
             pathsSelection: null,
             pathsStatus: 'loading',
@@ -424,7 +430,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
         if (pathsTrail.length <= 1) return;
         const trail = pathsTrail.slice(0, -1);
         const { soc } = trail[trail.length - 1];
-        set({ pathsTrail: trail, pathsFrom: soc, pathsCard: null, pathsData: null, pathsSelection: null, pathsStatus: 'loading' });
+        set({ pathsTrail: trail, pathsFrom: soc, pathsCard: null, pathsHover: null, pathsData: null, pathsSelection: null, pathsStatus: 'loading' });
         loadPathsData(soc);
     },
     retryPaths: () => {
@@ -434,14 +440,15 @@ export const useWorldStore = create<WorldState>((set, get) => ({
         loadPathsData(pathsFrom);
     },
     setPathsFilter: (group, on) => {
-        set((s) => ({ pathsFilters: { ...s.pathsFilters, [group]: on }, pathsCard: null }));
+        set((s) => ({ pathsFilters: { ...s.pathsFilters, [group]: on }, pathsCard: null, pathsHover: null }));
         refreshPaths();
     },
     setPathsShowAll: (on) => {
-        set({ pathsShowAll: on, pathsCard: null });
+        set({ pathsShowAll: on, pathsCard: null, pathsHover: null });
         refreshPaths();
     },
     setPathsCard: (card) => set({ pathsCard: card }),
+    setPathsHover: (key) => { if (get().pathsHover !== key) set({ pathsHover: key }); },
     setPathsData: (soc, data, failed = false) => {
         // A late answer for an old origin, or after Exit.
         if (soc !== get().pathsFrom) return;

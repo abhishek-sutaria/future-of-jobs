@@ -10,12 +10,13 @@ import { useStore } from '../../store';
 import { useWorldStore } from '../../worldStore';
 import { Z } from '../../config/layers';
 import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
+import { pinNumber } from '../../utils/mapPathsPins';
 import { PATH_COLORS, PATH_GROUP_LABEL, PATHS_TEXT, TOP_COUNT, type PathsSelection, type PathsTarget, type StepGroup } from '../../utils/mapPaths';
 import { aiExposureFor, JOB_ZONE_NAMES } from '../../utils/careerPaths';
 import { aiView, payView, titleOf } from '../../utils/careerPathsView';
 import { roleScaleFor } from '../../utils/allRoleScale';
 import { getRoleEntries } from '../../utils/roles';
-import { pathsScreen } from '../world/pathsScreen';
+import { pathsScreen, setCardOpener } from '../world/pathsScreen';
 import { IconInfo, IconX } from '../ui/Icons';
 
 /** The card's hop button. Here, not in PATHS_TEXT: see audit T72. */
@@ -76,6 +77,69 @@ const NotesSheet: React.FC<{ onClose: () => void; children: React.ReactNode }> =
     );
 };
 
+/** What a row says after the title: the line's step, as the card and the chips word it. */
+const rowStep = (target: PathsTarget): string => PATH_GROUP_LABEL[target.group];
+
+/** The pin number in its colour, the same circle as on the map (a dashed outline when the level is not available). */
+const PinNumber: React.FC<{ n: number; target: PathsTarget }> = ({ n, target }) => (
+    <span
+        className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold leading-none text-white box-border"
+        style={{
+            backgroundColor: target.color,
+            border: `1px ${target.group === 'none' ? 'dashed' : 'solid'} rgba(15,23,42,0.9)`,
+            textShadow: '0 0 2px rgba(0,0,0,0.65)',
+        }}
+        aria-hidden="true"
+    >
+        {n}
+    </span>
+);
+
+/**
+ * One row per shown target, in the pins' order: its number, title and step.
+ * Hover or focus lights the line and pin; a click opens the card at the pin.
+ */
+const PathsList = React.forwardRef<HTMLUListElement, { shown: readonly PathsTarget[] }>(({ shown }, ref) => {
+    const hover = useWorldStore((s) => s.pathsHover);
+    const cardKey = useWorldStore((s) => s.pathsCard?.key ?? null);
+    const open = (target: PathsTarget, button: HTMLButtonElement) => {
+        // At the pin on the map; a pin that is not drawn yet falls back to the row.
+        const pin = [...document.querySelectorAll<HTMLElement>('[data-path-pin]')].find((el) => el.dataset.pathPin === target.key);
+        const at = (pin ?? button).getBoundingClientRect();
+        setCardOpener(button);
+        useWorldStore.getState().setPathsCard({ key: target.key, soc: target.soc, x: at.left + at.width / 2, y: at.top + at.height / 2, pinned: true });
+    };
+    return (
+        <ul ref={ref} className="flex flex-col gap-0.5 overflow-y-auto custom-scrollbar -mr-1 pr-1" data-testid="paths-list" aria-label="Similar jobs shown on the map">
+            {shown.map((target, i) => {
+                const lit = hover === target.key || cardKey === target.key;
+                return (
+                    <li key={target.key}>
+                        <button
+                            type="button"
+                            data-testid="paths-row"
+                            data-key={target.key}
+                            data-lit={lit}
+                            onClick={(e) => open(target, e.currentTarget)}
+                            onMouseEnter={() => useWorldStore.getState().setPathsHover(target.key)}
+                            onMouseLeave={() => useWorldStore.getState().setPathsHover(null)}
+                            onFocus={() => useWorldStore.getState().setPathsHover(target.key)}
+                            onBlur={() => useWorldStore.getState().setPathsHover(null)}
+                            className={`w-full flex items-start gap-2 px-1.5 py-1 min-h-8 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:items-center rounded-md text-left text-[11px] leading-snug text-gray-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${lit ? 'bg-white/[0.14]' : 'hover:bg-white/[0.08]'}`}
+                        >
+                            <span className="mt-px"><PinNumber n={pinNumber(i)} target={target} /></span>
+                            <span className="min-w-0 break-words">
+                                {target.title}<span className="text-gray-400"> · {rowStep(target)}</span>
+                            </span>
+                        </button>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+});
+PathsList.displayName = 'PathsList';
+
 export const PathsBar: React.FC = () => {
     const from = useWorldStore((s) => s.pathsFrom);
     const trail = useWorldStore((s) => s.pathsTrail);
@@ -87,7 +151,33 @@ export const PathsBar: React.FC = () => {
     // A short screen (a phone on its side): tighter, with the notes behind "i".
     const short = useIsShort();
     const [notesOpen, setNotesOpen] = useState(false);
+    // The list of jobs: always open on a desktop, behind a "Jobs (N)" button on a phone.
+    const narrow = useIsMobile();
+    const phone = narrow || short;
+    const [listOpen, setListOpen] = useState(false);
+    const bar = useRef<HTMLElement>(null);
+    const list = useRef<HTMLUListElement>(null);
     const info = useRef<HTMLButtonElement>(null);
+    // The list scrolls inside the box, which never reaches the year slider.
+    const fitList = useCallback(() => {
+        const box = bar.current;
+        const ul = list.current;
+        if (!box || !ul) return;
+        const slider = document.querySelector('[data-tour="tour-slider"]')?.getBoundingClientRect();
+        const bottom = slider && slider.height > 0 ? slider.top : window.innerHeight;
+        const room = bottom - box.getBoundingClientRect().top - 12;
+        ul.style.maxHeight = `${Math.max(72, Math.floor(room - (box.offsetHeight - ul.offsetHeight)))}px`;
+    }, []);
+    useLayoutEffect(fitList);
+    useEffect(() => {
+        window.addEventListener('resize', fitList);
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fitList) : null;
+        for (const el of [document.querySelector('header'), document.querySelector('[data-tour="tour-slider"]'), bar.current]) if (el) observer?.observe(el);
+        return () => {
+            window.removeEventListener('resize', fitList);
+            observer?.disconnect();
+        };
+    }, [fitList]);
     const closeNotes = useCallback(() => {
         setNotesOpen(false);
         if (document.activeElement?.closest('[data-paths-notes-sheet]')) info.current?.focus();
@@ -116,8 +206,10 @@ export const PathsBar: React.FC = () => {
     return (
         <section
             aria-label="Paths on the map"
+            ref={bar}
             data-testid="paths-bar"
-            className={`pointer-events-auto w-[34rem] max-w-full flex flex-col gap-1.5 rounded-xl border border-cyan-400/25 bg-gray-900/80 backdrop-blur-sm ${short ? 'p-1.5' : 'p-2'}`}
+            // A desktop's box has one fixed width, pinned under the header; a phone's takes the width it has.
+            className={`pointer-events-auto w-full md:w-[340px] max-w-full flex flex-col gap-1.5 rounded-xl border border-cyan-400/25 bg-gray-900/80 backdrop-blur-sm ${short ? 'p-1.5' : 'p-2'}`}
         >
             <div className="flex items-start gap-2">
                 <h2 className="flex-1 min-w-0 self-center text-sm font-bold text-white leading-snug break-words" data-testid="paths-title">
@@ -180,11 +272,32 @@ export const PathsBar: React.FC = () => {
                             </button>
                         );
                     })}
+                    {phone && ready.shown.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (listOpen) world.setPathsHover(null);
+                                setListOpen(!listOpen);
+                            }}
+                            aria-expanded={listOpen}
+                            aria-controls="paths-list-box"
+                            className={`${PLAIN}${short ? ' !px-2' : ''}`}
+                            data-testid="paths-jobs-toggle"
+                        >
+                            Jobs ({ready.shown.length})
+                        </button>
+                    )}
                     {ready.total > TOP_COUNT && (
                         <button type="button" onClick={() => world.setPathsShowAll(!showAll)} className={`${PLAIN}${short ? ' !px-2' : ''}`} data-testid="paths-show-all">
                             {showAll ? PATHS_TEXT.topFive : PATHS_TEXT.showAll(ready.total)}
                         </button>
                     )}
+                </div>
+            )}
+
+            {ready && ready.shown.length > 0 && (!phone || listOpen) && (
+                <div id="paths-list-box" className="flex flex-col" data-testid="paths-list-box">
+                    <PathsList ref={list} shown={ready.shown} />
                 </div>
             )}
 
@@ -272,7 +385,7 @@ export const PathsCard: React.FC = () => {
         el.style.top = `${Math.max(EDGE, Math.min(card.y + 12, bottom - el.offsetHeight))}px`;
     });
 
-    // Opened from a label button: focus goes into the card, and back on close.
+    // Opened from a list row: focus goes into the card, and back on close.
     const wasOpen = useRef(false);
     useEffect(() => {
         if (open && card?.pinned && pathsScreen.opener) first.current?.focus();

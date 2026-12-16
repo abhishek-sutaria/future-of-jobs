@@ -6,9 +6,9 @@
 
 export const ARC_SEGMENTS = 32;
 /** Lift per display unit of ground distance. */
-export const ARC_LIFT_RATIO = 0.3;
+export const ARC_LIFT_RATIO = 0.2;
 export const ARC_LIFT_MIN = 1.2;
-export const ARC_LIFT_MAX = 9;
+export const ARC_LIFT_MAX = 5.5;
 export const DOT_PERIOD_S = 2.4;
 export const ARC_FADE_MS = 300;
 
