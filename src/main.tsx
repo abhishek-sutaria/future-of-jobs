@@ -16,6 +16,8 @@ window.addEventListener('vite:preloadError', (event) => {
 if (import.meta.env.DEV) {
   // Paths mode has no buttons yet (docs/plans/map-paths.md, Step 3): enter it from the console.
   void import('./worldStore').then((m) => { (window as unknown as { __fojWorld?: unknown }).__fojWorld = m.useWorldStore; });
+  // The screen points of the path lines, for the browser checks (dev only, like __fojWorld).
+  void import('./components/world/pathsScreen').then((m) => { (window as unknown as { __fojPathsScreen?: unknown }).__fojPathsScreen = m.pathsScreen; });
   const params = new URLSearchParams(window.location.search)
   if (params.get('resetClaude') === '1') {
     localStorage.removeItem('foj_ai_mode')

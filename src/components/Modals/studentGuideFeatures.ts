@@ -101,7 +101,7 @@ export const FEATURES: Feature[] = [
     {
         emoji: '🧭',
         title: 'Career Paths',
-        description: 'For any job, see the similar jobs you could move to, from O*NET (by similar skills and work, not real job moves): step up, same level or step down by O*NET Job Zone, with the pay change and AI Exposure. Open it from the header or a job panel, or press "Show paths on map" to see the top 5 as glowing lines on the 3D map.',
+        description: 'For any job, see the similar jobs you could move to, from O*NET (by similar skills and work, not real job moves): step up, same level or step down by O*NET Job Zone, with the pay change and AI Exposure. Open it from the header (the last button after My Skills and Startup Ideas) or a job panel, or press "Show paths on map" to see the top 5 as glowing lines on the 3D map.',
         tip: 'On the map, use the chips to show only step-ups, and "Paths from here" to walk from job to job. Esc or Exit takes you back.',
         color: 'cyan',
     },

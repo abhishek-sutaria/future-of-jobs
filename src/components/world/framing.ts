@@ -90,6 +90,8 @@ export interface StageView {
     offsetY: number;
     /** How many times more of the scene the picture shows: 1, unless the band is too short for the rectangle at the live camera. */
     scale: number;
+    /** Pixels the picture slides left (negative: right) from the middle; 0 when absent. Only Paths mode moves it sideways. */
+    offsetX?: number;
 }
 
 export const NO_STAGE_VIEW: Readonly<StageView> = { offsetY: 0, scale: 1 };
@@ -159,8 +161,9 @@ export function fitRows(base: StageView, rows: readonly FitRow[], bandTop: numbe
  * goes through the projection matrix, so labels, pins and hit tests follow it.
  */
 export function applyStageView(camera: PerspectiveCamera, width: number, height: number, view: StageView): void {
-    if (view.offsetY === 0 && view.scale === 1) camera.clearViewOffset();
-    else camera.setViewOffset(width, height, (width * (1 - view.scale)) / 2, view.offsetY, width * view.scale, height * view.scale);
+    const offsetX = view.offsetX ?? 0;
+    if (view.offsetY === 0 && view.scale === 1 && offsetX === 0) camera.clearViewOffset();
+    else camera.setViewOffset(width, height, (width * (1 - view.scale)) / 2 + offsetX, view.offsetY, width * view.scale, height * view.scale);
 }
 
 /** `framing` moved along its own line of sight to `distance` from its target. */

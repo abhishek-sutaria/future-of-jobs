@@ -42,7 +42,7 @@ const SHORT_BAR_MIN_WIDTH = 420;
  * not that much room, and the bar stays under the whole header.
  */
 function underTitle(left: number): { top: number; width: number } | null {
-    const search = document.querySelector('[data-testid="header-career-paths"]')?.getBoundingClientRect();
+    const search = document.querySelector('[data-tour="tour-search"]')?.getBoundingClientRect();
     const right = (search?.width ? search.left : 0) - 8;
     if (right - left < SHORT_BAR_MIN_WIDTH) return null;
     let bottom = 0;
@@ -259,6 +259,8 @@ export const WorldBar: React.FC = () => {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || e.repeat) return;
+            // The header's Help menu closes itself on Esc; nothing underneath sees the key.
+            if (document.querySelector('[data-help-menu]')) return;
             const main = useStore.getState();
             const world = useWorldStore.getState();
             // Paths mode: Esc closes its card, then leaves it. Nothing underneath sees the key.
