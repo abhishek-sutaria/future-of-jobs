@@ -4,7 +4,7 @@ import { useWorldStore } from '../worldStore';
 import { useScoredRolesInScope } from '../hooks/useScoredRoles';
 import { socOfBlsRoleId } from '../utils/blsRoleJob';
 import type { Job } from '../types';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsCompact } from '../hooks/useIsMobile';
 import { RISK_THRESHOLDS, MAP_SIDEBAR } from '../config/constants';
 import { RISK_BAND_COLORS } from '../config/theme';
 import { IconLayers } from './ui/Icons';
@@ -40,7 +40,8 @@ export const TaskSplitView: React.FC = () => {
     const selectedRoleIds = useStore((s) => s.selectedRoleIds);
     const setSelectedJob = useStore((s) => s.setSelectedJob);
     const openOccupation = useWorldStore((s) => s.openOccupation);
-    const isMobile = useIsMobile();
+    // Phone chrome (a narrow or a short screen) has no sidebar to clear.
+    const isMobile = useIsCompact();
     // A Kelley role opens through the store, any other role through its SOC;
     // both reach the same role panel.
     const openRole = (job: Job) => {

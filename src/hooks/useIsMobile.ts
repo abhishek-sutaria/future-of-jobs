@@ -19,6 +19,18 @@ export function useIsShort(): boolean {
     return useMedia(SHORT_SCREEN);
 }
 
+/**
+ * Phone chrome: a narrow screen, or a short one (a phone on its side). It is
+ * the complement of the `tall` variant (index.css), so CSS and this hook agree:
+ * the icon header with the More sheet, the legend folded to a button, the
+ * Sources / Status pill in the More sheet.
+ */
+export function useIsCompact(): boolean {
+    const narrow = useIsMobile();
+    const short = useIsShort();
+    return narrow || short;
+}
+
 function useMedia(query: string): boolean {
     const [matches, setMatches] = useState(
         () => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true

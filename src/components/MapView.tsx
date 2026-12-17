@@ -258,7 +258,7 @@ export const MapView: React.FC = () => {
                 visible at) doesn't cover it — confirmed live it always has,
                 on every desktop width, until now. */}
             <div
-                className="hidden md:flex absolute bottom-[calc(4.25rem+var(--safe-bottom))] z-10 flex-col gap-2"
+                className="hidden tall:flex absolute bottom-[calc(4.25rem+var(--safe-bottom))] z-10 flex-col gap-2"
                 style={{ left: MAP_SIDEBAR.CLEARANCE_PX }}
             >
                 <p className="text-[11px] text-gray-400 uppercase tracking-widest font-semibold">Employment volume</p>
@@ -281,7 +281,7 @@ export const MapView: React.FC = () => {
             {/* Source attribution — decorative, and redundant with the
                 interactive Sources button (UI.tsx) which the legend above
                 also defers to; hidden on mobile for the same reason. */}
-            <div className="hidden md:block absolute bottom-6 right-6 z-10 text-[11px] text-gray-400 font-mono">
+            <div className="hidden tall:block absolute bottom-6 right-6 z-10 text-[11px] text-gray-400 font-mono">
                 BLS OEWS May 2025 · Aggregated by SOC code
             </div>
 

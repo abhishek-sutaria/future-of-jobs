@@ -1,12 +1,12 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useLayoutEffect } from 'react';
 import { useStore } from '../store';
 import { IconZap, IconGlobe, IconMap, IconSearch, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconCareerPaths } from './ui/Icons';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { HelpMenu } from './HelpMenu';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsCompact } from '../hooks/useIsMobile';
 import { useUserStore } from '../userStore';
 import { Z } from '../config/layers';
-import { YEAR_MIN, YEAR_MAX, UI, MAP_SIDEBAR } from '../config/constants';
+import { YEAR_MIN, YEAR_MAX, UI } from '../config/constants';
 import { useWorldStore } from '../worldStore';
 import { resetViewVisible } from '../utils/resetView';
 import { getRoleEntries, searchRoles, type RoleEntry } from '../utils/roles';
@@ -60,23 +60,55 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
         ` Click to re-score the ${SCORE_COUNTS.kelleyTitles} Kelley roles with your own Claude key (changes only this browser).`;
 
     const [showMoreSheet, setShowMoreSheet] = useState(false);
-    const isMobile = useIsMobile();
+    // Phone chrome: a narrow screen, or a short one (a phone on its side).
+    const compact = useIsCompact();
+
+    // One header in every view. The Role Selector (Tasks and Map) starts under
+    // it, so it never takes room from the header: this is the line it starts on.
+    const headerRef = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        const el = headerRef.current;
+        if (!el) return;
+        const root = document.documentElement;
+        const publish = () => root.style.setProperty('--header-h', `${Math.ceil(el.getBoundingClientRect().bottom)}px`);
+        publish();
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+        observer?.observe(el);
+        window.addEventListener('resize', publish);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener('resize', publish);
+            root.style.removeProperty('--header-h');
+        };
+    }, []);
+
+    // Reset view: in the search row on a desktop or tablet, so it never widens
+    // the row of buttons or the title column (it used to push into the AI Scores
+    // badge); on phone chrome it leads the one row of icons, as it always did.
+    const resetButton = resetViewVisible({ mapView, isDefaultView, zoomedToFields, onStage, isMobile: compact }) && (
+        <button
+            onClick={triggerResetView}
+            title="Return the 3D view to its starting position"
+            aria-label="Reset view"
+            className="shrink-0 px-3 py-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] compact:min-w-[44px] compact:justify-center"
+        >
+            {/* One word on a phone, or this row takes room from the map. */}
+            Reset<span className="compact:hidden"> view</span>
+        </button>
+    );
 
     return (
         <>
-        <header className="absolute top-[var(--safe-top)] left-[var(--safe-left)] right-[var(--safe-right)] px-5 md:px-8 py-2.5 md:py-5 [@media(max-height:480px)]:!py-1.5 flex flex-col md:flex-row justify-between items-start md:items-center pointer-events-none gap-2 md:gap-4 [@media(max-height:480px)]:!gap-2" style={{ zIndex: Z.header }}>
-            {/* MAP_SIDEBAR.CLEARANCE_PX clears RoleSelector's desktop sidebar
-                when the 2D map is open. Skipped on mobile, where that sidebar
-                doesn't render at all (RoleFilterButton/Sheet takes over) —
-                applying it there used to shove this title almost entirely
-                off a phone screen for no benefit. */}
-            <div className="flex flex-col ml-0 min-w-0 md:max-[1239px]:[@media(min-height:481px)]:basis-[395px] md:max-[1239px]:[@media(min-height:481px)]:grow-0" style={{ marginLeft: mapView !== 'globe' && !isMobile ? MAP_SIDEBAR.CLEARANCE_PX : 0 }}>
-                <h1 className="text-lg md:text-xl font-semibold text-white tracking-wide flex items-center gap-2.5">
+        <header ref={headerRef} data-header className="absolute top-[var(--safe-top)] left-[var(--safe-left)] right-[var(--safe-right)] px-5 tall:px-8 py-2.5 tall:py-5 [@media(max-height:480px)]:!py-1.5 flex flex-col tall:flex-row [@media(max-height:480px)]:!flex-row justify-between items-start [@media(max-height:480px)]:!items-center pointer-events-none gap-2 tall:gap-4 [@media(max-height:480px)]:!gap-2" style={{ zIndex: Z.header }}>
+            {/* The title column takes what the buttons leave and never pushes them:
+                its badges wrap onto more lines instead. */}
+            <div className="flex flex-col ml-0 min-w-0 tall:flex-1 tall:pt-[9px] tall:-mb-[9px]">
+                <h1 className="text-lg tall:text-xl font-semibold whitespace-nowrap text-white tracking-wide flex items-center gap-2.5">
                     <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
                     <span className="text-white/80 font-light">&</span>
                     <span>Future of Work</span>
                 </h1>
-                <div className="hidden md:flex [@media(max-height:480px)]:!hidden items-center gap-3 mt-1.5 flex-wrap">
+                <div className="hidden tall:flex items-center gap-3 mt-1.5 flex-wrap">
                     <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         <p className="text-[11px] md:text-xs text-gray-400 font-medium tracking-wider uppercase">
@@ -121,25 +153,21 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                 </div>
             </div>
 
-            <div className="flex flex-col items-end gap-2 pointer-events-auto w-full md:w-auto max-[1239px]:min-w-0 md:max-[1239px]:flex-1">
-                {/* Below 1240px this row wraps instead of spilling off the right
-                    edge (every button is shrink-0), and the title column keeps a
-                    fixed 395px (its badges row) so the row gets the rest and wraps
-                    into whole groups. The threshold was 1366px, then 1200px, set
-                    when the row was seven separate pills plus a Health button;
-                    grouping them into view / tools / help segments made it ~40%
-                    narrower, and Career Paths joining the tools group (with Guide
-                    and Tour becoming one Help button) added about 55px: the whole
-                    row, with the title column, now needs 1240px. The Saved/Account button resolves asynchronously
-                    (authStatus), so re-verify empirically with it rendered if this
-                    row's content changes again — don't trust one quick pass. */}
-                <div className={`flex items-center gap-1.5 sm:gap-2 justify-end max-[1239px]:flex-wrap max-[1239px]:shrink max-[1239px]:min-w-0 ${
-                    // The sidebar takes 336px off the header, so the width at which these
-                    // buttons must start wrapping is 336px higher whenever it is open.
-                    // Without this they kept their full width at ~1440 and the title ran
-                    // underneath them (in the 2D map as well, before this view existed).
-                    mapView !== 'globe' && !isMobile ? 'flex-wrap shrink min-w-0' : 'flex-nowrap shrink-0'
-                }`}>
+            <div className="flex flex-col items-end gap-2 pointer-events-auto w-full tall:w-auto tall:shrink-0 min-w-0 [@media(max-height:480px)]:!flex-row [@media(max-height:480px)]:!items-center [@media(max-height:480px)]:!w-auto [@media(max-height:480px)]:flex-1 [@media(max-height:480px)]:justify-end">
+                {/* One rule for every view and every width: the buttons are one
+                    row, never wrapped, in the same place in 3D, Map and Tasks
+                    (the Role Selector starts under this header, and the title
+                    column gives way, not the buttons). Row 1 is the view
+                    switcher, the tools, Help and Saved; row 2 is the search,
+                    with Reset view (3D only) to its left. Below 1400px My Skills and
+                    Startup Ideas show their icons alone (Career Paths its words
+                    from 1024px), so the row fits at 1024px with Saved in it. Phone chrome (a narrow or a
+                    short screen) is the icon header with the More sheet; on a
+                    short screen it is one row of icons with the search. The
+                    Saved/Account button resolves asynchronously (authStatus),
+                    so re-verify empirically with it rendered if this row's
+                    content changes again, don't trust one quick pass. */}
+                <div className="flex items-center gap-1.5 sm:gap-2 justify-end flex-nowrap shrink-0">
                     {/* Mirrors MapView's own "Reset view" (same conditional-only-
                         when-not-default pattern, same plain-text style). The 3D
                         view has no bottom-line "am I at the default framing"
@@ -154,44 +182,35 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                         to the five families. Not on a phone inside a family or
                         field, though: it would wrap this header onto a second
                         row, and Back, the breadcrumb and Esc are right there.
-                        First in a justify-end row, so appearing/disappearing
-                        never shifts any other button. */}
-                    {resetViewVisible({ mapView, isDefaultView, zoomedToFields, onStage, isMobile }) && (
-                        <button
-                            onClick={triggerResetView}
-                            title="Return the 3D view to its starting position"
-                            aria-label="Reset view"
-                            className="shrink-0 px-3 py-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] max-md:min-w-[44px] max-md:justify-center"
-                        >
-                            {/* One word on a phone, or this row wraps and takes room from the map. */}
-                            Reset<span className="max-md:hidden"> view</span>
-                        </button>
-                    )}
+                        On a desktop or tablet it is in the search row (resetButton),
+                        so appearing/disappearing never shifts any other button. */}
+                    {compact && resetButton}
 
                     <ViewSwitcher view={mapView} onChange={setMapView} />
 
                     {/* Same segmented style as the view switcher: one neutral surface,
                         colour only on the icon, so the row reads as three groups
                         (view, tools, help) rather than a strip of coloured pills. */}
-                    <div role="group" aria-label="Tools" className={`hidden md:flex ${GROUP_CLASS}`}>
-                        <button data-tour="tour-skills" onClick={onOpenSkillsModal} className={`flex ${GROUP_BUTTON_CLASS}`}>
-                            <IconZap size={14} className="text-cyan-400" /> My Skills
+                    <div role="group" aria-label="Tools" className={`hidden tall:flex ${GROUP_CLASS}`}>
+                        <button data-tour="tour-skills" onClick={onOpenSkillsModal} aria-label="My Skills" title="My Skills" className={`flex ${GROUP_BUTTON_CLASS}`}>
+                            <IconZap size={14} className="text-cyan-400" /> <span className={TOOL_LABEL}>My Skills</span>
                         </button>
                         <button
                             data-tour="tour-startup-ideas"
                             onClick={onOpenStartupIdeasModal}
                             title="Startup Ideas — personalized startup opportunities from your resume"
+                            aria-label="Startup Ideas"
                             className={`flex ${GROUP_BUTTON_CLASS}`}
                         >
-                            <IconRocket size={14} className="text-violet-300" /> Startup Ideas
+                            <IconRocket size={14} className="text-violet-300" /> <span className={TOOL_LABEL}>Startup Ideas</span>
                         </button>
                         {/* The planning group: skills, startup ideas, then career paths. */}
-                        {!isMobile && <CareerPathsButton grouped onClick={() => openCareerPaths()} />}
+                        {!compact && <CareerPathsButton grouped onClick={() => openCareerPaths()} />}
                     </div>
 
                     {/* One Help button on a desktop or tablet (the guide and the tour in a small menu);
                         on a phone the guide is in the More sheet and the tour keeps its icon. */}
-                    {isMobile ? (
+                    {compact ? (
                         <div role="group" aria-label="Help" className={`flex ${GROUP_CLASS}`}>
                             <button
                                 onClick={onStartTour}
@@ -203,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                             </button>
                         </div>
                     ) : (
-                        <div className={`hidden md:flex ${GROUP_CLASS}`}>
+                        <div className={`hidden tall:flex ${GROUP_CLASS}`}>
                             <HelpMenu onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex ${GROUP_BUTTON_CLASS}`} />
                         </div>
                     )}
@@ -213,7 +232,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                     <button
                         onClick={() => setShowMoreSheet(true)}
                         title="More"
-                        className="md:hidden shrink-0 w-11 h-11 flex items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 transition-colors"
+                        className="tall:hidden shrink-0 w-11 h-11 flex items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 transition-colors"
                     >
                         <IconMenu size={16} />
                     </button>
@@ -228,10 +247,10 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                                     ? 'Your activity — saved roles, history and reports'
                                     : 'Your activity — saved to this browser; add an email to keep it'
                             }
-                            className="shrink-0 flex items-center gap-2 px-3 py-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] max-md:min-w-[44px] max-md:justify-center"
+                            className="shrink-0 flex items-center gap-2 px-3 py-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] compact:min-w-[44px] compact:justify-center"
                         >
                             <IconUser size={14} className="text-indigo-300" />
-                            <span className="hidden md:inline">
+                            <span className="hidden tall:inline">
                                 {authStatus === 'identified' ? 'Account' : 'Saved'}
                             </span>
                             {savedCount > 0 && (
@@ -243,15 +262,16 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                     )}
                 </div>
 
-                <div className="flex md:flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+                <div className="flex tall:flex-wrap items-center gap-2 w-full tall:w-auto [@media(max-height:480px)]:!w-auto [@media(max-height:480px)]:min-w-0 [@media(max-height:480px)]:flex-1 [@media(max-height:480px)]:max-w-[260px] justify-end">
                     {/* Career Paths: its own full-screen page (components/careerPaths), not a
                         fourth view of the map. On a desktop or tablet it is the last button of the
                         planning group above (My Skills, Startup Ideas, Career Paths), so search sits
                         alone on this row; a phone has no such group, so its one-tap button stays
                         after the search box. Its label shows from 1024px, the icon alone (named by
                         aria-label) below. Opens with no job, or the path walked last. */}
-                    {isMobile && <CareerPathsButton onClick={() => openCareerPaths()} />}
-                    <div data-tour="tour-search" className="w-full md:w-auto min-w-0">
+                    {!compact && resetButton}
+                    {compact && <CareerPathsButton onClick={() => openCareerPaths()} />}
+                    <div data-tour="tour-search" className="w-full tall:w-auto min-w-0 [@media(max-height:480px)]:flex-1">
                         <SearchBar onSelectRole={openRole} />
                     </div>
                 </div>
@@ -283,13 +303,15 @@ const CareerPathsButton: React.FC<{ onClick: () => void; grouped?: boolean }> = 
         data-tour="tour-career-paths"
         className={grouped
             ? `flex ${GROUP_BUTTON_CLASS}`
-            : 'shrink-0 max-md:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors'}
+            : 'shrink-0 compact:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors'}
     >
         <IconCareerPaths size={14} className="text-cyan-300" aria-hidden="true" />
         <span className="hidden lg:inline">Career Paths</span>
     </button>
 );
 
+/** My Skills and Startup Ideas show their words from 1400px; below it the icon stands alone (each has an aria-label). Career Paths keeps its own rule: its label shows from 1024px. */
+const TOOL_LABEL = 'hidden min-[1400px]:inline';
 const GROUP_CLASS = 'shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03]';
 const GROUP_BUTTON_CLASS = 'items-center justify-center gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 rounded-md text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-white/[0.06] transition-colors';
 
@@ -332,7 +354,7 @@ const ViewSwitcher: React.FC<{ view: View; onChange: (v: View) => void }> = ({ v
                     }`}
                 >
                     {v.icon}
-                    <span className="hidden sm:inline">{v.label}</span>
+                    <span className="hidden sm:inline [@media(max-height:480px)]:!hidden">{v.label}</span>
                 </button>
             );
         })}
@@ -368,7 +390,7 @@ const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSe
     }, [onSelectRole]);
 
     return (
-        <div className="relative w-full md:w-[260px]">
+        <div className="relative w-full tall:w-[260px]">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <IconSearch size={14} className="text-gray-400" />
             </div>
@@ -383,10 +405,10 @@ const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSe
                     if (e.key === 'Enter' && matches.length > 0) handleSelect(matches[0]);
                 }}
                 aria-label="Search jobs"
-                className="block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg bg-white/[0.03] text-gray-300 placeholder-gray-400 focus:outline-none focus:bg-white/[0.06] focus:border-white/15 focus:ring-1 focus:ring-white/10 text-sm transition-all min-h-[44px] max-md:min-w-[44px] max-md:justify-center"
+                className="block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg bg-white/[0.03] text-gray-300 placeholder-gray-400 focus:outline-none focus:bg-white/[0.06] focus:border-white/15 focus:ring-1 focus:ring-white/10 text-sm transition-all min-h-[44px] compact:min-w-[44px] compact:justify-center"
             />
             {isOpen && matches.length > 0 && (
-                <div role="listbox" aria-label="Matching jobs" className="absolute mt-2 w-full md:w-[340px] md:right-0 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl max-h-[340px] overflow-y-auto text-sm custom-scrollbar" style={{ zIndex: Z.sidebar }}>
+                <div role="listbox" aria-label="Matching jobs" className="absolute mt-2 w-full [@media(max-height:480px)]:!w-[320px] [@media(max-height:480px)]:!right-0 tall:w-[340px] tall:right-0 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl max-h-[340px] [@media(max-height:480px)]:!max-h-[calc(100vh-5rem)] overflow-y-auto text-sm custom-scrollbar" style={{ zIndex: Z.sidebar }}>
                     {matches.map((r) => (
                         <div
                             key={r.key}

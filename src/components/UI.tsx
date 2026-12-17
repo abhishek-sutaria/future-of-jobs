@@ -11,7 +11,7 @@ import { BLS_API, MAP_SIDEBAR } from '../config/constants';
 import RoleSelector from './RoleSelector';
 import { RoleFilterButton } from './RoleFilterButton';
 import { RoleFilterSheet } from './RoleFilterSheet';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsCompact } from '../hooks/useIsMobile';
 import { analyzeJob, getClaudeUserFriendlyMessage, AiLimitError, type JobAnalysis, type SharedAnswerMeta } from '../utils/analysis';
 import { useFieldOccupation, useOccupationRole } from '../hooks/useOccupationRole';
 import { MAP_TITLE_TO_SOC } from '../utils/onet';
@@ -62,7 +62,8 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
     const [showHealthCheck, setShowHealthCheck] = useState(false);
     const [tourActive, setTourActive] = useState(false);
     const [roleFilterOpen, setRoleFilterOpen] = useState(false);
-    const isMobile = useIsMobile();
+    // Phone chrome: a narrow or a short screen (a phone on its side).
+    const isMobile = useIsCompact();
 
     // Rotating back to mobile with the sheet open should not leave it primed
     // to silently reopen if the user rotates away and back; rotating INTO
@@ -241,7 +242,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
                         <RoleFilterSheet isOpen={roleFilterOpen} onClose={() => setRoleFilterOpen(false)} />
                     </>
                 ) : (
-                    <div className="absolute left-0 top-0 bottom-0" style={{ zIndex: Z.sidebar }}>
+                    <div className="absolute left-0 bottom-0" style={{ zIndex: Z.sidebar, top: 'var(--header-h, 0px)' }}>
                         <RoleSelector />
                     </div>
                 )
@@ -304,7 +305,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
                 it's this button's own tour-methodology target, so the
                 guided tour's final step also spotlit nothing reachable. */}
             <div
-                className="hidden md:block absolute bottom-[calc(1rem+var(--safe-bottom))] left-4 md:left-[calc(2rem+var(--safe-left))] pointer-events-auto"
+                className="hidden tall:block absolute bottom-[calc(1rem+var(--safe-bottom))] left-4 tall:left-[calc(2rem+var(--safe-left))] pointer-events-auto"
                 style={{
                     zIndex: Z.base,
                     ...(mapView !== 'globe' && !isMobile ? { left: MAP_SIDEBAR.CLEARANCE_PX } : {}),
