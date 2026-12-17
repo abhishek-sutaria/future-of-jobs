@@ -15,7 +15,7 @@ export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) =
                         <ul className="text-gray-300 text-sm space-y-1.5 print:text-black">
                             {phase.items.map((item, i) => (
                                 <li key={i} className="flex items-start gap-2">
-                                    <span className="text-gray-600 mt-1 shrink-0">&bull;</span>
+                                    <span className="text-gray-400 mt-1 shrink-0">&bull;</span>
                                     <span>{item}</span>
                                 </li>
                             ))}
@@ -41,7 +41,7 @@ export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) =
                                             <span className="text-blue-500 mt-1 shrink-0 text-xs">&rsaquo;</span>
                                             <span>
                                                 {course.title}
-                                                <span className="text-gray-500"> · {course.provider}</span>
+                                                <span className="text-gray-400"> · {course.provider}</span>
                                             </span>
                                         </span>
                                         <CourseLinkButton link={course.link} courseTitle={course.title} className="self-start sm:self-auto sm:shrink-0 ml-4 sm:ml-0" />
@@ -72,7 +72,7 @@ export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) =
                 <h3 className="text-amber-400 font-semibold text-xs uppercase tracking-wider mb-1 flex items-center gap-2 print:text-black">
                     <IconAward size={14} /> Success Milestones
                 </h3>
-                <p className="text-[10px] text-gray-500 mb-3 print:text-black">Role-specific targets for this transition</p>
+                <p className="text-[11px] text-gray-400 mb-3 print:text-black">Role-specific targets for this transition</p>
                 <ul className="text-gray-300 text-sm space-y-2 print:text-black">
                     {result.successMetrics.map((item, i) => (
                         <li key={i} className="flex items-start gap-2">

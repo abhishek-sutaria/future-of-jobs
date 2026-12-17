@@ -90,12 +90,12 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
                         <span
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                            className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20"
                             title={continent?.title}
                         >
                             {CONTINENT_DISPLAY_NAMES[continentOf(o.soc)]}
                         </span>
-                        <span className="text-[10px] text-gray-500 font-mono">BLS {o.soc}</span>
+                        <span className="text-[11px] text-gray-400 font-mono">BLS {o.soc}</span>
                         <OpenCareerPathsButton soc={o.soc} />
                     </div>
                     <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">{o.title}</h2>
@@ -107,7 +107,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                             aria-expanded={showPayNote}
                             aria-label="Where the pay figure comes from"
                             title={baseNote}
-                            className="mt-1 w-7 h-7 [@media(pointer:coarse)]:w-9 [@media(pointer:coarse)]:h-9 -my-1 flex items-center justify-center rounded text-gray-500 hover:text-cyan-300"
+                            className="mt-1 w-7 h-7 [@media(pointer:coarse)]:w-9 [@media(pointer:coarse)]:h-9 -my-1 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300"
                         >
                             <IconInfo size={12} />
                         </button>
@@ -138,20 +138,20 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                                     <span className="text-lg max-md:text-base font-bold tabular-nums leading-tight text-white" data-testid="workers">
                                         {formatCount(ep.employment2025)} workers
                                     </span>
-                                    <IconInfo size={11} className="text-gray-500 shrink-0" />
+                                    <IconInfo size={11} className="text-gray-400 shrink-0" />
                                 </button>
-                                <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">Workers, {YEAR_MIN}</p>
+                                <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Workers, {YEAR_MIN}</p>
                                 {showWorkersNote && <p className="text-[11px] text-gray-400 mt-1 leading-snug">{WORKERS_NOTE}</p>}
                             </>
                         ) : (
-                            <p className="text-xs text-gray-500" title={o.nullReasons.ep}>BLS publishes no {YEAR_MIN} projection for this occupation.</p>
+                            <p className="text-xs text-gray-400" title={o.nullReasons.ep}>BLS publishes no {YEAR_MIN} projection for this occupation.</p>
                         )}
                     </div>
 
                     {/* Growth: BLS EP percent change 2025–35, with its straight-line path */}
                     <div className="bg-white/[0.03] rounded-xl px-3 py-2 border border-white/[0.06] flex items-center gap-3 min-w-0">
                         {ep ? <GrowthTile pct={ep.percentChange} employment2035={ep.employment2035} /> : (
-                            <p className="text-xs text-gray-500">No BLS projection.</p>
+                            <p className="text-xs text-gray-400">No BLS projection.</p>
                         )}
                     </div>
 
@@ -175,14 +175,14 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                 <div className="px-4 py-4 md:px-6 space-y-4">
                     {o.description && (
                         <section>
-                            <h3 className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold mb-1">What they do</h3>
+                            <h3 className="text-[11px] uppercase tracking-widest text-gray-400 font-semibold mb-1">What they do</h3>
                             <p className="text-sm text-gray-300 leading-relaxed" data-testid="description">{o.description}</p>
                         </section>
                     )}
 
                     <section>
-                        <h3 className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold mb-2">
-                            Day-to-day tasks <span className="normal-case tracking-normal text-gray-600">· O*NET 30.1</span>
+                        <h3 className="text-[11px] uppercase tracking-widest text-gray-400 font-semibold mb-2">
+                            Day-to-day tasks <span className="normal-case tracking-normal text-gray-400">· O*NET 30.1</span>
                         </h3>
                         {o.tasks.length > 0 ? (
                             <ul className="space-y-1.5" data-testid="task-list">
@@ -192,7 +192,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                                         <span className="min-w-0">
                                             <span data-testid="task-text">{t.text}</span>
                                             {t.type === 'Supplemental' && (
-                                                <span className="ml-1.5 text-[9px] uppercase tracking-wider text-gray-500">Supplemental</span>
+                                                <span className="ml-1.5 text-[11px] uppercase tracking-wider text-gray-400">Supplemental</span>
                                             )}
                                         </span>
                                     </li>
@@ -206,7 +206,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
             </div>
 
             <div
-                className="flex-none p-3 border-t border-white/[0.04] flex justify-end text-[10px] text-gray-600 font-mono uppercase tracking-wider"
+                className="flex-none p-3 border-t border-white/[0.04] flex justify-end text-[11px] text-gray-400 font-mono uppercase tracking-wider"
                 style={{ paddingBottom: 'max(0.75rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}
             >
                 <span>
@@ -227,9 +227,9 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
 export const OccupationAbout: React.FC<{ occupation: OccupationEntry; roleTitle: string; scoredFrom?: readonly string[] }> = ({ occupation: o, roleTitle, scoredFrom = [] }) => (
     <section className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3" data-testid="occupation-about">
         <div>
-            <h3 className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
+            <h3 className="text-[11px] uppercase tracking-widest text-gray-400 font-semibold">
                 {o.title === roleTitle ? 'About this occupation' : `About the BLS occupation: ${o.title}`}
-                <span className="normal-case tracking-normal text-gray-600"> · BLS {o.soc}</span>
+                <span className="normal-case tracking-normal text-gray-400"> · BLS {o.soc}</span>
             </h3>
             {o.ep && (
                 <p className="text-[11px] text-gray-400 mt-1 tabular-nums" data-testid="about-workers">
@@ -252,7 +252,7 @@ export const OccupationAbout: React.FC<{ occupation: OccupationEntry; roleTitle:
                             <span className="min-w-0">
                                 <span data-testid="task-text">{t.text}</span>
                                 {t.type === 'Supplemental' && (
-                                    <span className="ml-1.5 text-[9px] uppercase tracking-wider text-gray-500">Supplemental</span>
+                                    <span className="ml-1.5 text-[11px] uppercase tracking-wider text-gray-400">Supplemental</span>
                                 )}
                             </span>
                         </li>
@@ -273,8 +273,8 @@ const GrowthTile: React.FC<{ pct: number; employment2035: number }> = ({ pct, em
         <>
             <div className="min-w-0">
                 <div className="text-lg font-bold tabular-nums leading-tight" style={{ color }} data-testid="growth">{formatGrowth(pct)}</div>
-                <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">Growth Outlook</p>
-                <p className="text-[10px] text-gray-600">
+                <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Growth Outlook</p>
+                <p className="text-[11px] text-gray-400">
                     BLS outlook, {YEAR_MIN}–{String(YEAR_MAX).slice(2)} · <span className="tabular-nums">{formatCount(employment2035)}</span> in {YEAR_MAX}
                 </p>
             </div>

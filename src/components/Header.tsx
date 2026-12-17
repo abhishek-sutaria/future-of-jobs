@@ -79,13 +79,13 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                 <div className="hidden md:flex [@media(max-height:480px)]:!hidden items-center gap-3 mt-1.5 flex-wrap">
                     <div className="flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        <p className="text-[10px] md:text-xs text-gray-500 font-medium tracking-widest uppercase">
+                        <p className="text-[11px] md:text-xs text-gray-400 font-medium tracking-wider uppercase">
                             Workforce Intel {YEAR_MIN}–{YEAR_MAX}
                         </p>
                     </div>
 
                     {isScoring && (
-                        <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-[10px] text-blue-400 font-semibold uppercase tracking-wider">
+                        <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-400 font-semibold uppercase tracking-wider">
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
                             {scoringProgress
                                 ? `Scoring ${scoringProgress.done}/${scoringProgress.total}`
@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
 
                     {!isScoring && hasAIScores && (
                         <span
-                            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[10px] text-emerald-400 font-semibold uppercase tracking-wider pointer-events-auto cursor-pointer hover:bg-emerald-500/20 transition-colors"
+                            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-semibold uppercase tracking-wider pointer-events-auto cursor-pointer hover:bg-emerald-500/20 transition-colors"
                             title={scoresBadgeTitle}
                             onClick={() => openRescoreModal()}
                             data-testid="scores-badge"
@@ -107,13 +107,13 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
 
                     {(economyData || loadingEconomy) && (
                         <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/[0.06] pointer-events-auto" title="Live Data from Bureau of Labor Statistics">
-                            <span className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider">US Unemployment</span>
+                            <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider">US Unemployment</span>
                             {loadingEconomy ? (
-                                <span className="text-[10px] text-gray-400 animate-pulse">Loading...</span>
+                                <span className="text-[11px] text-gray-400 animate-pulse">Loading...</span>
                             ) : (
                                 <>
                                     <span className={`text-xs font-mono font-bold ${economyData?.color}`}>{economyData?.value}</span>
-                                    <span className="text-[9px] text-gray-600">({economyData?.period})</span>
+                                    <span className="text-[11px] text-gray-400">({economyData?.period})</span>
                                 </>
                             )}
                         </div>
@@ -235,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                                 {authStatus === 'identified' ? 'Account' : 'Saved'}
                             </span>
                             {savedCount > 0 && (
-                                <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 text-[10px] leading-none">
+                                <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 text-[11px] leading-none">
                                     {savedCount}
                                 </span>
                             )}
@@ -370,7 +370,7 @@ const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSe
     return (
         <div className="relative w-full md:w-[260px]">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <IconSearch size={14} className="text-gray-500" />
+                <IconSearch size={14} className="text-gray-400" />
             </div>
             <input
                 type="text"
@@ -383,7 +383,7 @@ const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSe
                     if (e.key === 'Enter' && matches.length > 0) handleSelect(matches[0]);
                 }}
                 aria-label="Search jobs"
-                className="block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg bg-white/[0.03] text-gray-300 placeholder-gray-600 focus:outline-none focus:bg-white/[0.06] focus:border-white/15 focus:ring-1 focus:ring-white/10 text-sm transition-all min-h-[44px] max-md:min-w-[44px] max-md:justify-center"
+                className="block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg bg-white/[0.03] text-gray-300 placeholder-gray-400 focus:outline-none focus:bg-white/[0.06] focus:border-white/15 focus:ring-1 focus:ring-white/10 text-sm transition-all min-h-[44px] max-md:min-w-[44px] max-md:justify-center"
             />
             {isOpen && matches.length > 0 && (
                 <div role="listbox" aria-label="Matching jobs" className="absolute mt-2 w-full md:w-[340px] md:right-0 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl max-h-[340px] overflow-y-auto text-sm custom-scrollbar" style={{ zIndex: Z.sidebar }}>
@@ -398,21 +398,21 @@ const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSe
                             <span className="min-w-0">
                                 <span className="block font-medium text-gray-200 text-sm leading-snug line-clamp-2">{r.title}</span>
                                 {r.kind === 'kelley' && r.blsTitle !== r.title && (
-                                    <span className="block text-[10px] text-gray-500 truncate">BLS: {r.blsTitle}</span>
+                                    <span className="block text-[11px] text-gray-400 truncate">BLS: {r.blsTitle}</span>
                                 )}
                             </span>
                             <span className="flex items-center gap-1 shrink-0">
                                 {r.kind === 'kelley' && (
-                                    <span className="text-[10px] uppercase tracking-wider text-amber-300 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20" title="One of the 50 Kelley business roles. Every scored job has published AI scores and the same panel; this tag only marks the Kelley list.">Kelley</span>
+                                    <span className="text-[11px] uppercase tracking-wider text-amber-300 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20" title="One of the 50 Kelley business roles. Every scored job has published AI scores and the same panel; this tag only marks the Kelley list.">Kelley</span>
                                 )}
-                                <span className="text-[9px] uppercase tracking-wider text-gray-500 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] max-w-[7.5rem] text-right leading-tight">{CONTINENT_DISPLAY_NAMES[r.continent]}</span>
+                                <span className="text-[11px] uppercase tracking-wider text-gray-400 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] max-w-[7.5rem] text-right leading-tight">{CONTINENT_DISPLAY_NAMES[r.continent]}</span>
                             </span>
                         </div>
                     ))}
                 </div>
             )}
             {isOpen && query.trim().length > 1 && matches.length === 0 && (
-                <div className="absolute mt-2 w-full bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-3 text-gray-500 text-xs text-center" style={{ zIndex: Z.sidebar }}>
+                <div className="absolute mt-2 w-full bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-3 text-gray-400 text-xs text-center" style={{ zIndex: Z.sidebar }}>
                     No jobs found
                 </div>
             )}

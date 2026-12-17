@@ -129,7 +129,7 @@ export const Breadcrumb: React.FC<{
                 <ol className="flex items-center min-w-0 whitespace-nowrap text-xs">
                     {crumbs.map((c, i) => (
                         <li key={c.key} className="flex items-center">
-                            {i > 0 && <span aria-hidden="true" className="px-0.5 text-gray-500">›</span>}
+                            {i > 0 && <span aria-hidden="true" className="px-0.5 text-gray-400">›</span>}
                             {c.current ? (
                                 <span aria-current="location" className="px-1 font-semibold text-cyan-100">{c.label}</span>
                             ) : (
@@ -402,7 +402,7 @@ export const WorldBar: React.FC = () => {
                                             onClick={() => pick(null)}
                                             className="w-full text-left px-3 py-2.5 text-xs text-gray-300 hover:bg-white/[0.06]"
                                         >
-                                            All families <span className="text-gray-500">· whole map</span>
+                                            All families <span className="text-gray-400">· whole map</span>
                                         </button>
                                     </li>
                                     {INDEX_CONTINENTS.map((c) => (
@@ -418,11 +418,11 @@ export const WorldBar: React.FC = () => {
                                                 <span className="text-[13px] text-gray-200 truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
                                                 <span className="flex items-center gap-2 shrink-0">
                                                     {schoolByField && (
-                                                        <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-600'}`}>
+                                                        <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-400'}`}>
                                                             {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
                                                         </span>
                                                     )}
-                                                    <span className="text-[11px] text-gray-500 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
+                                                    <span className="text-[11px] text-gray-400 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
                                                 </span>
                                             </button>
                                         </li>
@@ -449,7 +449,7 @@ export const WorldBar: React.FC = () => {
                             )}
                             {region && (
                                 <p
-                                    className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
                                     title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
                                     data-testid="field-scale-note"
                                 >
@@ -466,7 +466,7 @@ export const WorldBar: React.FC = () => {
                             )}
                             {family && (
                                 <p
-                                    className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
                                     title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
                                     data-testid="family-scale-note"
                                 >

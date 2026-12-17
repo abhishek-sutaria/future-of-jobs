@@ -37,7 +37,7 @@ export const peakVertexShader = /* glsl */ `
   ${VIEW}
   // Unit bell: x/z in [-1, 1], y in [0, 1]. One instance per role.
   attribute vec4 aPeak;     // world x, world z, footprint radius, height (world units)
-  attribute vec3 aColor;    // Job Security colour, or the neutral "not scored yet" slate
+  attribute vec3 aColor;    // AI Exposure colour, or the neutral "not scored yet" slate
   attribute float aEmph;    // 1 = full colour, lower = dimmed by the Kelley filter
   attribute float aOut;     // 0 = standing, 1 = left out by the IU school: grey and sunk (eased on the CPU)
   attribute float aIndex;   // instance index within this region, for the hover glow

@@ -691,17 +691,17 @@ const RegionLabel: React.FC<{ code: string; expanded: boolean }> = ({ code, expa
                     : 'bg-[#0F172A]/80 border-cyan-300/25 max-md:max-w-[3.9rem] max-md:rounded'
             }`}
         >
-            <span className="px-2 py-1 max-md:px-1 max-md:py-px text-[11px] max-md:text-[8px] max-md:leading-[1.1] font-semibold tracking-wide max-md:tracking-normal text-cyan-50 whitespace-nowrap max-md:whitespace-normal max-md:text-center">
+            <span className="px-2 py-1 max-md:px-1 max-md:py-px text-[11px] max-md:text-[11px] max-md:leading-[1.1] font-semibold tracking-wide max-md:tracking-normal text-cyan-50 whitespace-nowrap max-md:whitespace-normal max-md:text-center">
                 {CONTINENT_DISPLAY_NAMES[code]}
             </span>
             {expanded && (
                 <div className="px-2 pb-1.5 border-t border-slate-700/40 pt-1 space-y-0.5">
-                    <p className="text-[9px] text-slate-400 leading-snug">{c.title}</p>
-                    <p className="text-[10px] text-slate-200 font-mono">{formatWorkersShort(c.ep.employment2025)} workers in {YEAR_MIN}</p>
-                    <p className="text-[10px] font-mono" style={{ color: growthColor(c.ep.percentChange) }}>
+                    <p className="text-[11px] text-slate-400 leading-snug">{c.title}</p>
+                    <p className="text-[11px] text-slate-200 font-mono">{formatWorkersShort(c.ep.employment2025)} workers in {YEAR_MIN}</p>
+                    <p className="text-[11px] font-mono" style={{ color: growthColor(c.ep.percentChange) }}>
                         {formatGrowth(c.ep.percentChange)} by {YEAR_MAX}
                     </p>
-                    <p className="text-[9px] text-slate-500">{c.occupationCount} occupations · click to explore</p>
+                    <p className="text-[11px] text-slate-400">{c.occupationCount} occupations · click to explore</p>
                 </div>
             )}
         </div>
@@ -712,7 +712,7 @@ const RegionLabel: React.FC<{ code: string; expanded: boolean }> = ({ code, expa
 const GroupLabel: React.FC<{ group: MinorGroupLayout }> = ({ group }) => (
     <div
         title={group.title}
-        className="w-max max-w-[11rem] max-md:max-w-[7.5rem] px-1 select-none text-[9px] max-md:text-[8px] leading-tight font-medium uppercase tracking-wider text-cyan-100/45 text-center"
+        className="w-max max-w-[11rem] max-md:max-w-[7.5rem] px-1 select-none text-[11px] max-md:text-[11px] leading-tight font-medium uppercase tracking-wider text-cyan-100/60 text-center"
     >
         {group.title}
     </div>
@@ -727,7 +727,7 @@ export const FamilyLabel: React.FC<{ family: FamilyLayout; highlighted: boolean;
         aria-label={`${family.family.shortName}: open this family`}
         title={family.family.title}
         onClick={() => useWorldStore.getState().focusFamily(family.family.id)}
-        className={`block w-max max-w-[13rem] max-md:max-w-[9.5rem] px-1.5 py-0.5 rounded-sm bg-[#0F172A]/60 select-none text-[11px] max-md:text-[9px] leading-tight font-semibold uppercase tracking-[0.12em] max-md:tracking-wider focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+        className={`block w-max max-w-[13rem] max-md:max-w-[9.5rem] px-1.5 py-0.5 rounded-sm bg-[#0F172A]/60 select-none text-[11px] max-md:text-[11px] leading-tight font-semibold uppercase tracking-[0.12em] max-md:tracking-wider focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
             highlighted ? 'text-cyan-100' : 'text-cyan-200/80'
         }`}
     >
@@ -751,7 +751,7 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                 ...(pathMark && pathMark !== 'origin' ? { boxShadow: `inset 3px 0 0 ${PATH_COLORS[pathMark]}` } : {}),
             } as React.CSSProperties}
             // Title font on the chip itself, so the ch widths above are the title's.
-            className={`flex flex-col w-max text-[10px] max-md:text-[9px] max-w-[min(max(13rem,var(--fit-2)),calc(100vw-2rem))] max-md:max-w-[min(max(9.5rem,var(--fit-3)),calc(100vw-2rem))] overflow-hidden rounded border shadow-sm select-none transition-all duration-200 ${
+            className={`flex flex-col w-max text-[11px] max-md:text-[11px] max-w-[min(max(13rem,var(--fit-2)),calc(100vw-2rem))] max-md:max-w-[min(max(9.5rem,var(--fit-3)),calc(100vw-2rem))] overflow-hidden rounded border shadow-sm select-none transition-all duration-200 ${
                 expanded ? `bg-[#0F172A]/95 scale-105 ${pathMark === 'origin' ? '' : 'ring-1 ring-white/25 '}border-cyan-400/60 shadow-xl shadow-black/50` : 'bg-[#0F172A]/90 border-slate-600/40'
             }${pathMark === 'origin' ? ' ring-2 ring-white/80' : ''}`}
         >
@@ -760,33 +760,33 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                     className="w-1.5 h-1.5 mt-[3px] max-md:mt-[2.5px] rounded-full flex-shrink-0 ring-1 ring-black/30"
                     style={{ backgroundColor: peak.pipColor, boxShadow: entry.scored ? `0 0 4px ${peak.pipColor}` : undefined }}
                 />
-                <span className="text-white text-[10px] max-md:text-[9px] font-medium leading-tight tracking-wide font-sans min-w-0 break-words">
-                    {pathMark === 'origin' && <span className="mr-1 rounded-sm bg-white/20 px-1 text-[8px] font-semibold uppercase">From</span>}
+                <span className="text-white text-[11px] max-md:text-[11px] font-medium leading-tight tracking-wide font-sans min-w-0 break-words">
+                    {pathMark === 'origin' && <span className="mr-1 rounded-sm bg-white/20 px-1 text-[11px] font-semibold uppercase">From</span>}
                     {entry.title}
                 </span>
             </div>
             {expanded && (
                 <div className="px-2 pb-1 pt-0 border-t border-slate-700/40 flex flex-col gap-y-0.5 min-w-0">
                     <div className="flex items-baseline justify-between gap-2 min-w-0">
-                        <span className="text-[8px] text-slate-500 uppercase tracking-wider leading-none whitespace-nowrap">{Math.round(year)} Jobs</span>
-                        <span className="text-[10px] text-slate-200 font-mono font-medium leading-none whitespace-nowrap">
+                        <span className="text-[11px] text-slate-400 uppercase tracking-wider leading-none whitespace-nowrap">{Math.round(year)} Jobs</span>
+                        <span className="text-[11px] text-slate-200 font-mono font-medium leading-none whitespace-nowrap">
                             {formatWorkersShort(peakEmploymentAt(entry, year))}
                         </span>
                     </div>
                     {partners.length > 0 && (
-                        <div className="text-[8px] text-slate-500 leading-none" title="BLS employment for this code is split equally across the titles that share it on the 3D map">
+                        <div className="text-[11px] text-slate-400 leading-none" title="BLS employment for this code is split equally across the titles that share it on the 3D map">
                             Split w/{partners.join(', ')}
                         </div>
                     )}
                     {entry.epPercentChange != null && (
                         <div className="flex items-baseline justify-between gap-2 min-w-0">
-                            <span className="text-[8px] text-slate-500 uppercase tracking-wider leading-none whitespace-nowrap">{YEAR_MIN}–{String(YEAR_MAX).slice(2)} Growth</span>
-                            <span className="text-[10px] font-mono font-medium leading-none whitespace-nowrap" style={{ color: growthColor(entry.epPercentChange) }}>
+                            <span className="text-[11px] text-slate-400 uppercase tracking-wider leading-none whitespace-nowrap">{YEAR_MIN}–{String(YEAR_MAX).slice(2)} Growth</span>
+                            <span className="text-[11px] font-mono font-medium leading-none whitespace-nowrap" style={{ color: growthColor(entry.epPercentChange) }}>
                                 {formatGrowth(entry.epPercentChange)}
                             </span>
                         </div>
                     )}
-                    {!entry.scored && <div className="text-[8px] text-slate-500 leading-none">{UNSCORED_LABEL.title} · {UNSCORED_LABEL.detail}</div>}
+                    {!entry.scored && <div className="text-[11px] text-slate-400 leading-none">{UNSCORED_LABEL.title} · {UNSCORED_LABEL.detail}</div>}
                 </div>
             )}
         </div>

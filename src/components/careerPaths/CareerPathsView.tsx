@@ -384,7 +384,7 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                             </div>
                         )}
                         <div className={`mx-auto mt-5 ${layout ? '' : 'max-w-[640px]'}`} style={layout ? { width: layout.width } : undefined}>
-                            {!ready && !failed && <p role="status" className="text-sm text-gray-500">Loading related jobs…</p>}
+                            {!ready && !failed && <p role="status" className="text-sm text-gray-400">Loading related jobs…</p>}
                             {failed && (
                                 <p role="alert" className="text-sm text-amber-300 flex items-center gap-3">
                                     Could not load the related jobs.
@@ -406,12 +406,12 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                                 </p>
                             )}
                             {paths && !levels && (
-                                <p className="text-xs text-gray-500 mb-2" data-testid="career-no-level">
+                                <p className="text-xs text-gray-400 mb-2" data-testid="career-no-level">
                                     O*NET gives this job no single Job Zone (its O*NET codes have different ones), so its related jobs show no step up or down.
                                 </p>
                             )}
                             {paths && (
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-400">
                                     <span data-testid="career-count">
                                         Showing {cards.length} of {paths.links.length} related jobs, most related first (O*NET&apos;s order).
                                     </span>
@@ -431,14 +431,14 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                         </div>
                     </>
                 )}
-                {!desktop && <Attribution className="mx-auto max-w-[640px] mt-8 text-[11px] text-gray-500 leading-relaxed" />}
+                {!desktop && <Attribution className="mx-auto max-w-[640px] mt-8 text-[11px] text-gray-400 leading-relaxed" />}
             </main>
 
             <footer ref={footerRef} className={`flex-none border-t border-white/[0.06] pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] ${padX}`}>
                 <p className="text-[11px] text-gray-400 leading-snug" data-testid="career-source-line">
                     {CAREER_PATHS_SOURCE_LINE}
                 </p>
-                {desktop && <Attribution className="mt-1 text-[10px] text-gray-500 leading-snug" />}
+                {desktop && <Attribution className="mt-1 text-[11px] text-gray-400 leading-snug" />}
             </footer>
         </div>
     );
@@ -484,7 +484,7 @@ function Trail({ trail, onStep }: { trail: readonly string[]; onStep: (i: number
                     const last = i === trail.length - 1;
                     return (
                         <li key={`${i}-${soc}`} className="flex items-center gap-1 shrink-0">
-                            {i > 0 && <IconArrowRight size={12} className="text-gray-600" aria-hidden="true" />}
+                            {i > 0 && <IconArrowRight size={12} className="text-gray-400" aria-hidden="true" />}
                             {last ? (
                                 <span aria-current="step" className="px-2.5 py-1.5 rounded-md bg-white/[0.07] text-white font-medium">
                                     {titleOf(soc)}
@@ -569,7 +569,7 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
     const maxH = room == null ? LIST_MAX_H : Math.max(140, Math.min(LIST_MAX_H, room));
     return (
         <div className="relative" data-career-search-box={variant}>
-            <IconSearch size={hero ? 18 : 14} className={`absolute top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none ${hero ? 'left-4' : 'left-3'}`} aria-hidden="true" />
+            <IconSearch size={hero ? 18 : 14} className={`absolute top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none ${hero ? 'left-4' : 'left-3'}`} aria-hidden="true" />
             <input
                 ref={inputRef}
                 type="text"
@@ -614,8 +614,8 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
                 }}
                 className={
                     hero
-                        ? 'block w-full h-14 pl-12 pr-4 rounded-2xl border border-white/[0.1] bg-white/[0.04] text-base md:text-lg text-gray-100 placeholder-gray-500 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)] focus:outline-none focus:border-cyan-400/40 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-400/10 transition-[border-color,background-color,box-shadow] duration-200'
-                        : 'block w-full pl-9 pr-3 py-2.5 min-h-[44px] rounded-lg border border-white/[0.08] bg-white/[0.03] text-base md:text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-white/20 focus:bg-white/[0.05] focus:ring-2 focus:ring-cyan-400/10 transition-colors'
+                        ? 'block w-full h-14 pl-12 pr-4 rounded-2xl border border-white/[0.1] bg-white/[0.04] text-base md:text-lg text-gray-100 placeholder-gray-400 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)] focus:outline-none focus:border-cyan-400/40 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-400/10 transition-[border-color,background-color,box-shadow] duration-200'
+                        : 'block w-full pl-9 pr-3 py-2.5 min-h-[44px] rounded-lg border border-white/[0.08] bg-white/[0.03] text-base md:text-sm text-gray-200 placeholder-gray-400 focus:outline-none focus:border-white/20 focus:bg-white/[0.05] focus:ring-2 focus:ring-cyan-400/10 transition-colors'
                 }
             />
             {expanded && (
@@ -628,7 +628,7 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
                     className={`absolute z-10 mt-2 w-full overflow-y-auto overscroll-contain custom-scrollbar rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl text-sm ${hero ? '' : 'md:w-[400px] md:right-0'}`}
                 >
                     {matches.length === 0 && (
-                        <li className="px-4 py-3 text-sm text-gray-500" data-testid="career-no-match">
+                        <li className="px-4 py-3 text-sm text-gray-400" data-testid="career-no-match">
                             {NO_MATCH_TEXT}
                         </li>
                     )}
@@ -654,7 +654,7 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
                                     <span className="block text-gray-100 leading-snug">
                                         <Highlight text={r.title} query={query} />
                                     </span>
-                                    <span className="block text-[11px] text-gray-500 leading-snug mt-0.5">
+                                    <span className="block text-[11px] text-gray-400 leading-snug mt-0.5">
                                         {CONTINENT_DISPLAY_NAMES[r.continent]}
                                         {r.kind === 'kelley' && r.blsTitle !== r.title && (
                                             <>
@@ -663,7 +663,7 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
                                             </>
                                         )}
                                         {noLinks && (
-                                            <span className="text-gray-600" data-testid="career-no-links-note">
+                                            <span className="text-gray-400" data-testid="career-no-links-note">
                                                 {' · '}
                                                 {NO_LINKS_NOTE}
                                             </span>
@@ -697,10 +697,10 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider">
                         <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/20">Chosen job</span>
-                        <span className="text-gray-500 normal-case tracking-normal font-normal">{CONTINENT_DISPLAY_NAMES[continentOf(centre.soc)]}</span>
-                        <span className="text-gray-600 font-mono normal-case tracking-normal font-normal">BLS {centre.soc}</span>
+                        <span className="text-gray-400 normal-case tracking-normal font-normal">{CONTINENT_DISPLAY_NAMES[continentOf(centre.soc)]}</span>
+                        <span className="text-gray-400 font-mono normal-case tracking-normal font-normal">BLS {centre.soc}</span>
                     </div>
                     <h3 className="mt-2 text-lg md:text-xl font-semibold text-white tracking-tight leading-snug break-words" data-testid="career-centre-title">
                         {centre.title}
@@ -716,30 +716,30 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
             </div>
             <dl className="mt-auto pt-3 grid grid-cols-3 gap-3 md:gap-4">
                 <div className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Median pay</dt>
+                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Median pay</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100 tabular-nums" data-testid="career-centre-pay">{centre.median}</dd>
-                    <dd className="text-[10px] text-gray-500">{centre.median === NO_DATA ? 'BLS publishes none' : 'a year, BLS May 2025'}</dd>
+                    <dd className="text-[11px] text-gray-400">{centre.median === NO_DATA ? 'BLS publishes none' : 'a year, BLS May 2025'}</dd>
                 </div>
                 <div className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">AI Exposure</dt>
+                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">AI Exposure</dt>
                     <dd className="text-sm md:text-base font-semibold tabular-nums flex items-center gap-1.5" style={{ color: centre.ai.color }} data-testid="career-centre-ai" data-band={centre.ai.band}>
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: centre.ai.color }} aria-hidden="true" />
                         {centre.ai.percentText}
                     </dd>
-                    <dd className="text-[10px] text-gray-500">{centre.ai.band === 'not scored' ? 'no published score' : `${centre.ai.band} on the map`}</dd>
+                    <dd className="text-[11px] text-gray-400">{centre.ai.band === 'not scored' ? 'no published score' : `${centre.ai.band} on the map`}</dd>
                 </div>
                 <div className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Level</dt>
+                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Level</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100" data-testid="career-centre-zone">
                         {ready ? (centre.zone != null ? `Job Zone ${centre.zone}` : centre.zoneText.replace('Job Zone: ', '')) : '…'}
                     </dd>
-                    <dd className="text-[10px] text-gray-500 leading-snug" title={ready ? centre.zoneText : undefined}>
+                    <dd className="text-[11px] text-gray-400 leading-snug" title={ready ? centre.zoneText : undefined}>
                         {ready ? (centre.zone != null ? centre.zoneText.replace(/^Job Zone \d: /, '') : 'O*NET Job Zone') : 'loading'}
                     </dd>
                 </div>
             </dl>
             {absent.length > 0 && (
-                <p className="mt-2 text-[11px] leading-4 text-gray-500" data-testid="career-absent">
+                <p className="mt-2 text-[11px] leading-4 text-gray-400" data-testid="career-absent">
                     {absent.join(' · ')}
                 </p>
             )}
@@ -782,7 +782,7 @@ interface CardProps {
 
 function CardButton({ card, style, onHot, onWalk, hot }: CardProps & { card: CareerCard; style?: React.CSSProperties }) {
     const c = card.pay.change;
-    const payColor = c?.kind === 'change' && c.difference > 0 ? 'text-emerald-300' : c?.kind === 'change' && c.difference < 0 ? 'text-rose-300' : 'text-gray-500';
+    const payColor = c?.kind === 'change' && c.difference > 0 ? 'text-emerald-300' : c?.kind === 'change' && c.difference < 0 ? 'text-rose-300' : 'text-gray-400';
     return (
         <button
             type="button"
@@ -809,7 +809,7 @@ function CardButton({ card, style, onHot, onWalk, hot }: CardProps & { card: Car
                     {chipText(card)}
                 </span>
             </span>
-            <span className="pl-4 text-[11px] leading-4 text-gray-500 tabular-nums truncate">
+            <span className="pl-4 text-[11px] leading-4 text-gray-400 tabular-nums truncate">
                 {card.median === NO_DATA ? 'Median pay: no data' : `${card.median} median`}
                 <span aria-hidden="true"> · </span>
                 <span data-ai={card.ai.band}>{card.ai.band === 'not scored' ? 'AI: not scored' : `AI ${card.ai.percentText}`}</span>
@@ -845,7 +845,7 @@ function GroupHeading({ group, count, levels, id, hidden }: { group: CareerGroup
                 {GROUP_LABEL[group]}
                 <span className="px-1.5 py-px rounded bg-white/[0.06] text-gray-400 tabular-nums normal-case tracking-normal font-medium">{count}</span>
             </h3>
-            <p className="text-[11px] text-gray-500 mt-0.5 truncate">{group === 'none' && !levels ? 'This job has no single O*NET Job Zone' : GROUP_HINT[group]}</p>
+            <p className="text-[11px] text-gray-400 mt-0.5 truncate">{group === 'none' && !levels ? 'This job has no single O*NET Job Zone' : GROUP_HINT[group]}</p>
         </div>
     );
 }
@@ -853,7 +853,7 @@ function GroupHeading({ group, count, levels, id, hidden }: { group: CareerGroup
 function GroupGlyph({ group }: { group: CareerGroupId }) {
     const path = group === 'up' ? 'M6 9.5V2.5M3 5.5l3-3 3 3' : group === 'down' ? 'M6 2.5v7M3 6.5l3 3 3-3' : group === 'same' ? 'M2 6h8M7 3l3 3-3 3' : 'M2 6h8';
     return (
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500" aria-hidden="true" strokeDasharray={group === 'none' ? '2 2' : undefined}>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400" aria-hidden="true" strokeDasharray={group === 'none' ? '2 2' : undefined}>
             <path d={path} />
         </svg>
     );

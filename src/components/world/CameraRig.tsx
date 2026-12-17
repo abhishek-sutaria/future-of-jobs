@@ -8,13 +8,13 @@ import { EP_PATH_MAX } from '../../utils/occupationIndex';
 import { stageKey } from '../../utils/stageLayout';
 import { mapRect } from '../../utils/stageMap';
 import { beginTransition, levelViewOf, viewAt, WORLD_LAYER, worldLevelView } from '../../utils/stageTransition';
-import type { Rect } from '../../utils/worldLayout';
+import { WORLD_BOUNDS, type Rect } from '../../utils/worldLayout';
 import { levelKind, zoomedOutOfLevel } from '../../utils/worldLevel';
 import { attachWheelGate, flyingGate, landedGate, pressGate, releaseGate, stepGate, UNLANDED_GATE, WORLD_BASE, type ZoomOutGate } from '../../utils/zoomOutGate';
 import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
 import { prefersReducedMotion, stopInertia, worldCamera } from './worldCamera';
 import {
-    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, stageFitView, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
+    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, STAGE_BAND_MARGIN, stageFitView, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
 } from './framing';
 import type { WorldScene } from './worldScene';
 import type { PathsSelection } from '../../utils/mapPaths';
@@ -31,6 +31,15 @@ function freeBand(): { top: number; bottom: number } | null {
     if (typeof document === 'undefined') return null;
     const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect();
     const top = Math.max(box('header')?.bottom ?? 0, box('[data-tour="tour-search"]')?.bottom ?? 0, box('[data-world-bar]')?.bottom ?? 0);
+    const bottom = box('[data-tour="tour-slider"]')?.top;
+    return bottom != null && bottom > top ? { top, bottom } : null;
+}
+
+/** The free band at the whole world: under the header, above the year slider (the field picker sits left of the map). */
+function worldBand(): { top: number; bottom: number } | null {
+    if (typeof document === 'undefined') return null;
+    const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect();
+    const top = box('header')?.bottom ?? 0;
     const bottom = box('[data-tour="tour-slider"]')?.top;
     return bottom != null && bottom > top ? { top, bottom } : null;
 }
@@ -300,8 +309,15 @@ export const CameraRig: React.FC<{
         const loading = (!!world.pathsFrom && !world.pathsSelection) || (!!selection && !paths);
 
         if (loading) { /* keep the goal */ }
-        else if (kind === 'world' && !selection) pictureGoal.current = NO_STAGE_VIEW;
-        else if (flight.current || now < measureUntil.current) {
+        else if (kind === 'world' && !selection) {
+            // The whole world: its near edge stays above the year slider, as a stage's does.
+            if (flight.current || now < measureUntil.current) {
+                const band = world.kelleyZoom ? null : worldBand();
+                pictureGoal.current = band
+                    ? stageFitView(camera.fov, size.height, band.top, band.bottom, WORLD_BOUNDS, STAGE_BAND_MARGIN, worldFraming(camera.fov, aspect))
+                    : NO_STAGE_VIEW;
+            }
+        } else if (flight.current || now < measureUntil.current) {
             // A phone fits the stage under the bar as before; elsewhere the bar is a box
             // beside the picture, which the fit below keeps clear of.
             const band = selection && !phone && room ? room.headerBand : freeBand();

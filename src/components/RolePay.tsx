@@ -35,15 +35,15 @@ export const PayLine: React.FC<{ entry: PayFields; baseNote: string; scopeNote?:
                     <span title={headline.reason}>{label}: not published by BLS</span>
                 )}
                 {mean && (
-                    <span className="text-gray-500 tabular-nums whitespace-nowrap">
+                    <span className="text-gray-400 tabular-nums whitespace-nowrap">
                         <span className="hidden md:inline" aria-hidden="true">· </span>{mean} mean
                     </span>
                 )}
             </p>
             {headline.topcoded && (
-                <p className="text-[11px] text-gray-500 mt-0.5">BLS does not publish wages above this cap.</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">BLS does not publish wages above this cap.</p>
             )}
-            {scopeNote && <p className="text-[11px] text-gray-500 mt-0.5">{scopeNote}</p>}
+            {scopeNote && <p className="text-[11px] text-gray-400 mt-0.5">{scopeNote}</p>}
         </div>
     );
 };

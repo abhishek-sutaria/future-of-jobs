@@ -154,7 +154,7 @@ export const DashboardPage: React.FC = () => {
                                         className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider whitespace-nowrap border-b-2 transition-colors ${
                                             tab === t.id
                                                 ? 'border-cyan-400 text-cyan-300'
-                                                : 'border-transparent text-gray-500 hover:text-gray-300'
+                                                : 'border-transparent text-gray-400 hover:text-gray-300'
                                         }`}
                                     >
                                         {t.label}

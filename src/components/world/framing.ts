@@ -55,17 +55,25 @@ export function stageFraming(fovDeg: number): Framing {
     return { target: [0, 0, 0], position: [position[0], position[1], position[2]] };
 }
 
-/** How far down the viewport a point on the stage's ground straight ahead, at depth z, lands from the stage's home camera, in pixels. */
-export function stageGroundY(fovDeg: number, viewportHeight: number, z = 0): number {
-    const { position } = stageFraming(fovDeg);
-    const [, py, pz] = position;
-    const length = Math.hypot(py, pz);
-    // Looking at the origin from (0, py, pz): the camera's forward and up in the y-z plane.
-    const [fy, fz] = [-py / length, -pz / length];
+/**
+ * How far down the viewport a point on the ground straight ahead of `framing`,
+ * at depth z, lands from that camera, in pixels. The camera looks from its
+ * position to its target in the y-z plane (x does not matter straight ahead).
+ */
+export function groundY(framing: Framing, fovDeg: number, viewportHeight: number, z = 0): number {
+    const [, py, pz] = framing.position;
+    const [, ty, tz] = framing.target;
+    const length = Math.hypot(ty - py, tz - pz);
+    const [fy, fz] = [(ty - py) / length, (tz - pz) / length];
     const [uy, uz] = [-fz, fy];
     const [dy, dz] = [GROUND_Y - py, z - pz];
     const ndcY = (dy * uy + dz * uz) / ((dy * fy + dz * fz) * Math.tan((fovDeg * Math.PI) / 360));
     return ((1 - ndcY) / 2) * viewportHeight;
+}
+
+/** How far down the viewport a point on the stage's ground straight ahead, at depth z, lands from the stage's home camera, in pixels. */
+export function stageGroundY(fovDeg: number, viewportHeight: number, z = 0): number {
+    return groundY(stageFraming(fovDeg), fovDeg, viewportHeight, z);
 }
 
 /**
@@ -104,13 +112,16 @@ export const NO_STAGE_VIEW: Readonly<StageView> = { offsetY: 0, scale: 1 };
  * the slider. Only a window too short even for that also shows a little more of
  * the scene, centred in the band. The camera's position, angle and fov never
  * change, so orbiting still turns about the rectangle's centre and the hand
- * zoom-out rule measures the same distance. Apply with applyStageView.
+ * zoom-out rule measures the same distance. Apply with applyStageView. The
+ * whole world's view uses it too, with its own home framing: the world's near
+ * edge no longer runs under the year slider.
  */
 export function stageFitView(
     fovDeg: number, viewportHeight: number, bandTop: number, bandBottom: number, outline: Rect, margin = STAGE_BAND_MARGIN,
+    framing: Framing = stageFraming(fovDeg),
 ): StageView {
-    const far = stageGroundY(fovDeg, viewportHeight, outline.z0);
-    const near = stageGroundY(fovDeg, viewportHeight, outline.z1);
+    const far = groundY(framing, fovDeg, viewportHeight, outline.z0);
+    const near = groundY(framing, fovDeg, viewportHeight, outline.z1);
     const top = bandTop + margin;
     const bottom = bandBottom - margin;
     if (near - far > bottom - top) {

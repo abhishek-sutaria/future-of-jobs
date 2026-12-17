@@ -72,14 +72,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     return (
         <div className="flex flex-wrap items-center gap-2 mb-4">
             <div className="relative flex-1 min-w-[200px]">
-                <IconSearch size={14} className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500" />
+                <IconSearch size={14} className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400" />
                 <input
                     type="text"
                     value={queryInput}
                     onChange={(e) => setQueryInput(e.target.value)}
                     placeholder="Search by title…"
                     aria-label="Search"
-                    className="dark-field block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg text-sm placeholder-gray-600 focus:outline-none focus:border-white/15 transition-all min-h-[44px]"
+                    className="dark-field block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:border-white/15 transition-all min-h-[44px]"
                 />
             </div>
 
@@ -132,7 +132,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-                <IconArrowUpDown size={13} className="text-gray-500" />
+                <IconArrowUpDown size={13} className="text-gray-400" />
                 <select
                     value={sortKey}
                     onChange={(e) => onSortChange(e.target.value as SortKey, sortDir)}
@@ -152,7 +152,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </button>
             </div>
 
-            <span className="text-xs text-gray-500 tabular-nums shrink-0 ml-auto">
+            <span className="text-xs text-gray-400 tabular-nums shrink-0 ml-auto">
                 {visibleCount} of {totalCount}
             </span>
         </div>

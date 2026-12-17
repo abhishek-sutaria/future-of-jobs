@@ -108,14 +108,14 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-baseline justify-between gap-2 flex-wrap">
                                         <h3 className="text-sm font-semibold text-white">{r.name}</h3>
-                                        <span className={`text-[10px] uppercase tracking-wider font-semibold ${style.text}`}>
+                                        <span className={`text-[11px] uppercase tracking-wider font-semibold ${style.text}`}>
                                             {style.label}
                                         </span>
                                     </div>
                                     <p className="text-xs text-gray-400 mt-0.5">{r.description}</p>
                                     <p className="text-xs text-gray-200 mt-1.5">{r.message}</p>
                                     {r.detail && (
-                                        <p className="text-[11px] text-gray-500 mt-1 italic break-words">{r.detail}</p>
+                                        <p className="text-[11px] text-gray-400 mt-1 italic break-words">{r.detail}</p>
                                     )}
                                 </div>
                             </div>

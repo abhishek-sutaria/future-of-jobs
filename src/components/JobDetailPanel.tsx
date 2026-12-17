@@ -230,12 +230,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         const isHumanCritical = task.humanCriticalityScore > RISK_THRESHOLDS.HUMAN_CRITICAL_SCORE;
         return (
             <div className="flex items-center gap-1.5">
-                <div className={`text-[10px] font-semibold px-2 py-1 rounded border tabular-nums ${riskChipClass}`}>
+                <div className={`text-[11px] font-semibold px-2 py-1 rounded border tabular-nums ${riskChipClass}`}>
                     {percentOf(task.aiCapabilityScore)}% AI EXPOSURE
                 </div>
                 <div
                     title="Need for human judgment on this task. Rated separately from the AI Exposure score."
-                    className={`text-[10px] font-semibold px-2 py-1 rounded border tabular-nums ${isHumanCritical ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-gray-500 bg-white/[0.04] border-white/[0.08]'}`}
+                    className={`text-[11px] font-semibold px-2 py-1 rounded border tabular-nums ${isHumanCritical ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' : 'text-gray-400 bg-white/[0.04] border-white/[0.08]'}`}
                 >
                     {percentOf(task.humanCriticalityScore)}% HUMAN
                 </div>
@@ -246,7 +246,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     const renderReasoning = (taskName: string) => {
         const reasoning = reasoningByTask.get(taskName);
         if (!reasoning) return null;
-        return <p className="text-xs text-gray-500 mt-1.5 pl-2 border-l-2 border-white/[0.06] italic leading-relaxed">{reasoning}</p>;
+        return <p className="text-xs text-gray-400 mt-1.5 pl-2 border-l-2 border-white/[0.06] italic leading-relaxed">{reasoning}</p>;
     };
 
     return (
@@ -267,13 +267,13 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     <div className="flex-none px-4 py-3 md:px-6 md:py-4 border-b border-white/[0.06] flex justify-between items-start gap-4">
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
                                     {fieldName}
                                 </span>
-                                {soc && <span className="text-[10px] text-gray-500 font-mono">BLS {soc}</span>}
+                                {soc && <span className="text-[11px] text-gray-400 font-mono">BLS {soc}</span>}
                                 {/* Kelley-only fact, as a small label on those roles only. */}
                                 {isKelley && (
-                                    <span className="text-[10px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded" data-testid="kelley-label">
+                                    <span className="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded" data-testid="kelley-label">
                                         Kelley role{kelleyTracks.length === 1 ? ` · ${kelleyTracks[0]} track` : ''}
                                     </span>
                                 )}
@@ -287,7 +287,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     <ProvenanceBadge key={c.key} label={c.label} provenance={c.provenance} />
                                 ))}
                             </div>
-                            <p className="text-[10px] text-gray-500 mt-1.5">
+                            <p className="text-[11px] text-gray-400 mt-1.5">
                                 Tap any badge for a simple explanation.
                             </p>
                         </div>
@@ -311,16 +311,16 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                 <button
                                     onClick={() => setShowRoadmapModal(true)}
                                     title="Step-by-step plan to move from your most automatable task toward your most human-critical one"
-                                    className="hidden md:flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors min-h-[44px]"
+                                    className="hidden md:flex items-center gap-2 px-4 py-2.5 border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors min-h-[44px]"
                                 >
-                                    <IconTarget size={14} /> Roadmap
+                                    <IconTarget size={14} className="text-cyan-400" /> Roadmap
                                 </button>
                             )}
                             <button
                                 onClick={handleCrystalBall}
-                                className="hidden md:flex items-center gap-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors min-h-[44px]"
+                                className="hidden md:flex items-center gap-2 px-4 py-2.5 border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors min-h-[44px]"
                             >
-                                <IconSparkles size={14} /> Scenario
+                                <IconSparkles size={14} className="text-violet-300" /> Scenario
                             </button>
                             <CloseButton onClick={onClose} label="Close panel" />
                         </div>
@@ -356,15 +356,15 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     {percentOf(riskValue)}%
                                 </div>
                                 <div className="relative group/gauge flex items-center gap-1">
-                                    <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">AI Exposure</p>
+                                    <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">AI Exposure</p>
                                     <button
                                         onClick={(e) => { e.stopPropagation(); onShowMethodology(); }}
                                         aria-label="View methodology"
                                         className="shrink-0"
                                     >
-                                        <IconInfo size={10} className="text-gray-500 hover:text-cyan-400" />
+                                        <IconInfo size={10} className="text-gray-400 hover:text-cyan-400" />
                                     </button>
-                                    <div className="absolute top-full left-0 mt-2 w-56 p-2 bg-gray-900 border border-gray-700 rounded-lg text-[9px] text-gray-300 opacity-0 group-hover/gauge:opacity-100 pointer-events-none transition-opacity z-10 leading-tight">
+                                    <div className="absolute top-full left-0 mt-2 w-56 p-2 bg-gray-900 border border-gray-700 rounded-lg text-[11px] text-gray-300 opacity-0 group-hover/gauge:opacity-100 pointer-events-none transition-opacity z-10 leading-tight">
                                         The average of the AI Exposure scores shown on each of this role&rsquo;s tasks below. It is not a count of highly exposed tasks, so it can sit in the middle even when no single task is mostly automated. {riskTitle}
                                     </div>
                                 </div>
@@ -374,8 +374,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         {/* Human Criticality — mean of the published per-task scores */}
                         <div className="bg-white/[0.03] rounded-xl px-3 py-2 border border-white/[0.06] flex flex-col justify-center min-w-0">
                             <div className="text-lg font-bold tabular-nums leading-tight text-emerald-400" data-testid="human-value">{humanDisplay}%</div>
-                            <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">Human Criticality</p>
-                            <p className="text-[10px] text-gray-600 leading-tight">Average need for human judgment</p>
+                            <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Human Criticality</p>
+                            <p className="text-[11px] text-gray-400 leading-tight">Average need for human judgment</p>
                         </div>
 
                         {/* BLS Growth Outlook — official EP % change + linear 2025–35 path (no AI forecast) */}
@@ -395,8 +395,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     <>
                                         <div className="min-w-0">
                                             <div className="text-lg font-bold tabular-nums leading-tight" style={{ color }}>{growthLabel}</div>
-                                            <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">Growth Outlook</p>
-                                            <p className="text-[10px] text-gray-600">BLS outlook, 2025–35</p>
+                                            <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Growth Outlook</p>
+                                            <p className="text-[11px] text-gray-400">BLS outlook, 2025–35</p>
                                         </div>
                                         <svg width="56" height="24" className="overflow-visible shrink-0 ml-auto max-md:hidden" aria-hidden="true">
                                             <line x1="0" y1={y(0)} x2="56" y2={y(0)} stroke="rgba(255,255,255,0.08)" strokeWidth="1" strokeDasharray="3 2" />
@@ -418,12 +418,12 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                             <div
                                 title={resilienceTitle}
                                 data-testid="resilience-label"
-                                className={`text-lg font-bold leading-tight cursor-help ${RESILIENCE_COLOR[job.humanResilienceLabel] ?? 'text-gray-600'}`}
+                                className={`text-lg font-bold leading-tight cursor-help ${RESILIENCE_COLOR[job.humanResilienceLabel] ?? 'text-gray-400'}`}
                             >
                                 {job.humanResilienceLabel}
                             </div>
-                            <p className="text-[10px] uppercase text-gray-500 font-semibold tracking-wider">Human Resilience</p>
-                            <p className="text-[10px] text-gray-600" data-testid="rank-scope">Rank {rankScopeText(scale)}</p>
+                            <p className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Human Resilience</p>
+                            <p className="text-[11px] text-gray-400" data-testid="rank-scope">Rank {rankScopeText(scale)}</p>
                         </div>
                         <p className="col-span-2 md:col-span-4 text-[11px] text-gray-400 leading-snug flex items-start gap-1.5">
                             <IconInfo size={12} className="text-cyan-400 mt-0.5 shrink-0" />
@@ -438,10 +438,10 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                 <div className="flex items-center gap-2 mb-2">
                                     <IconBrain size={14} className="text-blue-400" />
                                     <h3 className="text-blue-400 text-xs font-semibold uppercase tracking-wider">Strategic Insight</h3>
-                                    <span className="text-blue-300 text-[10px] uppercase tracking-wider font-semibold bg-blue-500/10 px-1.5 py-0.5 rounded">Claude</span>
+                                    <span className="text-blue-300 text-[11px] uppercase tracking-wider font-semibold bg-blue-500/10 px-1.5 py-0.5 rounded">Claude</span>
                                 </div>
                                 {analysisLoading ? (
-                                    <p className="text-gray-500 text-sm italic" role="status">Asking Claude about this role…</p>
+                                    <p className="text-gray-400 text-sm italic" role="status">Asking Claude about this role…</p>
                                 ) : insightError ? (
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <p className="text-red-400 text-sm leading-relaxed flex-1 min-w-0">{insightError}</p>
@@ -455,7 +455,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                 ) : (
                                     <>
                                         <p className="text-gray-200 text-sm leading-relaxed italic">&ldquo;{analysisResult?.strategic_insight}&rdquo;</p>
-                                        <p className="text-[11px] text-gray-500 leading-relaxed mt-3">
+                                        <p className="text-[11px] text-gray-400 leading-relaxed mt-3">
                                             Claude writes this insight, the reasoning under each task, and the likely replacements and required traits. Every score on this page is the published figure, the same for every visitor.
                                         </p>
                                         <SharedAnswerNote shared={analysisResult?.shared} className="!mt-1" />
@@ -492,20 +492,20 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                                     {isHybridTask(task) && (
                                                         <span
                                                             title="GenAI is capable of much of this task, but human judgment still decides the outcome. This is where defending it pays off most."
-                                                            className="text-[9px] font-semibold text-amber-400/90 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 uppercase tracking-wider cursor-help"
+                                                            className="text-[11px] font-semibold text-amber-400/90 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 uppercase tracking-wider cursor-help"
                                                         >
                                                             Hybrid
                                                         </span>
                                                     )}
                                                     {trained ? (
-                                                        <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+                                                        <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
                                                             <IconAward size={11} /> Trained
                                                         </span>
                                                     ) : (
                                                         <button
                                                             onClick={() => setUpskillTarget({ name: task.name, mode: 'defend', riskPercent: task.aiCapabilityScore * 100 })}
                                                             title="Move from performing this task to owning the judgment around it"
-                                                            className="inline-flex items-center max-md:min-h-[44px] text-[10px] font-semibold text-cyan-400 hover:text-cyan-300 uppercase tracking-wider underline decoration-cyan-400/30 hover:decoration-cyan-300 underline-offset-2 transition-colors"
+                                                            className="inline-flex items-center max-md:min-h-[44px] text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 uppercase tracking-wider underline decoration-cyan-400/30 hover:decoration-cyan-300 underline-offset-2 transition-colors"
                                                         >
                                                             Defend this task
                                                         </button>
@@ -519,14 +519,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     )}
                                 </div>
                                 <div className="mt-5 pt-3 border-t border-white/[0.04]">
-                                    <p className="text-[10px] text-red-400/60 font-mono uppercase tracking-widest mb-2">Likely Replacements</p>
+                                    <p className="text-[11px] text-red-400/60 font-mono uppercase tracking-widest mb-2">Likely Replacements</p>
                                     <div className="flex flex-wrap gap-1.5">
                                         {(analysisResult?.likely_replacements || []).length > 0 ? (
                                             analysisResult?.likely_replacements.map((skill, i) => (
-                                                <span key={i} className="px-2 py-0.5 bg-red-500/[0.06] border border-red-500/15 rounded text-[10px] text-red-300">{skill}</span>
+                                                <span key={i} className="px-2 py-0.5 bg-red-500/[0.06] border border-red-500/15 rounded text-[11px] text-red-300">{skill}</span>
                                             ))
                                         ) : (
-                                            <span className="text-gray-600 text-[10px] italic">
+                                            <span className="text-gray-400 text-[11px] italic">
                                                 {analysisLoading ? 'Analysis running…' : 'Appears once the analysis loads'}
                                             </span>
                                         )}
@@ -556,14 +556,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                                 <div className="flex flex-col items-end gap-1.5 shrink-0 mt-1 max-md:mt-0 max-md:flex-row max-md:flex-wrap max-md:items-center">
                                                     {renderTaskScores(task, 'text-emerald-400 bg-emerald-500/10 border-emerald-500/15')}
                                                     {trained ? (
-                                                        <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+                                                        <span className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">
                                                             <IconAward size={11} /> Trained
                                                         </span>
                                                     ) : (
                                                         <button
                                                             onClick={() => setUpskillTarget({ name: task.name, mode: 'build', riskPercent: task.aiCapabilityScore * 100 })}
                                                             title="Deepen this into a durable advantage"
-                                                            className="inline-flex items-center max-md:min-h-[44px] text-[10px] font-semibold text-emerald-400 hover:text-emerald-300 uppercase tracking-wider underline decoration-emerald-400/30 hover:decoration-emerald-300 underline-offset-2 transition-colors"
+                                                            className="inline-flex items-center max-md:min-h-[44px] text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 uppercase tracking-wider underline decoration-emerald-400/30 hover:decoration-emerald-300 underline-offset-2 transition-colors"
                                                         >
                                                             Build on this
                                                         </button>
@@ -577,14 +577,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     )}
                                 </div>
                                 <div className="mt-5 pt-3 border-t border-white/[0.04]">
-                                    <p className="text-[10px] text-emerald-400/60 font-mono uppercase tracking-widest mb-2">Required Traits</p>
+                                    <p className="text-[11px] text-emerald-400/60 font-mono uppercase tracking-widest mb-2">Required Traits</p>
                                     <div className="flex flex-wrap gap-1.5">
                                         {(analysisResult?.human_centric_traits || []).length > 0 ? (
                                             analysisResult?.human_centric_traits.map((skill, i) => (
-                                                <span key={i} className="px-2 py-0.5 bg-emerald-500/[0.06] border border-emerald-500/15 rounded text-[10px] text-emerald-300">{skill}</span>
+                                                <span key={i} className="px-2 py-0.5 bg-emerald-500/[0.06] border border-emerald-500/15 rounded text-[11px] text-emerald-300">{skill}</span>
                                             ))
                                         ) : (
-                                            <span className="text-gray-600 text-[10px] italic">
+                                            <span className="text-gray-400 text-[11px] italic">
                                                 {analysisLoading ? 'Analysis running…' : 'Appears once the analysis loads'}
                                             </span>
                                         )}
@@ -602,7 +602,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     </div>
                                     <div>
                                         <h3 className="text-white font-semibold text-sm">Career Transition Strategy</h3>
-                                        <p className="text-gray-500 text-xs">Data-driven upskilling plan</p>
+                                        <p className="text-gray-400 text-xs">Data-driven upskilling plan</p>
                                     </div>
                                 </div>
 
@@ -647,16 +647,16 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         {canShowRoadmap && (
                             <button
                                 onClick={() => setShowRoadmapModal(true)}
-                                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] bg-blue-600 active:bg-blue-500 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors"
+                                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] border border-white/[0.08] bg-white/[0.03] active:bg-white/[0.08] text-gray-300 rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors"
                             >
-                                <IconTarget size={14} /> Roadmap
+                                <IconTarget size={14} className="text-cyan-400" /> Roadmap
                             </button>
                         )}
                         <button
                             onClick={handleCrystalBall}
-                            className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] bg-purple-600 active:bg-purple-500 text-white rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors"
+                            className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] border border-white/[0.08] bg-white/[0.03] active:bg-white/[0.08] text-gray-300 rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors"
                         >
-                            <IconSparkles size={14} /> Scenario
+                            <IconSparkles size={14} className="text-violet-300" /> Scenario
                         </button>
                         {authStatus !== 'disabled' && (
                             <button
@@ -676,7 +676,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
                     {/* Footer */}
                     <div
-                        className="flex-none p-3 border-t border-white/[0.04] flex justify-end text-[10px] text-gray-600 font-mono uppercase tracking-wider"
+                        className="flex-none p-3 border-t border-white/[0.04] flex justify-end text-[11px] text-gray-400 font-mono uppercase tracking-wider"
                         style={{ paddingBottom: 'max(0.75rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}
                     >
                         <span>Sources: {panelSourceList(job).join(', ')}</span>

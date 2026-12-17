@@ -69,7 +69,7 @@ export default function RoadmapModal({ job, riskTask, targetTask, onClose }: Roa
                         Own the judgment and oversight around this highly AI-exposed work — do not abandon it.
                     </p>
                     <div className="flex justify-between items-end pt-3 border-t border-white/[0.04]">
-                        <span className="text-[10px] text-gray-500 uppercase">AI Exposure</span>
+                        <span className="text-[11px] text-gray-400 uppercase">AI Exposure</span>
                         <span className="text-xl font-bold text-red-400 tabular-nums">{percentOf(riskTask.aiCapabilityScore)}%</span>
                     </div>
                 </div>
@@ -97,7 +97,7 @@ export default function RoadmapModal({ job, riskTask, targetTask, onClose }: Roa
                         )}
                     </div>
                     <div className="flex justify-between items-end pt-3 border-t border-white/[0.04]">
-                        <span className="text-[10px] text-gray-500 uppercase">Human Criticality</span>
+                        <span className="text-[11px] text-gray-400 uppercase">Human Criticality</span>
                         <span className="text-xl font-bold text-emerald-400 tabular-nums">{percentOf(targetTask.humanCriticalityScore)}%</span>
                     </div>
                 </div>

@@ -3,7 +3,7 @@ import { Modal } from './ui/Modal';
 import { RoleFilterChrome, RoleFilterRow } from './RoleSelectorBody';
 import { useStore } from '../store';
 import { useFilterRoles } from '../hooks/useFilterRoles';
-import { FALLBACK_COLORS } from '../config/theme';
+import { ROLE_LIST_DOT_COLOR } from '../config/theme';
 
 interface RoleFilterSheetProps {
     isOpen: boolean;
@@ -51,12 +51,12 @@ export const RoleFilterSheet: React.FC<RoleFilterSheetProps> = ({ isOpen, onClos
             }
         >
             <div className="p-4 space-y-2">
-                {filteredJobs.map((job, index) => (
+                {filteredJobs.map((job) => (
                     <RoleFilterRow
                         key={job.id}
                         title={job.title}
                         selected={selectedRoleIds.has(job.id)}
-                        color={FALLBACK_COLORS[index % FALLBACK_COLORS.length]}
+                        color={ROLE_LIST_DOT_COLOR}
                         onToggle={() => toggleRoleOnMap(job.id)}
                     />
                 ))}

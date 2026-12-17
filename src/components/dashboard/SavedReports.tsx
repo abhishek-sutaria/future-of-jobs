@@ -86,10 +86,10 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                         >
                         <button onClick={() => setViewing(artifact)} className="text-left w-full">
                             <div className="flex items-center justify-between gap-2 mb-2">
-                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${meta.color}`}>
+                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${meta.color}`}>
                                     {meta.icon} {meta.label}
                                 </span>
-                                <span className="text-[10px] text-gray-600 tabular-nums shrink-0">{formatDate(artifact.updatedAt)}</span>
+                                <span className="text-[11px] text-gray-400 tabular-nums shrink-0">{formatDate(artifact.updatedAt)}</span>
                             </div>
                             {artifact.jobTitle && <p className="text-white font-medium text-sm mb-1">{artifact.jobTitle}</p>}
                             <p className="text-gray-400 text-xs leading-relaxed line-clamp-3">{summary?.preview || 'Open to view full report.'}</p>
@@ -97,7 +97,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                         {isRoleBased && artifact.jobId && artifact.jobTitle && (
                             <button
                                 onClick={() => onOpenJob(artifact.jobId!, artifact.jobTitle!)}
-                                className="mt-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500 hover:text-gray-300 transition-colors"
+                                className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-300 transition-colors"
                             >
                                 Open this role &rsaquo;
                             </button>
@@ -117,7 +117,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                     printable
                     footer={
                         <div className="flex items-center justify-between gap-4">
-                            <p className="text-gray-500 text-[11px]">futureofjobs.vercel.app</p>
+                            <p className="text-gray-400 text-[11px]">futureofjobs.vercel.app</p>
                             <div className="flex gap-2 print:hidden">
                                 <button
                                     onClick={() => downloadMarkdown(viewing)}
@@ -140,7 +140,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                         <h1 className="text-2xl font-bold text-gray-900">
                             {KIND_META[viewing.kind].label}{viewing.jobTitle ? `: ${viewing.jobTitle}` : ''}
                         </h1>
-                        <p className="text-gray-600 text-sm mt-1">
+                        <p className="text-gray-400 text-sm mt-1">
                             Saved {formatDate(viewing.updatedAt)} &middot; futureofjobs.vercel.app
                         </p>
                     </div>

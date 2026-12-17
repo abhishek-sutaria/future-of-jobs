@@ -1,11 +1,12 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup } from 'react-simple-maps';
+import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup, useMapContext } from 'react-simple-maps';
 import { scaleLinear } from 'd3-scale';
 import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { useMapRolesInScope, mapRoleRows, type MapRole } from '../hooks/useMapRoles';
 import { aggregateByState, type StateAggregate } from '../utils/mapAggregation';
 import { MAP_SIDEBAR } from '../config/constants';
+import { circleRadius, MAP_BOX, placeStateLabels, STATE_LABEL_PX, type LabelPoint } from '../utils/stateLabels';
 import { IconInfo } from './ui/Icons';
 
 // Low-res US state boundaries from the public us-atlas CDN
@@ -21,6 +22,58 @@ export const NO_DATA_FILL = '#3f3f46';
 // Maximum number of states that receive a circle marker (top by employment).
 // States beyond this still receive choropleth fill — only the marker labels are capped.
 const MARKER_CAP = 15;
+
+/**
+ * The circle labels, drawn inside the map so they follow zoom and pan. Their
+ * size is set in map units from how big the svg is drawn, so they read the same
+ * on a phone as on a desktop.
+ */
+const StateLabels: React.FC<{
+    markers: ReadonlyArray<[string, StateAggregate]>;
+    zoom: number;
+    center: [number, number];
+    frame: { width: number; height: number };
+}> = ({ markers, zoom, center, frame }) => {
+    const { projection } = useMapContext();
+    const scale = Math.min(frame.width / MAP_BOX.width, frame.height / MAP_BOX.height);
+    const pxPerUnit = zoom * scale;
+    const labels = useMemo(() => {
+        const middle = projection(center);
+        if (!middle) return [];
+        const points: LabelPoint[] = [];
+        for (const [name, data] of markers) {
+            const xy = projection(data.coordinates);
+            if (!xy) continue;
+            points.push({
+                name,
+                x: frame.width / 2 + (xy[0] - middle[0]) * pxPerUnit,
+                y: frame.height / 2 + (xy[1] - middle[1]) * pxPerUnit,
+                radius: circleRadius(data.totalEmployment) * pxPerUnit,
+            });
+        }
+        return placeStateLabels(points, frame);
+    }, [markers, projection, center, frame, pxPerUnit]);
+    const unit = 1 / pxPerUnit;
+    return (
+        <>
+            {labels.map((l) => (
+                <Marker key={l.name} coordinates={markers.find(([n]) => n === l.name)![1].coordinates}>
+                    <text
+                        textAnchor="middle"
+                        y={-(l.radius + 3) * unit}
+                        data-state-label
+                        style={{
+                            fill: '#cbd5e1', fontSize: STATE_LABEL_PX * unit, fontWeight: 600, pointerEvents: 'none',
+                            stroke: '#0f172a', strokeWidth: 3 * unit, paintOrder: 'stroke', strokeLinejoin: 'round',
+                        }}
+                    >
+                        {l.text}
+                    </text>
+                </Marker>
+            ))}
+        </>
+    );
+};
 
 interface TooltipState {
     x: number;
@@ -43,6 +96,22 @@ export const MapView: React.FC = () => {
     const { roles, loading, failed } = useMapRolesInScope();
     const stateMapFields = useWorldStore((s) => s.stateMapFields);
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+    // How many screen pixels one map unit is, from the size the svg is drawn at.
+    const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+    const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({ width: MAP_BOX.width, height: MAP_BOX.height });
+    useEffect(() => {
+        const el = frame;
+        if (!el) return;
+        const measure = () => {
+            const { width, height } = el.getBoundingClientRect();
+            if (width > 0 && height > 0) setFrameSize((was) => (was.width === width && was.height === height ? was : { width, height }));
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [frame]);
     const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({
         coordinates: [-97, 38],
         zoom: 1,
@@ -163,6 +232,7 @@ export const MapView: React.FC = () => {
 
     return (
         <div
+            ref={setFrame}
             className="w-full h-full bg-[#0f172a] relative overflow-hidden"
             onPointerDown={handleMapBackgroundPointerDown}
         >
@@ -188,19 +258,19 @@ export const MapView: React.FC = () => {
                 visible at) doesn't cover it — confirmed live it always has,
                 on every desktop width, until now. */}
             <div
-                className="hidden md:flex absolute bottom-6 z-10 flex-col gap-2"
+                className="hidden md:flex absolute bottom-[calc(4.25rem+var(--safe-bottom))] z-10 flex-col gap-2"
                 style={{ left: MAP_SIDEBAR.CLEARANCE_PX }}
             >
-                <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">Employment volume</p>
+                <p className="text-[11px] text-gray-400 uppercase tracking-widest font-semibold">Employment volume</p>
                 <div className="flex items-center gap-2">
                     <div className="w-28 h-2.5 rounded-full" style={{ background: 'linear-gradient(to right, #1e293b, #0e7490)' }} />
-                    <span className="text-[10px] text-gray-500">Low → High</span>
+                    <span className="text-[11px] text-gray-400">Low → High</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-sm" style={{ background: NO_DATA_FILL }} />
-                    <span className="text-[10px] text-gray-500">No data from BLS</span>
+                    <span className="text-[11px] text-gray-400">No data from BLS</span>
                 </div>
-                <p className="text-[10px] text-gray-600 mt-1">
+                <p className="text-[11px] text-gray-400 mt-1">
                     Circle labels: top {MARKER_CAP} states &middot; Scroll to zoom &middot; Drag to pan
                 </p>
             </div>
@@ -211,7 +281,7 @@ export const MapView: React.FC = () => {
             {/* Source attribution — decorative, and redundant with the
                 interactive Sources button (UI.tsx) which the legend above
                 also defers to; hidden on mobile for the same reason. */}
-            <div className="hidden md:block absolute bottom-6 right-6 z-10 text-[10px] text-gray-600 font-mono">
+            <div className="hidden md:block absolute bottom-6 right-6 z-10 text-[11px] text-gray-400 font-mono">
                 BLS OEWS May 2025 · Aggregated by SOC code
             </div>
 
@@ -262,20 +332,15 @@ export const MapView: React.FC = () => {
                     {regionMarkers.map(([name, data]) => (
                         <Marker key={name} coordinates={data.coordinates}>
                             <circle
-                                r={Math.max(3, Math.log(data.totalEmployment / 1000 + 1) * 3)}
+                                r={circleRadius(data.totalEmployment)}
                                 fill="rgba(8,145,178,0.25)"
                                 stroke="rgba(8,145,178,0.6)"
                                 strokeWidth={0.8}
                             />
-                            <text
-                                textAnchor="middle"
-                                y={-8}
-                                style={{ fill: '#94a3b8', fontSize: 6, fontWeight: 600, pointerEvents: 'none' }}
-                            >
-                                {name.length > 12 ? name.split(' ')[0] : name}
-                            </text>
                         </Marker>
                     ))}
+                    {/* Labels last, so a circle never covers one; only those that fit are drawn. */}
+                    <StateLabels markers={regionMarkers} zoom={position.zoom} center={position.coordinates} frame={frameSize} />
                 </ZoomableGroup>
             </ComposableMap>
 
@@ -289,23 +354,23 @@ export const MapView: React.FC = () => {
                         <div className="flex justify-between items-baseline border-b border-white/[0.06] pb-2 mb-2">
                             <span className="text-white text-xs font-bold truncate">{tooltip.name}</span>
                             {tooltip.hasData ? (
-                                <span className="text-cyan-400 text-[10px] font-mono ml-2 shrink-0">
+                                <span className="text-cyan-400 text-[11px] font-mono ml-2 shrink-0">
                                     {tooltip.totalEmployment.toLocaleString()}
                                 </span>
                             ) : (
-                                <span className="text-gray-600 text-[10px] ml-2 shrink-0">no data</span>
+                                <span className="text-gray-400 text-[11px] ml-2 shrink-0">no data</span>
                             )}
                         </div>
 
                         {tooltip.hasData ? (
                             <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
                                 <TooltipRows bySoc={tooltip.bySoc} />
-                                <p className="text-[8px] text-gray-700 border-t border-white/[0.04] pt-1.5 mt-1.5">
+                                <p className="text-[11px] text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
                                     BLS OEWS May 2025 · TOT_EMP by SOC
                                 </p>
                             </div>
                         ) : (
-                            <p className="text-[10px] text-gray-600 italic">
+                            <p className="text-[11px] text-gray-400 italic">
                                 {pending ? 'Loading BLS state data…' : 'No data from BLS for the selected roles in this state.'}
                             </p>
                         )}
@@ -327,25 +392,25 @@ const TooltipRows = React.memo(function TooltipRows({ bySoc }: { bySoc: StateAgg
             {bySoc.map((entry) => (
                 <div key={entry.soc} className="space-y-0.5">
                     <div className="flex justify-between items-baseline">
-                        <span className="text-[10px] text-gray-300 truncate max-w-[140px]">
+                        <span className="text-[11px] text-gray-300 truncate max-w-[140px]">
                             {entry.titles.length > 1
                                 ? `${entry.titles[0]} +${entry.titles.length - 1}`
                                 : entry.titles[0]}
                         </span>
-                        <span className="text-[10px] text-gray-400 font-mono ml-2 shrink-0">
+                        <span className="text-[11px] text-gray-400 font-mono ml-2 shrink-0">
                             {entry.employment.toLocaleString()}
                         </span>
                     </div>
                     <div className="flex items-center gap-2 pl-0.5">
-                        <span className="text-[9px] text-gray-600 font-mono">{entry.soc}</span>
+                        <span className="text-[11px] text-gray-400 font-mono">{entry.soc}</span>
                         {entry.lq !== null && entry.lq > 0 && (
                             <span
-                                className={`text-[9px] font-mono ${
+                                className={`text-[11px] font-mono ${
                                     entry.lq >= 1.5
                                         ? 'text-cyan-500'
                                         : entry.lq >= 1.0
                                         ? 'text-gray-400'
-                                        : 'text-gray-600'
+                                        : 'text-gray-400'
                                 }`}
                                 title="BLS Location Quotient — ratio of this occupation's share of state employment to its national share. >1 = concentration above national average."
                             >

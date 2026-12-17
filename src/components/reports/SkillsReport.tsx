@@ -10,7 +10,7 @@ export const SkillsReport: React.FC<{ result: ResumeAnalysisResult }> = ({ resul
         <div className="grid sm:grid-cols-2 gap-4">
             {result.strengths?.length > 0 && (
                 <div data-print-card>
-                    <h4 className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold mb-2 print:text-black">Strengths</h4>
+                    <h4 className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold mb-2 print:text-black">Strengths</h4>
                     <ul className="space-y-1.5">
                         {result.strengths.map((s, i) => <li key={i} className="text-gray-300 text-xs print:text-black">&bull; {s}</li>)}
                     </ul>
@@ -18,7 +18,7 @@ export const SkillsReport: React.FC<{ result: ResumeAnalysisResult }> = ({ resul
             )}
             {result.gaps?.length > 0 && (
                 <div data-print-card>
-                    <h4 className="text-[10px] uppercase tracking-wider text-red-400 font-semibold mb-2 print:text-black">Gaps</h4>
+                    <h4 className="text-[11px] uppercase tracking-wider text-red-400 font-semibold mb-2 print:text-black">Gaps</h4>
                     <ul className="space-y-1.5">
                         {result.gaps.map((s, i) => <li key={i} className="text-gray-300 text-xs print:text-black">&bull; {s}</li>)}
                     </ul>
@@ -27,7 +27,7 @@ export const SkillsReport: React.FC<{ result: ResumeAnalysisResult }> = ({ resul
         </div>
         {result.plan && (
             <div data-print-card>
-                <h4 className="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold mb-2 print:text-black">5-Year Plan</h4>
+                <h4 className="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold mb-2 print:text-black">5-Year Plan</h4>
                 <p className="text-gray-300 text-xs leading-relaxed print:text-black">{result.plan}</p>
             </div>
         )}

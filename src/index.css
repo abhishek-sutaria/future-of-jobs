@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A desktop-width window that is tall enough (not a phone on its side): the year slider's compact layout. */
+@custom-variant tall (@media (min-width: 768px) and (min-height: 481px));
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
 
 body,
@@ -106,8 +109,8 @@ canvas {
   background-color: rgba(255, 255, 255, 0.06);
 }
 .dark-field::placeholder {
-  color: #6b7280;
-  -webkit-text-fill-color: #6b7280;
+  color: #9ca3af;
+  -webkit-text-fill-color: #9ca3af;
   opacity: 1;
 }
 .dark-field:-webkit-autofill,
