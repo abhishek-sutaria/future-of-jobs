@@ -2,6 +2,8 @@
 
 /* A desktop-width window that is tall enough (not a phone on its side): the year slider's compact layout. */
 @custom-variant tall (@media (min-width: 768px) and (min-height: 481px));
+/* Phone chrome: a narrow screen, or a short one (a phone on its side). The complement of `tall`, and the same rule useIsCompact reads. */
+@custom-variant compact (@media (max-width: 767px), (max-height: 480px));
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
 
