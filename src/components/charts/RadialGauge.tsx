@@ -48,11 +48,11 @@ export const RadialGauge: React.FC<RadialGaugeProps> = ({ value, label, sublabel
                 <span className="text-2xl font-bold text-white drop-shadow-md">
                     {percentOf(value)}%
                 </span>
-                <span className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mt-1">
+                <span className="text-[11px] text-gray-400 uppercase tracking-widest font-bold mt-1">
                     {label}
                 </span>
                 {sublabel && (
-                    <span className="text-[9px] text-gray-500 mt-0.5">
+                    <span className="text-[11px] text-gray-400 mt-0.5">
                         {sublabel}
                     </span>
                 )}

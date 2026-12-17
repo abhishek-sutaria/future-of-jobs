@@ -69,7 +69,7 @@ export const AccountSection: React.FC = () => {
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"
-                            className="dark-field flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-white/10 text-sm placeholder:text-gray-600 focus:outline-none focus:border-indigo-400/50"
+                            className="dark-field flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-white/10 text-sm placeholder:text-gray-400 focus:outline-none focus:border-indigo-400/50"
                         />
                         <button
                             type="submit"
@@ -79,7 +79,7 @@ export const AccountSection: React.FC = () => {
                             {busy ? 'Sending…' : 'Keep my activity'}
                         </button>
                     </form>
-                    <p className="mt-2 text-[11px] text-gray-500">
+                    <p className="mt-2 text-[11px] text-gray-400">
                         No password — we’ll email a one-click link. Nothing happens until you actually
                         click it, so typing someone else’s email can’t get into their account.
                     </p>
@@ -137,7 +137,7 @@ export const AccountSection: React.FC = () => {
                         Claude API key" to a student who never entered one
                         re-raises exactly the "do I need to buy an API key?"
                         worry this app just removed. */}
-                    <p className="mt-2 text-[11px] text-gray-500">
+                    <p className="mt-2 text-[11px] text-gray-400">
                         If you’ve entered a Claude API key for re-scoring, it stays in this browser
                         only and is never part of your account. Résumé text is never uploaded or
                         stored — only the reports you explicitly save.

@@ -6,7 +6,7 @@ import { IconCareerPaths } from '../ui/Icons';
  * The small "Career paths" button on the role panels (JobDetailPanel,
  * OccupationPanel): opens the Career Paths view centred on this job. It only
  * opens a view of stored O*NET data, so it never starts a Claude call. The
- * ::after box makes the tap area 44px tall without making the row taller.
+ * button is quiet glass like the header's tool buttons, and 44px tall on touch.
  */
 export const OpenCareerPathsButton: React.FC<{ soc: string; roleKey?: string }> = ({ soc, roleKey }) => {
     const open = useWorldStore((s) => s.openCareerPaths);
@@ -16,9 +16,9 @@ export const OpenCareerPathsButton: React.FC<{ soc: string; roleKey?: string }> 
             onClick={() => open(soc, roleKey ?? null)}
             data-testid="panel-career-paths"
             title="Career Paths: similar jobs you could move to (O*NET)"
-            className="relative inline-flex items-center gap-1.5 px-2 py-0.5 min-h-[24px] rounded text-[10px] font-semibold uppercase tracking-wider text-cyan-200 bg-cyan-500/10 border border-cyan-400/20 hover:bg-cyan-500/20 hover:text-white transition-colors after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-8 [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-[11px] font-semibold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
         >
-            <IconCareerPaths size={12} aria-hidden="true" />
+            <IconCareerPaths size={12} className="text-cyan-300" aria-hidden="true" />
             Career paths
         </button>
     );

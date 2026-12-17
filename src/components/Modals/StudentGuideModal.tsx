@@ -31,7 +31,7 @@ export const StudentGuideModal: React.FC<Props> = ({ isOpen, onClose }) => {
             layer="top"
             footer={
                 <div className="flex items-center justify-between gap-4">
-                    <p className="text-gray-500 text-[11px]">
+                    <p className="text-gray-400 text-[11px]">
                         futureofjobs.vercel.app &nbsp;·&nbsp; BLS EP &amp; OEWS, O*NET 30.1, Anthropic Claude
                     </p>
                     <a
@@ -48,7 +48,7 @@ export const StudentGuideModal: React.FC<Props> = ({ isOpen, onClose }) => {
             {/* Print-only header */}
             <div className="hidden print:block mb-6 pb-4 border-b border-gray-300">
                 <h1 className="text-2xl font-bold text-gray-900">AI & Future of Work: Feature Guide</h1>
-                <p className="text-gray-600 text-sm mt-1">
+                <p className="text-gray-400 text-sm mt-1">
                     futureofjobs.vercel.app &nbsp;·&nbsp; All data: BLS EP &amp; OEWS, O*NET 30.1, Anthropic Claude
                 </p>
             </div>
@@ -79,7 +79,7 @@ export const StudentGuideModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1.5">
-                                        <span className={`text-[10px] font-bold uppercase tracking-widest ${c.badge} px-1.5 py-0.5 rounded print:bg-gray-200 print:text-gray-600`}>
+                                        <span className={`text-[11px] font-bold uppercase tracking-widest ${c.badge} px-1.5 py-0.5 rounded print:bg-gray-200 print:text-gray-600`}>
                                             {String(i + 1).padStart(2, '0')}
                                         </span>
                                         <h3 className="text-white font-semibold text-sm print:text-gray-900">{f.title}</h3>

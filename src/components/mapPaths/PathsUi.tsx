@@ -26,6 +26,8 @@ const STEPS: readonly StepGroup[] = ['up', 'same', 'down'];
 /** How long an unpinned card outlives the pointer, so the pointer can reach it. */
 export const CARD_LINGER_MS = 250;
 const CARD_WIDTH = 280;
+/** Rows of the open jobs list a phone shows before it scrolls inside the box. */
+export const PHONE_LIST_ROWS = 3;
 const EDGE = 8;
 
 const BUTTON = 'inline-flex items-center justify-center gap-1.5 px-3 min-h-8 [@media(pointer:coarse)]:min-h-[44px] rounded-lg border text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300';
@@ -36,12 +38,24 @@ const Dot: React.FC<{ color: string }> = ({ color }) => (
 );
 
 /** A sheet along the bottom of a phone screen, above the year slider and the safe area. */
-const SHEET = 'pointer-events-auto fixed left-0 right-0 bottom-0 overflow-y-auto custom-scrollbar rounded-t-2xl border-t border-cyan-400/30 bg-gray-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 text-gray-300 pl-[calc(12px+var(--safe-left))] pr-[calc(12px+var(--safe-right))]';
+const SHEET = 'pointer-events-auto fixed left-0 right-0 bottom-0 overflow-y-auto overscroll-contain custom-scrollbar rounded-t-2xl border-t border-cyan-400/30 bg-gray-900/95 backdrop-blur-xl shadow-2xl shadow-black/50 text-gray-300 pl-[calc(12px+var(--safe-left))] pr-[calc(12px+var(--safe-right))]';
 const CLOSE = 'shrink-0 inline-flex items-center justify-center w-7 h-7 [@media(pointer:coarse)]:w-11 [@media(pointer:coarse)]:h-11 rounded-md text-gray-400 hover:text-white hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300';
 
-/** A sheet stops under the paths bar, so it never hides it, and never takes more than half the screen. */
-function fitSheet(el: HTMLElement): void {
-    const bar = document.querySelector('[data-world-bar]')?.getBoundingClientRect();
+/**
+ * A sheet stops under the paths bar, so it never hides it, and never takes more
+ * than half the screen. On a short screen (a phone on its side) there is no room
+ * under the box: the sheet stands beside it instead, up to 70% of the height,
+ * and scrolls inside itself, so its buttons are always reachable.
+ */
+function fitSheet(el: HTMLElement, short = false): void {
+    const bar = document.querySelector('[data-testid="paths-bar"]')?.getBoundingClientRect();
+    if (short) {
+        const beside = bar && bar.height > 0 && bar.right < window.innerWidth * 0.55 ? Math.ceil(bar.right) + 8 : 0;
+        el.style.left = beside ? `${beside}px` : '';
+        el.style.maxHeight = `${Math.floor(window.innerHeight * 0.7)}px`;
+        return;
+    }
+    el.style.left = '';
     const under = bar && bar.height > 0 ? window.innerHeight - bar.bottom - 4 : Infinity;
     el.style.maxHeight = `${Math.min(window.innerHeight / 2, under)}px`;
 }
@@ -53,8 +67,9 @@ function fitSheet(el: HTMLElement): void {
 const NotesSheet: React.FC<{ onClose: () => void; children: React.ReactNode }> = ({ onClose, children }) => {
     const box = useRef<HTMLDivElement>(null);
     const close = useRef<HTMLButtonElement>(null);
+    const short = useIsShort();
     useLayoutEffect(() => {
-        if (box.current) fitSheet(box.current);
+        if (box.current) fitSheet(box.current, short);
     });
     useEffect(() => {
         close.current?.focus();
@@ -154,6 +169,8 @@ export const PathsBar: React.FC = () => {
     // The list of jobs: always open on a desktop, behind a "Jobs (N)" button on a phone.
     const narrow = useIsMobile();
     const phone = narrow || short;
+    const phoneRef = useRef(phone);
+    phoneRef.current = phone;
     const [listOpen, setListOpen] = useState(false);
     const bar = useRef<HTMLElement>(null);
     const list = useRef<HTMLUListElement>(null);
@@ -166,7 +183,15 @@ export const PathsBar: React.FC = () => {
         const slider = document.querySelector('[data-tour="tour-slider"]')?.getBoundingClientRect();
         const bottom = slider && slider.height > 0 ? slider.top : window.innerHeight;
         const room = bottom - box.getBoundingClientRect().top - 12;
-        ul.style.maxHeight = `${Math.max(72, Math.floor(room - (box.offsetHeight - ul.offsetHeight)))}px`;
+        let cap = Math.max(72, Math.floor(room - (box.offsetHeight - ul.offsetHeight)));
+        // A phone's open list shows PHONE_LIST_ROWS rows at most and scrolls inside, so the
+        // map, the pins and the lines stay visible below the box.
+        if (phoneRef.current) {
+            const rows = [...ul.children].slice(0, PHONE_LIST_ROWS);
+            const last = rows[rows.length - 1] as HTMLElement | undefined;
+            if (last && rows.length === PHONE_LIST_ROWS) cap = Math.min(cap, last.offsetTop + last.offsetHeight - (rows[0] as HTMLElement).offsetTop);
+        }
+        ul.style.maxHeight = `${cap}px`;
     }, []);
     useLayoutEffect(fitList);
     useEffect(() => {
@@ -255,19 +280,24 @@ export const PathsBar: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-1.5" data-testid="paths-chips">
                     {ready.originHasLevel && STEPS.map((g) => {
                         const count = ready.counts[g];
-                        const on = filters[g];
+                        // A step with no jobs is not a filter: no fill, dashed, quiet, nothing to press.
+                        const empty = count === 0;
+                        const on = filters[g] && !empty;
                         return (
                             <button
                                 key={g}
                                 type="button"
                                 aria-pressed={on}
-                                disabled={count === 0}
+                                aria-disabled={empty || undefined}
+                                disabled={empty}
                                 onClick={() => world.setPathsFilter(g, !on)}
                                 data-testid={`paths-chip-${g}`}
-                                className={`${chip} disabled:opacity-50 ${on ? 'text-white' : 'text-gray-400 border-white/20 bg-transparent'}`}
+                                className={`${chip} ${empty
+                                    ? 'cursor-default border-dashed border-white/15 bg-transparent text-gray-400 opacity-60'
+                                    : on ? 'text-white' : 'text-gray-400 border-white/20 bg-transparent'}`}
                                 style={on ? { backgroundColor: `${PATH_COLORS[g]}33`, borderColor: `${PATH_COLORS[g]}99` } : undefined}
                             >
-                                <Dot color={PATH_COLORS[g]} />
+                                <span className="flex"><Dot color={PATH_COLORS[g]} /></span>
                                 {PATH_GROUP_LABEL[g]} ({count})
                             </button>
                         );
@@ -302,7 +332,7 @@ export const PathsBar: React.FC = () => {
             )}
 
             {short ? notesOpen && <NotesSheet onClose={closeNotes}>{notes}</NotesSheet> : (
-                <div className="flex flex-col gap-0.5 text-[10px] leading-snug text-gray-400" data-testid="paths-notes">{notes}</div>
+                <div className="flex flex-col gap-0.5 text-[11px] leading-snug text-gray-400" data-testid="paths-notes">{notes}</div>
             )}
 
             <p className="sr-only" aria-live="polite">
@@ -374,8 +404,8 @@ export const PathsCard: React.FC = () => {
         const el = box.current;
         if (!el || !card) return;
         if (phone) {
-            el.style.left = el.style.top = '';
-            fitSheet(el);
+            el.style.top = '';
+            fitSheet(el, short);
             return;
         }
         const slider = document.querySelector('[data-tour="tour-slider"]')?.getBoundingClientRect();

@@ -82,11 +82,11 @@ export const RescoreConfirmModal: React.FC = () => {
                 </p>
 
                 <div className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] px-4 py-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400/90 mb-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-400/90 mb-1">
                         Estimated Claude usage
                     </p>
                     <p className="text-sm text-gray-200 font-medium">{formatRescoreCostSummary(estimate)}</p>
-                    <p className="mt-1.5 text-[11px] text-gray-500 leading-relaxed">
+                    <p className="mt-1.5 text-[11px] text-gray-400 leading-relaxed">
                         ~{estimate.inputTokens.toLocaleString()} input + ~{estimate.outputTokens.toLocaleString()}{' '}
                         output tokens across {estimate.totalTasks} O*NET tasks. Actual cost depends on your
                         Anthropic plan and response length.
@@ -94,10 +94,10 @@ export const RescoreConfirmModal: React.FC = () => {
                 </div>
 
                 <div className="mt-5">
-                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                         Your Claude API key
                     </label>
-                    <p className="text-xs text-gray-500 mb-2 leading-relaxed">
+                    <p className="text-xs text-gray-400 mb-2 leading-relaxed">
                         Re-scoring bills <span className="text-gray-400">your</span> key so shared app usage
                         stays low — everything else in the app runs on the built-in key with no setup.
                         Your key is stored only in this browser and sent only to Anthropic, never saved

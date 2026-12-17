@@ -14,13 +14,13 @@ export const Legend: React.FC = () => {
             style={{ zIndex: Z.base }}
             role="complementary"
             data-legend
-            aria-label="Job Security Index legend"
+            aria-label="AI Exposure legend"
             // On a short landscape phone it reaches up beside the fields bar,
             // whose breadcrumb stops short of it.
             data-bar-obstacle
         >
-            <h3 className="text-[9px] md:text-[10px] uppercase text-gray-400 font-semibold tracking-wider text-right">
-                Job Security Index
+            <h3 className="text-[11px] md:text-[11px] uppercase text-gray-400 font-semibold tracking-wider text-right">
+                AI Exposure
             </h3>
 
             {/* Label colours are pulled from the same constants the map dots use, so the
@@ -28,7 +28,7 @@ export const Legend: React.FC = () => {
             <div className="flex flex-row items-center gap-2 md:gap-3">
                 {/* h-[77px] sized so the card matches YearSlider's measured outer height
                     (title + subtitle + year row + range) at md+ padding. */}
-                <div className="flex flex-col justify-between h-[60px] md:h-[77px] text-[8px] md:text-[10px] font-medium text-right py-0.5">
+                <div className="flex flex-col justify-between h-[60px] md:h-[77px] text-[11px] md:text-[11px] font-medium text-right py-0.5">
                     <span style={{ color: RISK_BAND_COLORS.safe }}>Safe / Human-Centric</span>
                     <span style={{ color: RISK_BAND_COLORS.hybrid }}>Hybrid / Augmented</span>
                     <span style={{ color: RISK_BAND_COLORS.high }}>High AI Exposure</span>
@@ -44,13 +44,13 @@ export const Legend: React.FC = () => {
 
             {/* Which roles carry a score, then every occupation without one: no
                 score, so no risk colour. The slate matches RISK_UNSCORED_RGB on the peaks. */}
-            <p className="text-[8px] md:text-[10px] text-right text-gray-400 leading-tight" data-testid="legend-coverage">
+            <p className="text-[11px] md:text-[11px] text-right text-gray-400 leading-tight" data-testid="legend-coverage">
                 Scored: {SCORE_COUNTS.scored.toLocaleString('en-US')} of {SCORE_COUNTS.total.toLocaleString('en-US')} jobs
-                <span className="max-md:hidden" data-testid="legend-scale"> · colours rank all {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored jobs, a third each</span>
+                <span className="max-md:hidden [@media(max-height:480px)]:hidden" data-testid="legend-scale"> · colours rank all {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored jobs, a third each</span>
             </p>
             <div className="flex flex-row items-center justify-end gap-2 md:gap-3 border-t border-white/[0.06] pt-1.5">
-                <span className="text-[8px] md:text-[10px] font-medium text-right text-slate-400 leading-tight">
-                    {UNSCORED_LABEL.title}<span className="max-md:hidden"> · {UNSCORED_LABEL.detail}</span>
+                <span className="text-[11px] md:text-[11px] font-medium text-right text-slate-400 leading-tight">
+                    {UNSCORED_LABEL.title}<span className="max-md:hidden [@media(max-height:480px)]:hidden"> · {UNSCORED_LABEL.detail}</span>
                 </span>
                 <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full shrink-0" style={{ backgroundColor: RISK_UNSCORED_HEX }} />
             </div>

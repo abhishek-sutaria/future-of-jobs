@@ -106,10 +106,10 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                                 <IconUpload size={24} className="text-gray-400 group-hover:text-cyan-400 transition-colors" />
                             </div>
                             <h3 className="text-sm font-semibold text-white mb-1">{isParsing ? 'Reading file…' : 'Upload your Resume'}</h3>
-                            <p className="text-xs text-gray-500 mb-3">Drag & drop or click to browse</p>
+                            <p className="text-xs text-gray-400 mb-3">Drag & drop or click to browse</p>
                             <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20">PDF</span>
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-white/[0.04] text-gray-500 border border-white/[0.08]">TXT / MD</span>
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20">PDF</span>
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-white/[0.04] text-gray-400 border border-white/[0.08]">TXT / MD</span>
                             </div>
                         </div>
                     </div>
@@ -117,7 +117,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/[0.06]"></div></div>
                         <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-gray-900 px-3 text-gray-500">Or paste text</span>
+                            <span className="bg-gray-900 px-3 text-gray-400">Or paste text</span>
                         </div>
                     </div>
 
@@ -143,7 +143,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     <div className="w-10 h-10 border-2 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin"></div>
                     <div>
                         <p className="text-white font-medium mb-1">Analyzing Career Resilience</p>
-                        <p className="text-gray-500 text-xs">This usually takes a few seconds...</p>
+                        <p className="text-gray-400 text-xs">This usually takes a few seconds...</p>
                     </div>
                     <div className="w-full max-w-xs space-y-3">
                         <Skeleton className="h-3 w-full" />

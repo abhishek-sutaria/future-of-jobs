@@ -37,7 +37,7 @@ function recommendationClass(rec: string): string {
 const ScoreBar: React.FC<{ label: string; score: number; color: string }> = ({ label, score, color }) => (
     <div className="flex-1 min-w-[80px]">
         <div className="flex justify-between items-baseline mb-1">
-            <span className="text-[10px] text-gray-500 uppercase tracking-wider">{label}</span>
+            <span className="text-[11px] text-gray-400 uppercase tracking-wider">{label}</span>
             <span className="text-xs font-bold text-white tabular-nums">{score}/10</span>
         </div>
         <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
@@ -59,7 +59,7 @@ const Chips: React.FC<{ items: string[]; className: string }> = ({ items, classN
 const DetailRow: React.FC<{ label: string; value?: string }> = ({ label, value }) =>
     value ? (
         <div>
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-0.5">{label}</p>
+            <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-0.5">{label}</p>
             <p className="text-sm text-gray-300 leading-relaxed">{value}</p>
         </div>
     ) : null;
@@ -79,7 +79,7 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-sm font-semibold text-white">{idea.name}</h4>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
                             {idea.recommendation}
                         </span>
                     </div>
@@ -92,7 +92,7 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
                 </div>
                 <IconChevronDown
                     size={18}
-                    className={`text-gray-500 shrink-0 mt-1 transition-transform ${expanded ? 'rotate-180' : ''}`}
+                    className={`text-gray-400 shrink-0 mt-1 transition-transform ${expanded ? 'rotate-180' : ''}`}
                 />
             </button>
 
@@ -112,13 +112,13 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
                     <div className="grid md:grid-cols-2 gap-4">
                         {idea.applicableSkills.length > 0 && (
                             <div>
-                                <p className="text-[10px] text-emerald-400 uppercase tracking-wider mb-1.5">Skills that apply</p>
+                                <p className="text-[11px] text-emerald-400 uppercase tracking-wider mb-1.5">Skills that apply</p>
                                 <Chips items={idea.applicableSkills} className="bg-emerald-500/[0.06] text-emerald-300 border-emerald-500/20" />
                             </div>
                         )}
                         {idea.skillsNeeded.length > 0 && (
                             <div>
-                                <p className="text-[10px] text-amber-400 uppercase tracking-wider mb-1.5">Skills still needed</p>
+                                <p className="text-[11px] text-amber-400 uppercase tracking-wider mb-1.5">Skills still needed</p>
                                 <Chips items={idea.skillsNeeded} className="bg-amber-500/[0.06] text-amber-300 border-amber-500/20" />
                             </div>
                         )}
@@ -135,7 +135,7 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
 
                     {idea.risks.length > 0 && (
                         <div>
-                            <p className="text-[10px] text-red-400 uppercase tracking-wider mb-1.5">Main risks</p>
+                            <p className="text-[11px] text-red-400 uppercase tracking-wider mb-1.5">Main risks</p>
                             <ul className="space-y-1">
                                 {idea.risks.map((risk, i) => (
                                     <li key={i} className="text-sm text-gray-300 flex items-start gap-2">
@@ -268,10 +268,10 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                 <IconUpload size={24} className="text-gray-400 group-hover:text-violet-400 transition-colors" />
                             </div>
                             <h3 className="text-sm font-semibold text-white mb-1">{isParsing ? 'Reading file…' : 'Upload your Resume'}</h3>
-                            <p className="text-xs text-gray-500 mb-3">Drag & drop or click to browse</p>
+                            <p className="text-xs text-gray-400 mb-3">Drag & drop or click to browse</p>
                             <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20">PDF</span>
-                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-white/[0.04] text-gray-500 border border-white/[0.08]">TXT / MD</span>
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20">PDF</span>
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-white/[0.04] text-gray-400 border border-white/[0.08]">TXT / MD</span>
                             </div>
                         </div>
                     </div>
@@ -279,7 +279,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-white/[0.06]"></div></div>
                         <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-gray-900 px-3 text-gray-500">Or paste text</span>
+                            <span className="bg-gray-900 px-3 text-gray-400">Or paste text</span>
                         </div>
                     </div>
 
@@ -305,7 +305,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     <div className="w-10 h-10 border-2 border-violet-500/30 border-t-violet-400 rounded-full animate-spin"></div>
                     <div>
                         <p className="text-white font-medium mb-1">Building your startup dashboard</p>
-                        <p className="text-gray-500 text-xs">
+                        <p className="text-gray-400 text-xs">
                             {ideasDrafted > 0
                                 ? `Drafted ${ideasDrafted} of 5 ideas…`
                                 : 'Analyzing your resume and market fit — this can take up to a minute.'}
@@ -346,25 +346,25 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                         <div className="grid md:grid-cols-2 gap-3">
                             {result.founderProfile.coreSkills.length > 0 && (
                                 <div>
-                                    <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">Core skills</p>
+                                    <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-1.5">Core skills</p>
                                     <Chips items={result.founderProfile.coreSkills} className="bg-white/[0.05] text-gray-200 border-white/10" />
                                 </div>
                             )}
                             {result.founderProfile.unfairAdvantages.length > 0 && (
                                 <div>
-                                    <p className="text-[10px] text-emerald-400 uppercase tracking-wider mb-1.5">Unfair advantages</p>
+                                    <p className="text-[11px] text-emerald-400 uppercase tracking-wider mb-1.5">Unfair advantages</p>
                                     <Chips items={result.founderProfile.unfairAdvantages} className="bg-emerald-500/[0.06] text-emerald-300 border-emerald-500/20" />
                                 </div>
                             )}
                             {result.founderProfile.domains.length > 0 && (
                                 <div>
-                                    <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">Domains</p>
+                                    <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-1.5">Domains</p>
                                     <Chips items={result.founderProfile.domains} className="bg-white/[0.05] text-gray-200 border-white/10" />
                                 </div>
                             )}
                             {result.founderProfile.gaps.length > 0 && (
                                 <div>
-                                    <p className="text-[10px] text-amber-400 uppercase tracking-wider mb-1.5">Gaps to watch</p>
+                                    <p className="text-[11px] text-amber-400 uppercase tracking-wider mb-1.5">Gaps to watch</p>
                                     <Chips items={result.founderProfile.gaps} className="bg-amber-500/[0.06] text-amber-300 border-amber-500/20" />
                                 </div>
                             )}
@@ -380,7 +380,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
-                                        <tr className="text-[10px] text-gray-500 uppercase tracking-wider">
+                                        <tr className="text-[11px] text-gray-400 uppercase tracking-wider">
                                             <th className="text-left font-medium px-4 py-2">#</th>
                                             <th className="text-left font-medium px-4 py-2">Idea</th>
                                             <th className="text-center font-medium px-3 py-2">Fit</th>
@@ -392,13 +392,13 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                     <tbody>
                                         {result.ideas.map((idea, i) => (
                                             <tr key={i} className="border-t border-white/[0.05]">
-                                                <td className="px-4 py-2.5 text-gray-500 tabular-nums">{i + 1}</td>
+                                                <td className="px-4 py-2.5 text-gray-400 tabular-nums">{i + 1}</td>
                                                 <td className="px-4 py-2.5 text-gray-200 font-medium">{idea.name}</td>
                                                 <td className="px-3 py-2.5 text-center text-emerald-300 tabular-nums">{idea.resumeFitScore}</td>
                                                 <td className="px-3 py-2.5 text-center text-cyan-300 tabular-nums">{idea.revenuePotentialScore}</td>
                                                 <td className="px-3 py-2.5 text-center text-amber-300 tabular-nums">{idea.difficultyScore}</td>
                                                 <td className="px-4 py-2.5 text-center">
-                                                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
+                                                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
                                                         {idea.recommendation}
                                                     </span>
                                                 </td>
@@ -445,13 +445,13 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                     </div>
                                     {plan.techStack.length > 0 && (
                                         <div>
-                                            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">Recommended stack</p>
+                                            <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-1.5">Recommended stack</p>
                                             <Chips items={plan.techStack} className="bg-white/[0.05] text-gray-200 border-white/10" />
                                         </div>
                                     )}
                                     {plan.firstCustomers.length > 0 && (
                                         <div>
-                                            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">First customers to target</p>
+                                            <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-1.5">First customers to target</p>
                                             <ul className="space-y-1">
                                                 {plan.firstCustomers.map((c, j) => (
                                                     <li key={j} className="text-sm text-gray-300 flex items-start gap-2">
@@ -463,7 +463,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                     )}
                                     {plan.outreachScript && (
                                         <div>
-                                            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-1.5">Outreach script</p>
+                                            <p className="text-[11px] text-gray-400 uppercase tracking-wider mb-1.5">Outreach script</p>
                                             <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line bg-black/20 border border-white/[0.06] rounded-lg p-3">{plan.outreachScript}</p>
                                         </div>
                                     )}

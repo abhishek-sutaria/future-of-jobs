@@ -101,7 +101,7 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
 
                 {/* Course list */}
                 <div>
-                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold mb-3 flex items-center gap-1.5">
+                    <p className="text-[11px] text-gray-400 uppercase tracking-widest font-semibold mb-3 flex items-center gap-1.5">
                         <IconBook size={11} /> Courses & Certifications
                     </p>
 
@@ -134,9 +134,9 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                                             </h4>
                                             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                                                 <span className="text-xs text-gray-400">{course.provider}</span>
-                                                <span className="text-gray-600 text-xs">·</span>
-                                                <span className="text-xs text-gray-500">{course.duration}</span>
-                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${levelColor(course.level)}`}>
+                                                <span className="text-gray-400 text-xs">·</span>
+                                                <span className="text-xs text-gray-400">{course.duration}</span>
+                                                <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold border ${levelColor(course.level)}`}>
                                                     {course.level}
                                                 </span>
                                             </div>
@@ -146,11 +146,11 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                                 </div>
                             ))}
                             {courses.whyTheseCourses && (
-                                <p className="text-[11px] text-gray-500 italic px-1">{courses.whyTheseCourses}</p>
+                                <p className="text-[11px] text-gray-400 italic px-1">{courses.whyTheseCourses}</p>
                             )}
                         </div>
                     ) : (
-                        <p className="text-xs text-gray-500 italic" role="status">{error ?? 'Could not load courses. Try again later.'}</p>
+                        <p className="text-xs text-gray-400 italic" role="status">{error ?? 'Could not load courses. Try again later.'}</p>
                     )}
                 </div>
 

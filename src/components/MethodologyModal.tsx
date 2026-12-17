@@ -70,7 +70,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     <div className="mt-3 rounded-lg border border-white/[0.08] overflow-hidden">
                         <table className="w-full text-xs">
                             <thead>
-                                <tr className="bg-white/[0.04] text-gray-400 uppercase tracking-wider text-[10px]">
+                                <tr className="bg-white/[0.04] text-gray-400 uppercase tracking-wider text-[11px]">
                                     <th className="text-left px-3 py-2 font-semibold">Value</th>
                                     <th className="text-left px-3 py-2 font-semibold">Source</th>
                                 </tr>
@@ -159,7 +159,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                         </table>
                     </div>
 
-                    <p className="text-[11px] text-gray-500 leading-relaxed mt-2 italic">
+                    <p className="text-[11px] text-gray-400 leading-relaxed mt-2 italic">
                         Peak height on the 3D landscape and the Growth Outlook tile on each role page
                         both follow BLS Employment Projections only (2025→2035, straight-line path).
                         Neither uses Claude employment forecasts.
@@ -199,7 +199,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                                 </li>
                             </>
                         ) : (
-                            <li><strong>AI scores cover the {SCORE_COUNTS.kelleyTitles} Kelley roles for now.</strong> Those peaks carry the Job Security colours. Every other occupation is drawn in slate and its panel says &ldquo;AI scores coming soon&rdquo;; no score is estimated in their place.</li>
+                            <li><strong>AI scores cover the {SCORE_COUNTS.kelleyTitles} Kelley roles for now.</strong> Those peaks carry the AI Exposure colours. Every other occupation is drawn in slate and its panel says &ldquo;AI scores coming soon&rdquo;; no score is estimated in their place.</li>
                         )}
                         <li>Kelley titles that share one BLS code (Marketing / Brand Manager, BI Analyst / Data Scientist, Buyer / Purchasing Agent) keep their own peaks, each with an equal share of that code&apos;s jobs, and their own Kelley labels. {SCORE_COUNTS.kelleyOnFile > 0 ? 'Scored by the same method as every other job, both titles of a code have that code’s tasks and scores.' : 'Until their BLS code is re-scored, each still shows its own first score.'} In the ranks each BLS code counts once: {n(SCORE_COUNTS.ranked)} scored occupations.</li>
                         <li><strong>The task view</strong> covers every scored role in the open field, family or whole map. <strong>The state map</strong> covers every job there, all {n(SCORE_COUNTS.total)} of them, scored or not: it uses BLS state employment (OEWS May 2025). A grey state is one where BLS publishes no number for the job.</li>
@@ -257,9 +257,9 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     <p className="text-sm text-gray-300 leading-relaxed">
                         The map shows state-level employment for each selected role, sourced from{' '}
                         <SourceLink href="https://www.bls.gov/oes/current/oessrcst.htm">BLS OEWS May 2025 state data</SourceLink>.
-                        Values are the BLS <code className="text-[10px] bg-white/[0.06] rounded px-1">TOT_EMP</code> column
+                        Values are the BLS <code className="text-[11px] bg-white/[0.06] rounded px-1">TOT_EMP</code> column
                         (cross-industry, detailed occupation level). The Location Quotient (LQ) shown in tooltips
-                        comes from the BLS <code className="text-[10px] bg-white/[0.06] rounded px-1">LOC_QUOTIENT</code> column;
+                        comes from the BLS <code className="text-[11px] bg-white/[0.06] rounded px-1">LOC_QUOTIENT</code> column;
                         LQ&nbsp;&gt;&nbsp;1 means the occupation is more concentrated in that state than the national average.
                     </p>
                     <ul className="list-disc list-inside text-xs text-gray-400 ml-1 space-y-1">
@@ -307,7 +307,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/[0.06] text-center">
-                <p className="text-xs text-gray-500 italic">
+                <p className="text-xs text-gray-400 italic">
                     "The goal is not to predict the future perfectly, but to prepare for it strategically."
                 </p>
             </div>

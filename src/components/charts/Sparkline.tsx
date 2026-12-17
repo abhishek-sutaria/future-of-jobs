@@ -51,7 +51,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
                     className="animate-pulse"
                 />
             </svg>
-            {label && <span className="text-[10px] text-gray-400 mt-2 font-mono uppercase tracking-widest">{label}</span>}
+            {label && <span className="text-[11px] text-gray-400 mt-2 font-mono uppercase tracking-widest">{label}</span>}
         </div>
     );
 };

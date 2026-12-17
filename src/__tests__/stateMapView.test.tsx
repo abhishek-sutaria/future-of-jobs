@@ -28,6 +28,7 @@ vi.mock('react-simple-maps', () => ({
         <path data-state={geography.properties.name} data-fill={fill} onMouseOver={onMouseEnter} />
     ),
     Marker: ({ children }: { children: React.ReactNode }) => <g data-marker="">{children}</g>,
+    useMapContext: () => ({ projection: (c: [number, number]) => [400 + (c[0] + 97) * 8, 300 - (c[1] - 38) * 8] as [number, number] }),
 }));
 
 import { MapView, NO_DATA_FILL } from '../components/MapView';

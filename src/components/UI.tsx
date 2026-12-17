@@ -174,7 +174,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
     // Fetch BLS unemployment
     React.useEffect(() => {
         const fetchBLS = async () => {
-            const fallbackData = { value: 'Offline', period: 'Cached', color: 'text-gray-500' };
+            const fallbackData = { value: 'Offline', period: 'Cached', color: 'text-gray-400' };
             try {
                 const res = await fetch(`${BLS_API.PROXY_URL}/${BLS_API.UNEMPLOYMENT_SERIES_ID}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);

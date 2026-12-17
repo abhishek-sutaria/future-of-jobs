@@ -106,7 +106,7 @@ export const TaskSplitView: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-2.5 mb-2">
                     <IconLayers size={16} className="text-cyan-400" />
-                    <p className="text-[10px] uppercase tracking-widest text-cyan-400/90 font-semibold">
+                    <p className="text-[11px] uppercase tracking-widest text-cyan-400/90 font-semibold">
                         Task view
                     </p>
                 </div>
@@ -115,12 +115,12 @@ export const TaskSplitView: React.FC = () => {
                 </h2>
                 <p className="text-sm text-gray-400 mt-2" data-testid="task-view-scope">
                     Every scored role in {scopeLabel}, ordered by GenAI capability today — not guaranteed adoption.
-                    {loading && <span className="text-gray-500"> Loading more roles…</span>}
+                    {loading && <span className="text-gray-400"> Loading more roles…</span>}
                 </p>
 
                 <div className="mt-5 bg-gray-900/60 backdrop-blur-xl border border-cyan-400/25 rounded-2xl p-5 md:p-6 shadow-lg shadow-cyan-500/5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
+                        <p className="text-[11px] uppercase tracking-widest text-gray-400 font-semibold">
                             Average of the {scored.length} role{scored.length === 1 ? '' : 's'} below &middot;{' '}
                             <span title={WORKERS_NOTE} data-testid="task-view-workers">{totals.workers.toLocaleString('en-US')} workers</span>
                         </p>
@@ -147,11 +147,11 @@ export const TaskSplitView: React.FC = () => {
                     <div className="flex justify-between mt-3">
                         <div>
                             <div className="text-2xl font-bold tabular-nums" style={{ color: AI }}>{pct(totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-500">AI-capable share</div>
+                            <div className="text-[11px] text-gray-400">AI-capable share</div>
                         </div>
                         <div className="text-right">
                             <div className="text-2xl font-bold tabular-nums" style={{ color: HUMAN }}>{pct(100 - totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-500">still needs a person</div>
+                            <div className="text-[11px] text-gray-400">still needs a person</div>
                         </div>
                     </div>
                 </div>
@@ -159,13 +159,13 @@ export const TaskSplitView: React.FC = () => {
                 <div className="mt-8">
                     <div className="flex items-baseline justify-between gap-3">
                         <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Role by role</h3>
-                        <p className="text-[10px] uppercase tracking-widest text-gray-600 text-right leading-tight">
+                        <p className="text-[11px] uppercase tracking-widest text-gray-400 text-right leading-tight">
                             AI-capable
                         </p>
                     </div>
 
                     {ordered.length === 0 ? (
-                        <p className="mt-4 text-sm text-gray-500 italic">No roles match the current filter.</p>
+                        <p className="mt-4 text-sm text-gray-400 italic">No roles match the current filter.</p>
                     ) : (
                     <ul className="mt-3 space-y-1.5">
                         {ordered.map((job) => {
@@ -226,7 +226,7 @@ export const TaskSplitView: React.FC = () => {
                                             {job.title}
                                         </p>
                                     </button>
-                                    <p className="text-[11px] text-gray-500 mb-3 tabular-nums">
+                                    <p className="text-[11px] text-gray-400 mb-3 tabular-nums">
                                         {(job.epEmployment2025 ?? 0).toLocaleString('en-US')} workers &middot; tasks spanning{' '}
                                         {percentOf(Math.min(...job.tasks.map((t) => t.aiCapabilityScore)))}% to{' '}
                                         {percentOf(Math.max(...job.tasks.map((t) => t.aiCapabilityScore)))}%
@@ -258,7 +258,7 @@ export const TaskSplitView: React.FC = () => {
                     </div>
                 )}
 
-                <p className="mt-10 text-[11px] text-gray-600 leading-relaxed max-w-2xl">
+                <p className="mt-10 text-[11px] text-gray-400 leading-relaxed max-w-2xl">
                     Same published scores as the map and role pages — O*NET tasks, BLS employment, Claude ratings.
                 </p>
             </div>

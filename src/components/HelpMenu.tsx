@@ -101,7 +101,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
             >
                 <IconInfo size={14} className="text-amber-400" aria-hidden="true" />
                 <span>Help</span>
-                <IconChevronDown size={12} className="text-gray-500" aria-hidden="true" />
+                <IconChevronDown size={12} className="text-gray-400" aria-hidden="true" />
             </button>
             {open && (
                 <div
@@ -126,7 +126,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
                             {item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" /> : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
                             <span className="flex flex-col">
                                 <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">{item.label}</span>
-                                <span className="text-[11px] text-gray-500">{item.hint}</span>
+                                <span className="text-[11px] text-gray-400">{item.hint}</span>
                             </span>
                         </button>
                     ))}

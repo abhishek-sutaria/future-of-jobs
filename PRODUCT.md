@@ -38,7 +38,7 @@ Success: a student leaves knowing where their target job sits, why, and one conc
 - Views: 3D landscape (world, family, field levels), 2D state Map, Tasks; Career Paths page; Paths mode on the 3D map; role panel (`JobDetailPanel`) for scored jobs and a numbers-only panel for the 47 unscored "All Other" jobs.
 - Planning tools: My Skills, Startup Ideas (résumé-based, never saved), Saved / Account (optional Supabase).
 - Data: BLS OEWS May 2025 (employment, pay, state map), BLS Employment Projections 2025-35, O\*NET 30.1 (tasks, Related Occupations, Job Zones, CC BY 4.0 attribution required), published AI scores in `src/data/ai_scores_bls.json`.
-- Terminology in use: "AI Exposure", "Job Security Index" (legend title), "Human Criticality", "Human Resilience", "Step up / Same level / Step down", "Job Zone". *(the legend title and the panel's "AI Exposure" naming differ; owner to confirm which is canonical)*
+- Terminology in use: "AI Exposure", "Human Criticality", "Human Resilience", "Step up / Same level / Step down", "Job Zone". *(the legend title was "Job Security Index" until 2026-12-16; renamed to "AI Exposure" with the owner's OK so one scale has one name)*
 - Constraint: copy, numbers and published scores are owner-approved; design work must not change them without the owner's OK.
 
 ## Brand Commitments

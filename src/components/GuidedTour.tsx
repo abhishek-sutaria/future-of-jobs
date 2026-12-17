@@ -191,7 +191,7 @@ export const GuidedTour: React.FC<Props> = ({ isActive, onClose }) => {
                     <CloseButton onClick={onClose} label="Close tour" />
                 </div>
 
-                <p className="text-[10px] text-cyan-500 uppercase tracking-widest font-bold mb-1">
+                <p className="text-[11px] text-cyan-500 uppercase tracking-widest font-bold mb-1">
                     {step + 1} / {steps.length}
                 </p>
                 <h3 className="text-white font-bold text-[15px] mb-2">{current.title}</h3>
@@ -201,7 +201,7 @@ export const GuidedTour: React.FC<Props> = ({ isActive, onClose }) => {
                     {step > 0 ? (
                         <button
                             onClick={() => setStep(s => s - 1)}
-                            className="text-gray-500 text-sm hover:text-gray-300 transition-colors"
+                            className="text-gray-400 text-sm hover:text-gray-300 transition-colors"
                         >
                             ← Back
                         </button>

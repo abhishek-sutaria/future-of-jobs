@@ -13,7 +13,7 @@ import type { StartupIdeasResult } from '../../utils/analysis';
 const List: React.FC<{ label: string; items?: string[] }> = ({ label, items }) =>
     items && items.length > 0 ? (
         <div>
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-1 print:text-black">{label}</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1 print:text-black">{label}</p>
             <ul className="space-y-1">
                 {items.map((s, i) => <li key={i} className="text-gray-300 text-xs print:text-black">&bull; {s}</li>)}
             </ul>
@@ -23,7 +23,7 @@ const List: React.FC<{ label: string; items?: string[] }> = ({ label, items }) =
 const Field: React.FC<{ label: string; value?: string }> = ({ label, value }) =>
     value ? (
         <div>
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-1 print:text-black">{label}</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1 print:text-black">{label}</p>
             <p className="text-gray-300 text-xs leading-relaxed print:text-black">{value}</p>
         </div>
     ) : null;
@@ -36,7 +36,7 @@ export const StartupIdeasReport: React.FC<{ result: StartupIdeasResult }> = ({ r
         <div className="space-y-5 text-sm">
             {profile && (
                 <div data-print-card className="bg-white/[0.02] border border-white/[0.06] rounded-xl p-4 space-y-3">
-                    <h4 className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold print:text-black">Founder profile</h4>
+                    <h4 className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold print:text-black">Founder profile</h4>
                     {profile.summary && <p className="text-gray-200 leading-relaxed text-xs print:text-black">{profile.summary}</p>}
                     <div className="grid sm:grid-cols-2 gap-3">
                         <List label="Core skills" items={profile.coreSkills} />
@@ -49,7 +49,7 @@ export const StartupIdeasReport: React.FC<{ result: StartupIdeasResult }> = ({ r
 
             {result.startHere && (
                 <div data-print-card className="bg-amber-500/[0.05] border border-amber-500/20 rounded-xl p-4">
-                    <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold mb-1 print:text-black">Start here</p>
+                    <p className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold mb-1 print:text-black">Start here</p>
                     <p className="text-gray-200 text-xs leading-relaxed print:text-black">{result.startHere}</p>
                 </div>
             )}

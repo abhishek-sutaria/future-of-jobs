@@ -287,7 +287,7 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
                                     className={`w-full text-left px-3 py-2.5 text-xs flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff8080] ${!school ? SELECTED : 'text-gray-300 hover:bg-white/[0.06] focus-visible:bg-white/[0.08]'}`}
                                 >
                                     <CheckSlot on={!school} />
-                                    <span>All IU schools <span className={!school ? 'text-rose-100/80' : 'text-gray-500'}>· no filter</span></span>
+                                    <span>All IU schools <span className={!school ? 'text-rose-100/80' : 'text-gray-400'}>· no filter</span></span>
                                 </button>
                             </li>
                             {schools?.map((s) => (
@@ -301,12 +301,12 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
                                     >
                                         <CheckSlot on={school?.id === s.id} />
                                         <span className={`text-[13px] flex-1 ${school?.id === s.id ? 'text-white font-semibold' : 'text-gray-200'}`}>{s.name}</span>
-                                        <span className={`text-[11px] tabular-nums shrink-0 ${school?.id === s.id ? 'text-rose-100/80' : 'text-gray-500'}`}>{schoolRoleCount(s, roles)} jobs</span>
+                                        <span className={`text-[11px] tabular-nums shrink-0 ${school?.id === s.id ? 'text-rose-100/80' : 'text-gray-400'}`}>{schoolRoleCount(s, roles)} jobs</span>
                                     </button>
                                 </li>
                             ))}
                             {!schools && (
-                                <li className="px-3 py-2.5 text-xs text-gray-500" role="presentation">
+                                <li className="px-3 py-2.5 text-xs text-gray-400" role="presentation">
                                     {loadFailed ? 'Could not load the IU schools. Close and try again.' : 'Loading IU schools…'}
                                 </li>
                             )}

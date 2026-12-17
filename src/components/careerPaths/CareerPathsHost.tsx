@@ -44,7 +44,7 @@ export const CareerPathsHost: React.FC = () => {
     );
     return createPortal(
         <ErrorBoundary fallback={shell(<p className="text-sm">Career Paths could not open. Close it and try again.</p>)}>
-            <Suspense fallback={shell(<p className="text-sm text-gray-500" role="status">Loading Career Paths…</p>)}>
+            <Suspense fallback={shell(<p className="text-sm text-gray-400" role="status">Loading Career Paths…</p>)}>
                 <CareerPathsView />
             </Suspense>
         </ErrorBoundary>,

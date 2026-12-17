@@ -52,7 +52,7 @@ export const ImpactMatrixChart: React.FC<ImpactMatrixChartProps> = ({ tasks }) =
                     {xTicks.map(t => (
                         <g key={`x-${t}`} transform={`translate(${xScale(t)},0)`}>
                             <line y1={0} y2={innerHeight} stroke={CHART_COLORS.grid} strokeDasharray="2,2" />
-                            <text y={innerHeight + 14} fill={CHART_COLORS.text} fontSize={10} textAnchor="middle">{t}</text>
+                            <text y={innerHeight + 14} fill={CHART_COLORS.text} fontSize={11} textAnchor="middle">{t}</text>
                         </g>
                     ))}
 
@@ -60,7 +60,7 @@ export const ImpactMatrixChart: React.FC<ImpactMatrixChartProps> = ({ tasks }) =
                     {yTicks.map(t => (
                         <g key={`y-${t}`} transform={`translate(0,${yScale(t)})`}>
                             <line x1={0} x2={innerWidth} stroke={CHART_COLORS.grid} strokeDasharray="2,2" />
-                            <text x={-8} fill={CHART_COLORS.text} fontSize={10} textAnchor="end" dominantBaseline="middle">{t}</text>
+                            <text x={-8} fill={CHART_COLORS.text} fontSize={11} textAnchor="end" dominantBaseline="middle">{t}</text>
                         </g>
                     ))}
 
@@ -69,11 +69,11 @@ export const ImpactMatrixChart: React.FC<ImpactMatrixChartProps> = ({ tasks }) =
                     <line x1={0} y1={0} x2={0} y2={innerHeight} stroke={CHART_COLORS.grid} />
 
                     {/* X label */}
-                    <text x={innerWidth / 2} y={innerHeight + 30} fill={CHART_COLORS.text} fontSize={10} textAnchor="middle" style={{ textTransform: 'uppercase' }}>
+                    <text x={innerWidth / 2} y={innerHeight + 30} fill={CHART_COLORS.text} fontSize={11} textAnchor="middle" style={{ textTransform: 'uppercase' }}>
                         AI Capability (Automation Risk)
                     </text>
                     {/* Y label */}
-                    <text transform="rotate(-90)" x={-innerHeight / 2} y={-30} fill={CHART_COLORS.text} fontSize={10} textAnchor="middle" style={{ textTransform: 'uppercase' }}>
+                    <text transform="rotate(-90)" x={-innerHeight / 2} y={-30} fill={CHART_COLORS.text} fontSize={11} textAnchor="middle" style={{ textTransform: 'uppercase' }}>
                         Human Criticality
                     </text>
 

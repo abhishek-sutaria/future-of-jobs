@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { useFilterRoles } from '../hooks/useFilterRoles';
-import { FALLBACK_COLORS } from '../config/theme';
+import { ROLE_LIST_DOT_COLOR } from '../config/theme';
 
 /**
  * Desktop sidebar body: search/actions/count + a flex-1 scrolling list.
@@ -21,8 +21,6 @@ export default function RoleSelectorBody() {
         job.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    const ROLE_COLORS = FALLBACK_COLORS;
-
     return (
         <>
             <RoleFilterChrome
@@ -35,12 +33,12 @@ export default function RoleSelectorBody() {
             />
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
-                {filteredJobs.map((job, index) => (
+                {filteredJobs.map((job) => (
                     <RoleFilterRow
                         key={job.id}
                         title={job.title}
                         selected={selectedRoleIds.has(job.id)}
-                        color={ROLE_COLORS[index % ROLE_COLORS.length]}
+                        color={ROLE_LIST_DOT_COLOR}
                         onToggle={() => toggleRoleOnMap(job.id)}
                     />
                 ))}
@@ -73,7 +71,7 @@ export function RoleFilterChrome({
                     aria-label="Search roles"
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    className="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                    className="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
                 />
             </div>
 

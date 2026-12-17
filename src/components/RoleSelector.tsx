@@ -13,9 +13,9 @@ export default function RoleSelector() {
 
             {/* Footer Stats */}
             <div className="p-4 border-t border-gray-700/50 bg-gray-900/50">
-                <div className="text-xs text-gray-500 space-y-1">
+                <div className="text-xs text-gray-400 space-y-1">
                     <p>Tip: Select multiple roles to compare</p>
-                    <p className="text-gray-600">Click a role for its full profile</p>
+                    <p className="text-gray-400">Click a role for its full profile</p>
                 </div>
             </div>
         </div>
