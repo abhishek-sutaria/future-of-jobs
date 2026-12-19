@@ -251,7 +251,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
     return (
         <>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none [--pad:0.5rem] md:[--pad:2rem] safe-pad" style={{ zIndex: Z.detailPanel }}>
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none [--pad:0.5rem] md:[--pad:2rem] [@media(max-height:480px)]:![--pad:0.5rem] safe-pad" style={{ zIndex: Z.detailPanel }}>
                 {/* Backdrop — dims and blurs the terrain/header/legend behind the
                     panel so focus stays on the report, matching ui/Modal's own
                     backdrop convention. Click-through closes, same as every
@@ -261,7 +261,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     onClick={onClose}
                     aria-hidden="true"
                 />
-                <div className="relative bg-gray-900/95 backdrop-blur-xl border border-cyan-400/20 shadow-2xl rounded-2xl w-full max-w-6xl h-auto max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))] flex flex-col pointer-events-auto overflow-hidden">
+                <div className="relative bg-gray-900/95 backdrop-blur-xl border border-cyan-400/20 shadow-2xl rounded-2xl w-full max-w-6xl h-auto max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))] [@media(max-height:480px)]:!max-h-[calc(100vh-var(--safe-top)-var(--safe-bottom)-1rem)] flex flex-col pointer-events-auto overflow-hidden">
 
                     {/* Header */}
                     <div className="flex-none px-4 py-3 md:px-6 md:py-4 border-b border-white/[0.06] flex justify-between items-start gap-4">
@@ -277,19 +277,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                         Kelley role{kelleyTracks.length === 1 ? ` · ${kelleyTracks[0]} track` : ''}
                                     </span>
                                 )}
-                                {soc && <OpenCareerPathsButton soc={soc} roleKey={job.id} />}
-                                {soc && <ShowPathsOnMapButton soc={soc} roleKey={job.id} />}
                             </div>
                             <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">{job.title}</h2>
-                            <RolePay title={job.title} occupation={occupation} />
-                            <div className="flex flex-wrap gap-1.5 mt-2" aria-label="Data sources for this role">
-                                {sourceChips.map((c) => (
-                                    <ProvenanceBadge key={c.key} label={c.label} provenance={c.provenance} />
-                                ))}
-                            </div>
-                            <p className="text-[11px] text-gray-400 mt-1.5">
-                                Tap any badge for a simple explanation.
-                            </p>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -326,16 +315,33 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         </div>
                     </div>
 
-                    {/* On a phone the metrics grid alone is ~300px and, being flex-none,
-                        it pushed the action row and footer outside the panel box (where
-                        overflow-hidden clipped them). This wrapper makes the metrics scroll
-                        with the content on phones; `md:contents` removes the wrapper from
-                        layout at md and up, so the desktop panel is byte-for-byte unchanged. */}
-                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar md:contents">
+                    {/* Only the title row and its buttons stay pinned (the header above).
+                        Pay, the data badges, the four stat tiles, the note and the
+                        content all scroll together, so a short window (1280x680, a
+                        phone on its side) keeps its height for the tasks. */}
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                    <div className="px-4 md:px-6 pt-3 pb-1">
+                        {/* The two paths buttons lead the scrolling part, under the pinned title row. */}
+                        {soc && (
+                            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                                <OpenCareerPathsButton soc={soc} roleKey={job.id} />
+                                <ShowPathsOnMapButton soc={soc} roleKey={job.id} />
+                            </div>
+                        )}
+                        <RolePay title={job.title} occupation={occupation} />
+                        <div className="flex flex-wrap gap-1.5 mt-2" aria-label="Data sources for this role">
+                            {sourceChips.map((c) => (
+                                <ProvenanceBadge key={c.key} label={c.label} provenance={c.provenance} />
+                            ))}
+                        </div>
+                        <p className="text-[11px] text-gray-400 mt-1.5">
+                            Tap any badge for a simple explanation.
+                        </p>
+                    </div>
                     {/* Metrics Row — four slim tiles: risk, human criticality, BLS growth, resilience.
                         Risk and human criticality sit side by side so the "rated separately" note
                         reads against both. */}
-                    <div className="flex-none grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 px-4 md:px-6 py-3 border-b border-white/[0.04]">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 px-4 md:px-6 py-3 border-b border-white/[0.04]">
                         {/* Risk Gauge */}
                         <div className="bg-white/[0.03] rounded-xl px-3 py-2 border border-white/[0.06] flex items-center gap-3 relative group" title={riskTitle} data-testid="risk-tile" data-band={riskBandName}>
                             <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
@@ -432,7 +438,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     </div>
 
                     {/* Main Content */}
-                    <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 md:px-6 space-y-4 custom-scrollbar">
+                    <div className="px-4 py-4 md:px-6 space-y-4">
                         {(analysisLoading || insightError || analysisResult?.strategic_insight) && (
                             <div className="bg-blue-500/[0.04] border border-blue-500/15 rounded-xl px-4 py-3" aria-live="polite">
                                 <div className="flex items-center gap-2 mb-2">
@@ -464,7 +470,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                             </div>
                         )}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 [@media(max-height:480px)]:!grid-cols-1 gap-5">
 
                             {/* Automation Risk Card */}
                             <div className="rounded-xl p-4 border border-red-500/15 bg-red-500/[0.03]">
@@ -676,7 +682,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
                     {/* Footer */}
                     <div
-                        className="flex-none p-3 border-t border-white/[0.04] flex justify-end text-[11px] text-gray-400 font-mono uppercase tracking-wider"
+                        className="flex-none p-3 [@media(max-height:480px)]:!pt-1.5 border-t border-white/[0.04] flex justify-end text-[11px] text-gray-400 font-mono uppercase tracking-wider"
                         style={{ paddingBottom: 'max(0.75rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}
                     >
                         <span>Sources: {panelSourceList(job).join(', ')}</span>
