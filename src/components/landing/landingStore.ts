@@ -73,6 +73,26 @@ export const LANDING_TIMELINE = {
     total: 2.9,
 } as const;
 
+/**
+ * Slow devices get the same move, shorter. While the landing waits, the scene
+ * keeps the last frame times; if their median is above SLOW_FRAME_MS (under
+ * ~50 fps), the Explore move plays at 1/SLOW_TIME_SCALE speed: 2.9s becomes
+ * about 1.6s, so fewer frames can drop. Same path and keyframes, never skipped.
+ */
+export const SLOW_FRAME_MS = 20;
+export const SLOW_TIME_SCALE = 0.55;
+/** Frames needed before the median is trusted. */
+export const SLOW_MIN_SAMPLES = 30;
+
+/** 1 for a normal device, SLOW_TIME_SCALE when the landing's frames ran slow. */
+export function exploreTimeScale(frameMs: readonly number[]): number {
+    if (frameMs.length < SLOW_MIN_SAMPLES) return 1;
+    const sorted = [...frameMs].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return median > SLOW_FRAME_MS ? SLOW_TIME_SCALE : 1;
+}
+
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const span = (t: number, s: { start: number; length: number }) => clamp01((t - s.start) / s.length);
 /** power3.inOut, as the look test's camera. */

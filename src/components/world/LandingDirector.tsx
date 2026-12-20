@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { landingFrame, useLandingStore } from '../landing/landingStore';
+import { exploreTimeScale, landingFrame, useLandingStore } from '../landing/landingStore';
 import { landingFocus, lookUniforms, SCAN_OFF } from './sceneLook';
 import { prefersReducedMotion } from './worldCamera';
 import type { Framing } from './framing';
@@ -15,6 +15,8 @@ import { useStore } from '../../store';
 const READY_FRAMES = 3;
 /** How fast a newly shown job's rings come up, per second. */
 const FOCUS_RATE = 3;
+/** Recent landing frame times kept for the slow-device check. */
+const FRAME_SAMPLES = 60;
 
 /**
  * Drives the scene while the landing is up: holds the camera top-down in the
@@ -45,6 +47,9 @@ export const LandingDirector: React.FC<{
     const toP = useRef(new Vector3());
     const toT = useRef(new Vector3());
     const leaving = useRef(false);
+    // Frame times (ms) while the landing waits, and the move's speed picked from them.
+    const frameMs = useRef<number[]>([]);
+    const timeScale = useRef(1);
 
     useFrame((state, delta) => {
         const landing = useLandingStore.getState();
@@ -66,6 +71,11 @@ export const LandingDirector: React.FC<{
 
         if (landing.phase === 'intro') {
             leaving.current = false;
+            // Skip the first frames (shader warm-up), then keep a rolling window.
+            if (frames.current > READY_FRAMES + 5) {
+                frameMs.current.push(delta * 1000);
+                if (frameMs.current.length > FRAME_SAMPLES) frameMs.current.shift();
+            }
             controls.enabled = false;
             controls.target.set(...top.target);
             camera.position.set(...top.position);
@@ -80,12 +90,14 @@ export const LandingDirector: React.FC<{
         if (!leaving.current) {
             leaving.current = true;
             elapsed.current = 0;
+            timeScale.current = exploreTimeScale(frameMs.current);
             from.current.p.copy(camera.position);
             from.current.t.copy(controls.target);
             toP.current.set(...home.position);
             toT.current.set(...home.target);
         }
-        elapsed.current += delta;
+        // A slow device plays the same move faster (see exploreTimeScale).
+        elapsed.current += delta / timeScale.current;
         // A picked job and Esc go straight to the end: the job's own flight is the move there.
         const instant = reduced || landing.exit !== 'explore';
         const f = landingFrame(elapsed.current, WORLD_BOUNDS.z0, WORLD_BOUNDS.z1, instant);
@@ -95,6 +107,7 @@ export const LandingDirector: React.FC<{
         lookUniforms.uLook.value = f.look;
         lookUniforms.uScan.value.set(f.scanZ, f.scanAmt);
         if (f.done) {
+            frameMs.current = [];
             controls.enabled = true;
             controls.update();
             landing.finish();
