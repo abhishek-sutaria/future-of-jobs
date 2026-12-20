@@ -27,7 +27,7 @@ export const Legend: React.FC = () => {
         <div
             className={`absolute ${short
                 ? 'bottom-[calc(3.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] pointer-events-auto'
-                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} flex flex-col justify-center gap-2 select-none px-3 py-2 md:px-5 md:py-4 rounded-2xl border border-cyan-400/25 bg-gray-900/60 backdrop-blur-xl max-w-[160px] md:max-w-[210px]`}
+                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} flex flex-col justify-center gap-2 select-none px-3 py-2 md:px-5 md:py-4 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-[160px] md:max-w-[210px]`}
             style={{ zIndex: Z.base }}
             role="complementary"
             data-legend
@@ -36,7 +36,7 @@ export const Legend: React.FC = () => {
             // whose breadcrumb stops short of it.
             data-bar-obstacle
         >
-            <h3 className="text-[11px] md:text-[11px] uppercase text-gray-400 font-semibold tracking-wider text-right">
+            <h3 className="text-[11px] md:text-[11px] uppercase text-ink-muted font-semibold tracking-wider text-right">
                 AI Exposure
             </h3>
 
@@ -61,12 +61,12 @@ export const Legend: React.FC = () => {
 
             {/* Which roles carry a score, then every occupation without one: no
                 score, so no risk colour. The slate matches RISK_UNSCORED_RGB on the peaks. */}
-            <p className="text-[11px] md:text-[11px] text-right text-gray-400 leading-tight" data-testid="legend-coverage">
+            <p className="text-[11px] md:text-[11px] text-right text-ink-muted leading-tight" data-testid="legend-coverage">
                 Scored: {SCORE_COUNTS.scored.toLocaleString('en-US')} of {SCORE_COUNTS.total.toLocaleString('en-US')} jobs
                 <span className="max-md:hidden [@media(max-height:480px)]:hidden" data-testid="legend-scale"> · colours rank all {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored jobs, a third each</span>
             </p>
-            <div className="flex flex-row items-center justify-end gap-2 md:gap-3 border-t border-white/[0.06] pt-1.5">
-                <span className="text-[11px] md:text-[11px] font-medium text-right text-slate-400 leading-tight">
+            <div className="flex flex-row items-center justify-end gap-2 md:gap-3 border-t border-glass-edge pt-1.5">
+                <span className="text-[11px] md:text-[11px] font-medium text-right text-ink-muted leading-tight">
                     {UNSCORED_LABEL.title}<span className="max-md:hidden [@media(max-height:480px)]:hidden"> · {UNSCORED_LABEL.detail}</span>
                 </span>
                 <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full shrink-0" style={{ backgroundColor: RISK_UNSCORED_HEX }} />
@@ -85,7 +85,7 @@ export const Legend: React.FC = () => {
                 aria-label="AI Exposure key"
                 title="AI Exposure key"
                 onClick={() => setOpen((v) => !v)}
-                className="absolute bottom-[calc(0.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] flex items-center gap-2 h-11 px-3 rounded-xl border border-cyan-400/25 bg-gray-900/60 backdrop-blur-xl text-[11px] font-semibold uppercase tracking-wider text-gray-300 hover:text-white transition-colors pointer-events-auto"
+                className="absolute bottom-[calc(0.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] flex items-center gap-2 h-11 px-3 rounded-xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl text-[11px] font-semibold uppercase tracking-wider text-ink-secondary hover:text-ink transition-colors motion-reduce:transition-none pointer-events-auto"
                 style={{ zIndex: Z.base }}
             >
                 <span
