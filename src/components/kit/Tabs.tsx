@@ -1,3 +1,20 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/tabs
+ * Obtained: registry JSON https://www.boardui.com/r/tabs.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - The registry item has two files (tabs.tsx, pill-tab.tsx); joined into this one file: pill-tab's duplicate imports, `useIsomorphicLayoutEffect` and `IconComponent` declarations removed (identical to tabs.tsx's).
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - Pill tab thumb: springy `cubic-bezier(0.34,1.2,0.64,1)` -> the FOJ easing (`ease-foj`).
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element (each tab and pill tab).
+ */
 /* ---- source file: components/base/tabs/tabs.tsx ---- */
 "use client";
 
@@ -111,7 +128,7 @@ export function TabList<T extends object>({ className, ref, ...props }: TabListP
       {underline && (
         <span
           aria-hidden
-          className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-accent-600 transition-[transform,width] duration-200 ease"
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-accent-600 transition-[transform,width] motion-reduce:transition-none duration-200 ease"
           style={{
             transform: `translateX(${underline.left}px)`,
             width: underline.width,
@@ -138,8 +155,8 @@ export function Tab({ className, children, icon: Icon, count, ref, ...props }: T
       {...props}
       className={(state) =>
         cx(
-          "relative inline-flex cursor-pointer items-center gap-2.5 px-2.5 py-2 whitespace-nowrap",
-          "outline-none transition-colors duration-150 ease",
+          "relative inline-flex cursor-pointer items-center gap-2.5 px-2.5 py-2 whitespace-nowrap pointer-coarse:min-h-11",
+          "outline-none transition-colors motion-reduce:transition-none duration-150 ease",
           "focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-border-focus-ring",
           state.isDisabled && "cursor-not-allowed opacity-50",
           typeof className === "function" ? className(state) : className,
@@ -218,10 +235,7 @@ export function TabPanel({ className, ref, ...props }: TabPanelProps) {
  * state, not routed tab panels.
  */
 
-type IconComponent = ComponentType<{
-  className?: string;
-  "aria-hidden"?: boolean | "true" | "false";
-}>;
+/* (IconComponent: same type as declared above for tabs.tsx; merged into one file.) */
 
 export type PillTabVariant = "blue" | "gray";
 
@@ -316,8 +330,8 @@ export function PillTabList({ children, className, ref, ...props }: PillTabListP
           aria-hidden
           className={cx(
             "pointer-events-none absolute left-0 top-0",
-            "transition-[transform,width,height] duration-300",
-            "[transition-timing-function:cubic-bezier(0.34,1.2,0.64,1)]",
+            "transition-[transform,width,height] motion-reduce:transition-none duration-300",
+            "ease-foj",
             styles.radius[thumb.variant],
             styles.thumb[thumb.variant],
           )}
@@ -356,9 +370,9 @@ export function PillTab({
       data-pill-variant={variant}
       onClick={onSelect}
       className={cx(
-        "group relative z-10 flex shrink-0 cursor-pointer items-center gap-1 px-2 py-[5px]",
+        "group relative z-10 flex shrink-0 cursor-pointer items-center gap-1 px-2 py-[5px] pointer-coarse:min-h-11",
         styles.radius[variant],
-        "outline-none transition-colors duration-150 ease",
+        "outline-none transition-colors motion-reduce:transition-none duration-150 ease",
         "focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         className,
       )}
@@ -367,7 +381,7 @@ export function PillTab({
         aria-hidden
         className={cx(
           "pointer-events-none absolute inset-0 opacity-0",
-          "transition-opacity duration-200 ease-out",
+          "transition-opacity motion-reduce:transition-none duration-200 ease-out",
           styles.radius[variant],
           styles.hover[variant],
           !isSelected && "group-hover:opacity-100",

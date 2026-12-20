@@ -1,3 +1,15 @@
+/**
+ * BoardUI registry dependency of the kit components (revamp Step 1).
+ *
+ * Obtained: https://www.boardui.com/r/input.json, fetched 2026-12-19; content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative.
+ * - Icons: '@remixicon/react' replaced by ./icons (same Remix Icon path data; the brief allows no icon pack).
+ * - Colours resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ */
 /* ---- source file: components/base/input/label.tsx ---- */
 "use client";
 

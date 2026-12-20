@@ -1,3 +1,20 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/stat-cards
+ * Obtained: registry JSON https://www.boardui.com/r/stat-cards.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Icons: '@remixicon/react' replaced by ./support/icons (same Remix Icon path data; the brief allows no icon pack).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - TILE_TONES: the six gradient tones (blue/orange/purple/pink/sky/emerald) -> one neutral glass tile; they have no FOJ meaning and green / pink / sky already do.
+ * - Demo data (DEFAULT_STATS, DEFAULT_FOOTER_STATS) left as published; the kit always passes its own `stats`.
+ */
 /* ---- source file: components/application/dashboard/stat-cards.tsx ---- */
 "use client";
 
@@ -165,12 +182,15 @@ const DEFAULT_FOOTER_STATS: Stat[] = [
 
 /** Gradient stops for the footer variant's icon tile, keyed by tone. */
 const TILE_TONES: Record<StatTone, string> = {
-  blue: "from-blue-500 to-blue-600",
-  orange: "from-orange-400 to-orange-500",
-  purple: "from-purple-500 to-purple-600",
-  pink: "from-pink-500 to-pink-600",
-  sky: "from-sky-400 to-sky-500",
-  emerald: "from-emerald-500 to-emerald-600",
+  // FOJ: the six tones have no meaning in this product (and green, pink and
+  // sky already mean AI Exposure or path steps), so every tone is one quiet
+  // glass tile. Was blue/orange/purple/pink/sky/emerald gradients.
+  blue: "from-surface-active to-surface-hover",
+  orange: "from-surface-active to-surface-hover",
+  purple: "from-surface-active to-surface-hover",
+  pink: "from-surface-active to-surface-hover",
+  sky: "from-surface-active to-surface-hover",
+  emerald: "from-surface-active to-surface-hover",
 };
 
 const DELTA_STYLES: Record<
@@ -228,7 +248,7 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
           type="button"
           aria-label={`About ${label}`}
           onClick={() => setOpen((isOpen) => !isOpen)}
-          className="flex shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-icon-secondary outline-none transition-colors duration-150 ease hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          className="flex shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-icon-secondary outline-none transition-colors motion-reduce:transition-none duration-150 ease hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
         >
           <RiInformationFill className="size-5" aria-hidden />
         </button>
@@ -481,7 +501,7 @@ function SparkBars({
           <span key={index} className="flex shrink-0 items-end" style={{ width: SPARK_BAR, height: SPARK_HEIGHT }}>
             <span
               className={cx(
-                "w-full rounded-full bg-current transition-opacity duration-150 ease-out",
+                "w-full rounded-full bg-current transition-opacity motion-reduce:transition-none duration-150 ease-out",
                 active !== null && active !== index && "opacity-30",
               )}
               style={{

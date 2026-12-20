@@ -1,3 +1,22 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/button
+ * Obtained: registry JSON https://www.boardui.com/r/button.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `font-sans` -> `font-body` (Tailwind's font-sans is the system font here; FOJ body type is Inter).
+ * - Focus ring offset colour set to the navy ground (`ring-offset-ground-base`); Tailwind's default offset is white.
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element; icon-only squares also get `pointer-coarse:min-w-11`.
+ * - Reduced motion: already handled by BoardUI's `button-press-motion` utility (copied into the bridge).
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/base/buttons/button.tsx ---- */
 import type {
   AnchorHTMLAttributes,
@@ -96,10 +115,11 @@ export interface ButtonLinkProps
 const styles = sortCx({
   base: [
     "inline-flex items-center justify-center gap-0.5 whitespace-nowrap overflow-hidden",
-    "font-sans select-none cursor-pointer",
+    "font-body select-none cursor-pointer",
     "button-press-motion",
-    "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring",
+    "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ground-base focus-visible:ring-border-focus-ring",
     "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+    "pointer-coarse:min-h-11",
   ].join(" "),
 
   // Base shape per size (used when label is present OR medium icon-only).
@@ -119,9 +139,9 @@ const styles = sortCx({
   //   Every size also gets shrink-0: `overflow-hidden` drops the flex item's
   //   automatic min-width, so a crowded row would otherwise squash the square.
   iconOnlySize: {
-    medium: "size-9 p-0 shrink-0",   // hard 36×36, content-centered
-    small:  "size-8 p-0 shrink-0",   // hard 32×32, content-centered
-    xs:     "size-6 p-0 shrink-0",   // hard 24×24, content-centered
+    medium: "size-9 p-0 shrink-0 pointer-coarse:min-w-11",   // hard 36×36, content-centered
+    small:  "size-8 p-0 shrink-0 pointer-coarse:min-w-11",   // hard 32×32, content-centered
+    xs:     "size-6 p-0 shrink-0 pointer-coarse:min-w-11",   // hard 24×24, content-centered
   },
 
   icon: {

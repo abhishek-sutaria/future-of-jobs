@@ -1,3 +1,13 @@
+/**
+ * BoardUI registry dependency of the kit components (revamp Step 1).
+ *
+ * Obtained: https://www.boardui.com/r/cx.json, fetched 2026-12-19; content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative.
+ */
 /* ---- source file: utils/cx.ts ---- */
 import { extendTailwindMerge } from "tailwind-merge";
 

@@ -1,3 +1,15 @@
+/**
+ * BoardUI registry dependency of the kit components (revamp Step 1).
+ *
+ * Obtained: https://www.boardui.com/r/tooltip.json, fetched 2026-12-19; content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative.
+ * - Colours resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition.
+ */
 /* ---- source file: components/base/tooltip/tooltip.tsx ---- */
 "use client";
 
@@ -92,7 +104,7 @@ export function Tooltip({ children, className, size = "sm", showArrow = true, of
           // removes it (transition to base), and holds the element mounted while
           // `data-exiting` is set so the same transition plays in reverse. The
           // `transition` utility covers scale, filter (blur) and opacity.
-          "transition duration-200 ease-out",
+          "transition motion-reduce:transition-none duration-200 ease-out",
           "data-[entering]:scale-90 data-[entering]:opacity-0 data-[entering]:blur-[4px]",
           "data-[exiting]:scale-90 data-[exiting]:opacity-0 data-[exiting]:blur-[4px]",
           typeof className === "function" ? className(state) : className,

@@ -1,3 +1,18 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/segmented-control
+ * Obtained: registry JSON https://www.boardui.com/r/segmented-control.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element (each segment).
+ */
 /* ---- source file: components/base/segmented-control/segmented-control.tsx ---- */
 "use client";
 
@@ -102,7 +117,7 @@ export function SegmentedControl({ className, children, variant = "solid", ref, 
       {variant === "solid" && thumb && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 top-0 rounded-md bg-segmented-control-selected-background shadow-2xs transition-[transform,width,height] duration-200 ease"
+          className="pointer-events-none absolute left-0 top-0 rounded-md bg-segmented-control-selected-background shadow-2xs transition-[transform,width,height] motion-reduce:transition-none duration-200 ease"
           style={{
             transform: `translate(${thumb.left}px, ${thumb.top}px)`,
             width: thumb.width,
@@ -132,8 +147,8 @@ export function SegmentedControlItem({
       {...props}
       className={(state) =>
         cx(
-          "relative z-10 inline-flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1 text-center whitespace-nowrap",
-          "transition-colors duration-200 ease",
+          "relative z-10 inline-flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1 text-center whitespace-nowrap pointer-coarse:min-h-11",
+          "transition-colors motion-reduce:transition-none duration-200 ease",
           "outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
           state.isSelected
             ? "text-body-medium text-text-primary"

@@ -1,3 +1,19 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/chip
+ * Obtained: registry JSON https://www.boardui.com/r/chip.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here). lime / yellow / rose are the three AI Exposure colours and must be used for AI Exposure only.
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/base/badges/chip.tsx ---- */
 import type { HTMLAttributes, Ref } from "react";
 import { cx, sortCx } from "./support/cx";
@@ -51,7 +67,7 @@ export interface ChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const styles = sortCx({
-  base: "inline-flex items-center justify-center rounded-md px-1.5 whitespace-nowrap transition-[padding,font-size] duration-200 ease",
+  base: "inline-flex items-center justify-center rounded-md px-1.5 whitespace-nowrap transition-[padding,font-size] motion-reduce:transition-none duration-200 ease",
   variant: {
     bold: "py-0.5 text-body-medium",
     subtle: "py-1 text-body-medium",

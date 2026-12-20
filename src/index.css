@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Revamp kit (Step 1): BoardUI's type ramp, and the bridge that points BoardUI's
+   token names at ours. Both only add utilities the kit uses; no existing class changes. */
+@import "./components/kit/typography.css";
+@import "./design/boardui-bridge.css";
 
 /* A desktop-width window that is tall enough (not a phone on its side): the year slider's compact layout. */
 @custom-variant tall (@media (min-width: 768px) and (min-height: 481px));
@@ -6,6 +10,99 @@
 @custom-variant compact (@media (max-width: 767px), (max-height: 480px));
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+/* ── Design tokens ─────────────────────────────────────────────────────────
+   Mirror of src/design/tokens.ts (tokens.test.ts keeps the two equal; change
+   both together). `static` emits every variable on :root even when no utility
+   uses it, so GSAP, Motion and inline styles can read them. The names are new:
+   none overrides a Tailwind default, so no existing class changes. AI Exposure
+   and path colours equal config/theme.ts and utils/mapPaths.ts. */
+@theme static {
+  --color-ground: #0a0e17;
+  --color-ground-base: #101828;
+  --color-ground-inner: #111b2b;
+  --color-surface-panel: rgba(17, 24, 39, 0.95);
+  --color-surface-raised: #1b2436;
+  --color-surface-tint: rgba(255, 255, 255, 0.03);
+  --color-surface-hover: rgba(255, 255, 255, 0.06);
+  --color-surface-active: rgba(255, 255, 255, 0.09);
+  --color-glass-fill: rgba(17, 24, 39, 0.6);
+  --color-glass-edge: rgba(255, 255, 255, 0.08);
+  --color-glass-edge-strong: rgba(255, 255, 255, 0.14);
+  --color-glass-edge-accent: rgba(34, 211, 238, 0.25);
+  --color-ink: #ffffff;
+  --color-ink-secondary: #d1d5db;
+  --color-ink-muted: #9ca3af;
+  --color-ink-disabled: #6b7280;
+  --color-accent: #06b6d4;
+  --color-accent-ink: #22d3ee;
+  --color-accent-deep: #0891b2;
+  --color-accent-soft: rgba(6, 182, 212, 0.16);
+  --color-on-accent: #0a0e17;
+  --color-exposure-low: #22c55e;
+  --color-exposure-mid: #f59e0b;
+  --color-exposure-high: #ef4444;
+  --color-exposure-unscored: #596b80;
+  --color-path-up: #38bdf8;
+  --color-path-same: #a78bfa;
+  --color-path-down: #f472b6;
+  --color-path-none: #94a3b8;
+
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  --text-foj-display: 2.25rem;
+  --text-foj-display--line-height: 1.1;
+  --text-foj-display--font-weight: 600;
+  --text-foj-display--letter-spacing: -0.025em;
+  --text-foj-headline: 1.5rem;
+  --text-foj-headline--line-height: 1.2;
+  --text-foj-headline--font-weight: 700;
+  --text-foj-headline--letter-spacing: 0em;
+  --text-foj-title: 1.125rem;
+  --text-foj-title--line-height: 1.3;
+  --text-foj-title--font-weight: 600;
+  --text-foj-title--letter-spacing: 0.025em;
+  --text-foj-body: 0.875rem;
+  --text-foj-body--line-height: 1.5;
+  --text-foj-body--font-weight: 400;
+  --text-foj-body--letter-spacing: 0em;
+  --text-foj-label: 0.75rem;
+  --text-foj-label--line-height: 1;
+  --text-foj-label--font-weight: 600;
+  --text-foj-label--letter-spacing: 0.05em;
+  --text-foj-micro: 0.625rem;
+  --text-foj-micro--line-height: 1.3;
+  --text-foj-micro--font-weight: 600;
+  --text-foj-micro--letter-spacing: 0.05em;
+
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 9999px;
+
+  --blur-glass: 24px;
+  --shadow-glass: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --ease-foj: cubic-bezier(0.23, 1, 0.32, 1);
+  --spacing-touch: 44px;
+
+  /* No Tailwind namespace: emitted as plain variables, no utility. */
+  --glass-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-touch: 44px;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --duration-slower: 500ms;
+}
+
 
 body,
 html {

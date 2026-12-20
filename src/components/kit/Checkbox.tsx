@@ -1,3 +1,23 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/checkbox
+ * Obtained: registry JSON https://www.boardui.com/r/checkbox.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - The registry item has two files (checkbox-glyph.tsx, checkbox.tsx); joined into this one file and the imports hoisted.
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion). The check-draw animation stops under reduced motion (bridge CSS, as in BoardUI globals.css).
+ * - Focus ring offset colour set to the navy ground (`ring-offset-ground-base`); Tailwind's default offset is white.
+ * - Check / dash stroke: `white` -> `currentColor` with `text-on-accent` (navy), for 3:1 on the cyan box.
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element (the label).
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 "use client";
 
 import type { ReactNode, Ref } from "react";
@@ -46,7 +66,7 @@ export function CheckboxGlyph({
       aria-hidden
       className={cx(
         "flex shrink-0 items-center justify-center rounded-sm",
-        "transition-[background-color,border-color,box-shadow] duration-150 ease",
+        "transition-[background-color,border-color,box-shadow] motion-reduce:transition-none duration-150 ease",
         s.box,
         isMarked
           ? cx(
@@ -58,16 +78,16 @@ export function CheckboxGlyph({
               hover ? "border-border-checkbox-hover" : "border-border-checkbox-default",
             ),
         isDisabled && "opacity-50",
-        isFocusVisible && "ring-2 ring-border-focus-ring ring-offset-2",
+        isFocusVisible && "ring-2 ring-border-focus-ring ring-offset-2 ring-offset-ground-base",
       )}
     >
-      <svg viewBox="0 0 16 16" fill="none" className={s.glyph}>
+      <svg viewBox="0 0 16 16" fill="none" className={cx(s.glyph, "text-on-accent")}>
         {isIndeterminate ? (
-          <path d="M4.5 8H8H11.5" stroke="white" strokeWidth="2" strokeLinecap="round" />
+          <path d="M4.5 8H8H11.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         ) : isSelected ? (
           <path
             d="M4 7.7002L6.64645 10.3466C6.84171 10.5419 7.15829 10.5419 7.35355 10.3466L12 5.7002"
-            stroke="white"
+            stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -118,7 +138,7 @@ export function Checkbox({ className, children, size = "md", ref, ...props }: Ch
       {...props}
       className={(state) =>
         cx(
-          "group inline-flex items-center select-none",
+          "group inline-flex items-center select-none pointer-coarse:min-h-11",
           s.gap,
           state.isDisabled ? "cursor-not-allowed" : "cursor-pointer",
           typeof className === "function" ? className(state) : className,

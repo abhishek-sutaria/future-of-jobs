@@ -1,4 +1,19 @@
 /* ---------------------------------------------------------------------------
+ * Kit component (revamp Step 1): Typography
+ *
+ * Source:   https://www.boardui.com/components/typography
+ * Obtained: registry JSON https://www.boardui.com/r/typography.json, fetched 2026-12-19
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source: none. It registers `text-<style>`
+ * utilities (size, line height, tracking, weight) with names that are not
+ * Tailwind defaults, so no existing class changes. The family is set apart
+ * from size: `font-body` (Inter) or `font-heading` (Outfit), FOJ tokens.
+ * Imported once, from src/index.css.
+ * ------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------
  * BoardUI typography
  *
  * Type ramp from Figma → text styles. Each style registers a Tailwind v4

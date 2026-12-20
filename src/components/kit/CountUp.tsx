@@ -1,3 +1,15 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.reactbits.dev/text-animations/count-up
+ * Obtained: registry JSON https://www.reactbits.dev/r/CountUp-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. It has no colours of its own and already skips the animation under prefers-reduced-motion. Its `animate` / `useInView` imports work inside LazyMotion.
+ */
 'use client';
 
 import { animate, cubicBezier, useInView } from 'motion/react';

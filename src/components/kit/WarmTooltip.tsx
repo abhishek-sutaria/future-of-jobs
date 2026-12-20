@@ -1,3 +1,20 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.reactbits.dev/micro/warm-tooltip
+ * Obtained: registry JSON https://www.reactbits.dev/r/WarmTooltip-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - `motion.span` -> `m.span` (and the import), so it runs inside `<LazyMotion features={domAnimation} strict>` and stays small.
+ * - Default `surfaceColor` / `inkColor`: `light-dark(#fff, #252528)` / `light-dark(#18181b, #fafafa)` -> `var(--color-surface-raised)` / `var(--color-ink)`.
+ * - Easing: its EASE_OUT and `--wt-ease-out` now read the FOJ easing (`ease.motion`, `var(--ease-foj)`); same curve value as before (0.23, 1, 0.32, 1).
+ * - Reduced motion: already handled by the component (`useReducedMotion`).
+ * - eslint-disable no-empty for its empty `catch {}` (as published).
+ */
+/* eslint-disable no-empty */
 'use client';
 
 import React, {
@@ -20,7 +37,7 @@ import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
   animate,
-  motion,
+  m,
   useMotionValue,
   useReducedMotion,
   useSpring,
@@ -28,6 +45,7 @@ import {
   type MotionStyle,
   type Variants
 } from 'motion/react';
+import { ease } from '../../design/tokens';
 
 export type WarmTooltipSide = 'top' | 'bottom' | 'left' | 'right';
 export type WarmTooltipSize = 'sm' | 'md' | 'lg';
@@ -126,7 +144,7 @@ interface TriggerState {
 type TriggerProps = Required<Omit<WarmTooltipProps, 'delay' | 'warmWindow' | 'shortcut'>> &
   Pick<WarmTooltipProps, 'delay' | 'warmWindow' | 'shortcut'>;
 
-const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+const EASE_OUT: [number, number, number, number] = ease.motion;
 const LEAN_SPRING = { stiffness: 320, damping: 22, mass: 0.62 };
 const SIGN: Record<WarmTooltipSide, number> = { top: 1, bottom: -1, left: -1, right: 1 };
 const ORIGIN: Record<WarmTooltipSide, string> = {
@@ -424,7 +442,7 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
       {children}
       {state !== 'closed' && current && canPortal
         ? createPortal(
-            <motion.span
+            <m.span
               id={id}
               role="tooltip"
               className="pointer-events-none fixed top-0 left-0 z-[9999] block [font-family:inherit]"
@@ -442,12 +460,12 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
                 } as MotionStyle
               }
             >
-              <motion.span
+              <m.span
                 className="absolute inset-0 rounded-[var(--wt-radius)] [background:var(--wt-surface)] [color:var(--wt-ink)] [box-shadow:inset_0_1px_0_light-dark(#ffffff20,transparent),0_0_0_1px_light-dark(#0000000a,transparent),0_2px_3px_#00000014,0_6px_16px_-4px_#00000036] [transform-origin:var(--wt-origin)] contrast-more:[box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--wt-ink)_40%,transparent)]"
                 style={{ transform: pop, opacity: presence, filter: blur }}
               >
                 <AnimatePresence initial={false} custom={st.current.swap}>
-                  <motion.span
+                  <m.span
                     key={current.id}
                     className="absolute inset-0 flex items-center justify-center"
                     custom={st.current.swap}
@@ -470,18 +488,18 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
                         </kbd>
                       ) : null}
                     </span>
-                  </motion.span>
+                  </m.span>
                 </AnimatePresence>
                 {current.arrow ? (
-                  <motion.span
+                  <m.span
                     className="absolute -m-1 h-2 w-2 rounded-[2px] [background:var(--wt-surface)] [transform:rotate(45deg)] data-[side=top]:bottom-[1px] data-[side=bottom]:top-[1px] data-[side=left]:right-[1px] data-[side=right]:left-[1px]"
                     data-side={side}
                     style={arrowStyle}
                     aria-hidden="true"
                   />
                 ) : null}
-              </motion.span>
-            </motion.span>,
+              </m.span>
+            </m.span>,
             document.body
           )
         : null}
@@ -666,7 +684,7 @@ const Trigger: React.FC<TriggerProps> = ({
         {
           '--wt-ink': inkColor,
           '--wt-fuse-ms': `${t.current.press0 ? longPress : coldDelay}ms`,
-          '--wt-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+          '--wt-ease-out': 'var(--ease-foj)'
         } as CSSProperties
       }
       {...handlers}
@@ -693,8 +711,8 @@ const WarmTooltip: React.FC<WarmTooltipProps> = ({
   side = 'top',
   delay,
   warmWindow,
-  surfaceColor = 'light-dark(#fff, #252528)',
-  inkColor = 'light-dark(#18181b, #fafafa)',
+  surfaceColor = 'var(--color-surface-raised)',
+  inkColor = 'var(--color-ink)',
   size = 'md',
   radius = 10,
   gap = 8,

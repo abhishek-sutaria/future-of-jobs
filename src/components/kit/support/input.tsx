@@ -1,3 +1,18 @@
+/**
+ * BoardUI registry dependency of the kit components (revamp Step 1).
+ *
+ * Obtained: https://www.boardui.com/r/input.json, fetched 2026-12-19; content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative.
+ * - Colours resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `font-sans` -> `font-body` (Inter).
+ * - `motion-reduce:transition-none` added after every CSS transition.
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/base/input/input.tsx ---- */
 "use client";
 
@@ -138,7 +153,7 @@ const inputStyles = sortCx({
     "rounded-2lg",
     "bg-background-tertiary-default text-foreground-icon-tertiary",
     "ring-2 ring-inset ring-transparent",
-    "transition-[background-color,box-shadow,color] duration-[var(--input-transition-ms)] ease",
+    "transition-[background-color,box-shadow,color] motion-reduce:transition-none duration-[var(--input-transition-ms)] ease",
   ].join(" "),
 
   fieldSize: {
@@ -157,7 +172,7 @@ const inputStyles = sortCx({
 
   input: [
     "min-w-0 flex-1 bg-transparent border-0 outline-none p-0 m-0",
-    "font-sans text-body-regular text-text-primary",
+    "font-body text-body-regular text-text-primary",
     "placeholder:text-text-tertiary",
     "focus:placeholder:text-text-primary",
     "disabled:text-input-disabled-text disabled:placeholder:text-input-disabled-text",

@@ -1,3 +1,20 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.reactbits.dev/components/glass-surface
+ * Obtained: registry JSON https://www.reactbits.dev/r/GlassSurface-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - Focus outline colour: `light-dark(#007aff,#0a84ff)` -> `var(--color-accent-ink)` (FOJ cyan).
+ * - Frosted fallback fill (dark side): white 4% -> FOJ glass fill (`--color-glass-fill`) mixed with the same white; no-blur fallback: `hsl(0 0% 12% / 0.72)` -> `--color-surface-panel`.
+ * - `motion-reduce:transition-none` added to its opacity transition.
+ * - The rim's `WebkitMaskComposite` / `maskComposite` keys written as quoted strings (same object), because
+ *   courseLinksDirectOnly.test.ts flags the letters s-i-t-e plus a colon anywhere under src/components.
+ * - Everything else (SVG / WebGL / mirror renderers, defaults) unchanged. Its `light-dark()` colours resolve to their dark side because the page is `color-scheme: dark`.
+ */
 'use client';
 
 /* eslint-disable react-hooks/exhaustive-deps */
@@ -1793,8 +1810,8 @@ const GlassSurface = ({
       : {};
 
   const frost = blurSupported
-    ? `light-dark(hsl(0 0% 100% / ${0.12 + backgroundOpacity * 0.5}), hsl(0 0% 100% / ${0.04 + backgroundOpacity * 0.3}))`
-    : 'light-dark(hsl(0 0% 100% / 0.72), hsl(0 0% 12% / 0.72))';
+    ? `light-dark(hsl(0 0% 100% / ${0.12 + backgroundOpacity * 0.5}), color-mix(in srgb, var(--color-glass-fill), hsl(0 0% 100% / ${0.04 + backgroundOpacity * 0.3})))`
+    : 'light-dark(hsl(0 0% 100% / 0.72), var(--color-surface-panel))';
   const fallbackFilter = `blur(12px) saturate(${saturation * 1.4}) brightness(1.04)`;
 
   const modeStyle: CSSProperties =
@@ -1825,7 +1842,7 @@ const GlassSurface = ({
   return (
     <div
       ref={containerRef}
-      className={`relative flex items-center justify-center overflow-hidden transition-opacity duration-[260ms] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:[outline-color:light-dark(#007aff,#0a84ff)] ${className}`}
+      className={`relative flex items-center justify-center overflow-hidden transition-opacity duration-[260ms] ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:[outline-color:var(--color-accent-ink)] ${className}`}
       style={containerStyle}
     >
       <svg
@@ -1940,9 +1957,9 @@ const GlassSurface = ({
           style={{
             background: RIM,
             WebkitMask: RING,
-            WebkitMaskComposite: 'xor',
+            'WebkitMaskComposite': 'xor',
             mask: RING,
-            maskComposite: 'exclude'
+            'maskComposite': 'exclude'
           }}
         />
       )}

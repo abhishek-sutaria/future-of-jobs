@@ -1,3 +1,19 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/button-group
+ * Obtained: registry JSON https://www.boardui.com/r/button-group.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `font-sans` -> `font-body` (Tailwind's font-sans is the system font here; FOJ body type is Inter).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element; icon-only items also get `pointer-coarse:min-w-11`.
+ */
 /* ---- source file: components/base/buttons/button-group.tsx ---- */
 import type {
   ButtonHTMLAttributes,
@@ -42,11 +58,12 @@ const styles = sortCx({
 
   item: [
     "inline-flex items-center justify-center gap-1 whitespace-nowrap",
-    "bg-background-primary-default text-text-primary font-sans select-none cursor-pointer",
-    "transition-[background-color,color] duration-150 ease",
+    "bg-background-primary-default text-text-primary font-body select-none cursor-pointer",
+    "transition-[background-color,color] motion-reduce:transition-none duration-150 ease",
     "outline-none focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring",
     "hover:bg-background-primary-hover active:bg-background-primary-active",
     "disabled:cursor-not-allowed disabled:bg-background-primary-disabled disabled:text-text-tertiary",
+    "pointer-coarse:min-h-11",
   ].join(" "),
 
   size: {
@@ -55,8 +72,8 @@ const styles = sortCx({
   },
 
   iconOnlySize: {
-    medium: "w-[34px] px-0",
-    small: "w-[30px] px-0",
+    medium: "w-[34px] px-0 pointer-coarse:min-w-11",
+    small: "w-[30px] px-0 pointer-coarse:min-w-11",
   },
 
   icon: {

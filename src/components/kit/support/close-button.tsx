@@ -1,3 +1,17 @@
+/**
+ * BoardUI registry dependency of the kit components (revamp Step 1).
+ *
+ * Obtained: https://www.boardui.com/r/close-button.json, fetched 2026-12-19; content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative.
+ * - Colours resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition.
+ * - Focus ring offset colour set to the navy ground (`ring-offset-ground-base`).
+ * - On touch screens a 44px hit area is added around the small glyph (`relative`, `pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5`).
+ */
 /* ---- source file: components/base/buttons/close-button.tsx ---- */
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { cx, sortCx } from "./cx";
@@ -63,12 +77,13 @@ const GLYPH_INSET: Record<CloseButtonSize, number> = {
 
 const styles = sortCx({
   base: [
-    "inline-flex shrink-0 items-center justify-center rounded-full",
+    "relative inline-flex shrink-0 items-center justify-center rounded-full",
+    "pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5",
     "bg-background-tertiary-default text-foreground-icon-secondary",
     "select-none cursor-pointer",
-    "transition-colors duration-150 ease",
+    "transition-colors motion-reduce:transition-none duration-150 ease",
     "hover:text-text-primary",
-    "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring",
+    "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ground-base focus-visible:ring-border-focus-ring",
   ].join(" "),
   container: {
     "2xs": "size-4",

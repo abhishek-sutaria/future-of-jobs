@@ -1,3 +1,19 @@
+/**
+ * Kit component (revamp Step 1).
+ *
+ * Source:   https://www.boardui.com/components/search-field
+ * Obtained: registry JSON https://www.boardui.com/r/search-field.json (shadcn registry schema), fetched 2026-12-19;
+ *           file content copied unchanged, then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import paths: '@/...' made relative (the repo has no '@/' alias).
+ * - Icons: '@remixicon/react' replaced by ./support/icons (same Remix Icon path data; the brief allows no icon pack).
+ * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
+ * - `pointer-coarse:min-h-11` (44px) added to the interactive element (the field).
+ */
 /* ---- source file: components/base/search-field/search-field.tsx ---- */
 "use client";
 
@@ -106,20 +122,20 @@ export function SearchField({
             ref={inputRef}
             size={size}
             placeholder={placeholder}
-            fieldClassName={cx(shape === "pill" && "rounded-full", fieldClassName)}
+            fieldClassName={cx(shape === "pill" && "rounded-full", "pointer-coarse:min-h-11", fieldClassName)}
             className="[&::-webkit-search-cancel-button]:hidden"
             leadingAddon={
               // The icon and the light share one 20px box and cross-fade.
               <span aria-hidden className="relative ms-1 size-5 shrink-0">
                 <Icon
                   className={cx(
-                    "absolute inset-0 size-5 transition-[opacity,scale] duration-200 ease-out",
+                    "absolute inset-0 size-5 transition-[opacity,scale] motion-reduce:transition-none duration-200 ease-out",
                     isLoading && "scale-75 opacity-0",
                   )}
                 />
                 <span
                   className={cx(
-                    "absolute inset-0 flex items-center justify-center transition-[opacity,scale] duration-200 ease-out",
+                    "absolute inset-0 flex items-center justify-center transition-[opacity,scale] motion-reduce:transition-none duration-200 ease-out",
                     // Hidden, the light stays mounted for the fade but stops turning.
                     !isLoading && "scale-75 opacity-0 [&_*]:[animation-play-state:paused]",
                   )}
@@ -139,7 +155,7 @@ export function SearchField({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={clear}
                 className={cx(
-                  "me-0.5 bg-background-tertiary-hover transition-[opacity,scale,color] duration-150 ease-out",
+                  "me-0.5 bg-background-tertiary-hover transition-[opacity,scale,color] motion-reduce:transition-none duration-150 ease-out",
                   isEmpty || isDisabled ? "pointer-events-none scale-50 opacity-0" : "scale-100 opacity-100",
                 )}
               />
