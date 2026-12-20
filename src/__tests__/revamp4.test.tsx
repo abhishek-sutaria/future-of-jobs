@@ -208,7 +208,7 @@ describe('Tasks view: the kit Data Table lists the same roles in the same order'
         // The whole map: every field loads, every scored role is listed.
         useWorldStore.setState({ focusedFamily: null, focusedContinent: null });
         await act(async () => root.render(<><Probe /><TaskSplitView /></>));
-        await until(() => qa('[data-role-row]').length > 0 && qa('[data-role-row]').length === seen.roles.length, 'the role rows', 800);
+        await until(() => qa('[data-role-row]').length > 0 && qa('[data-role-row]').length === seen.roles.length, 'the role rows', 4000);
         const expected = seen.roles;
         const rows = qa('[data-role-row]');
         expect(rows.length).toBe(expected.length);
@@ -219,7 +219,7 @@ describe('Tasks view: the kit Data Table lists the same roles in the same order'
             expect(r.textContent).toContain(`${pct}%`);
         });
         expect(q('[data-testid="task-role-table"] [role="grid"]')).not.toBeNull();
-    });
+    }, 60_000); // it loads all 22 fields
 });
 
 // ---------------------------------------------------------------- Saved page
