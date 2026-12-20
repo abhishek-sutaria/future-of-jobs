@@ -3,7 +3,6 @@ import { IconBook, IconAward, IconCheck } from '../ui/Icons';
 import type { RoadmapResult } from '../../utils/analysis';
 import { PHASE_COLORS } from '../../config/theme';
 import { CourseLinkButton } from '../CourseLinkButton';
-import { useKit } from '../kitChunk';
 
 type Phase = RoadmapResult['phases'][number];
 
@@ -18,11 +17,15 @@ const PhaseItems: React.FC<{ items: string[] }> = ({ items }) => (
     </ul>
 );
 
-/** The phases as a list: the print copy, and the screen copy until the kit chunk loads. */
-const PhaseList: React.FC<{ phases: Phase[]; className?: string }> = ({ phases, className = '' }) => (
-    <div className={`space-y-4 ${className}`}>
+/**
+ * Every phase in full, one under the other, on screen and on paper (revamp Step 4:
+ * the Step 3 Timeline carousel showed one phase in focus and the next half off
+ * screen and faded, so it is no longer used here).
+ */
+const PhaseList: React.FC<{ phases: Phase[] }> = ({ phases }) => (
+    <div className="space-y-4" data-testid="roadmap-phases">
         {phases.map((phase, idx) => (
-            <div key={idx} data-print-card className={`border-l-2 ${PHASE_COLORS[idx] || 'border-glass-edge-strong'} pl-4`}>
+            <div key={idx} data-print-card data-roadmap-phase={idx} className={`border-l-2 ${PHASE_COLORS[idx] || 'border-glass-edge-strong'} pl-4`}>
                 <h4 className="text-ink text-body-semibold mb-2 print:text-black">{phase.title}</h4>
                 <PhaseItems items={phase.items} />
             </div>
@@ -30,33 +33,10 @@ const PhaseList: React.FC<{ phases: Phase[]; className?: string }> = ({ phases, 
     </div>
 );
 
-/**
- * The phases on screen: beUI Timeline, one card per phase (its title and its
- * steps, the same text), named by the section's heading. Paper keeps the list.
- */
-const PhaseTimeline: React.FC<{ phases: Phase[] }> = ({ phases }) => {
-    const kit = useKit();
-    if (!kit) return <PhaseList phases={phases} />;
-    return (
-        <>
-            <div className="print:hidden" data-testid="roadmap-timeline">
-                <kit.Timeline
-                    aria-label="6-Month Learning Path"
-                    events={phases.map((phase, idx) => ({ id: `phase-${idx}`, title: phase.title, body: <PhaseItems items={phase.items} /> }))}
-                    itemWidth={320}
-                    height={420}
-                    years={false}
-                />
-            </div>
-            <PhaseList phases={phases} className="hidden print:block" />
-        </>
-    );
-};
-
 /** Presentational only. Shared by RoadmapModal and the dashboard viewer. */
 export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) => (
     <div className="space-y-6">
-        {result.phases?.length > 0 && <PhaseTimeline phases={result.phases} />}
+        {result.phases?.length > 0 && <PhaseList phases={result.phases} />}
 
         {(result.resources?.length > 0 || (result.courses?.length ?? 0) > 0) && (
             <div data-print-card className="bg-surface-tint border border-glass-edge rounded-xl p-5">

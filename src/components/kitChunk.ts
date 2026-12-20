@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 /**
  * Loader for the lazy kit chunk (kit/lazyKit.ts): the Center Morph windows, the
- * phone Drawer, Fade Content, Citations, Timeline, Streaming Response and
+ * phone Drawer, Fade Content, Citations, Streaming Response and
  * Count Up. They pull in motion, gsap and Base UI's drawer, which the main
  * bundle does not carry, so the panel and the windows render plain markup with
  * the same text until the chunk arrives (and in tests, which never prefetch).

@@ -49,7 +49,8 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
                 open
                 modal={false}
                 snapPoints={[...DRAWER_SNAP_POINTS]}
-                defaultSnapPoint={1}
+                // Base UI takes the snap point's value, not its index: opens at 0.55 of the screen.
+                defaultSnapPoint={DRAWER_SNAP_POINTS[0]}
                 onOpenChange={(open, details) => {
                     if (open) return;
                     // A window on top (Roadmap, Scenario, Defend / Build,

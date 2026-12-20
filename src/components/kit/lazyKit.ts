@@ -10,6 +10,5 @@ export {
 export { Drawer, DrawerPopup, DrawerTitle } from './Drawer';
 export { default as FadeContent } from './FadeContent';
 export { Citations } from './Citations';
-export { Timeline } from './Timeline';
 export { StreamingResponse } from './StreamingResponse';
 export { default as CountUp } from './CountUp';
