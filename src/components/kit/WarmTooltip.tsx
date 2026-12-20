@@ -13,6 +13,10 @@
  * - Easing: its EASE_OUT and `--wt-ease-out` now read the FOJ easing (`ease.motion`, `var(--ease-foj)`); same curve value as before (0.23, 1, 0.32, 1).
  * - Reduced motion: already handled by the component (`useReducedMotion`).
  * - eslint-disable no-empty for its empty `catch {}` (as published).
+ * - `WarmTooltipAt` (revamp Step 4, added): the same tooltip shown by its caller at a point (`open`, `x`, `y`) instead of
+ *   on its trigger's own hover / long press, for the state map's card, which follows the pointer over SVG states and
+ *   opens on a tap. It anchors an empty fixed span at the point and drives the group's own show / hide, so the
+ *   surface, pop, glide between items (`itemKey`), arrow, Escape and reduced-motion behaviour are the group's.
  */
 /* eslint-disable no-empty */
 'use client';
@@ -754,5 +758,107 @@ const WarmTooltip: React.FC<WarmTooltipProps> = ({
     </WarmTooltipGroup>
   );
 };
+
+export interface WarmTooltipAtProps {
+  /** Shown while true. */
+  open: boolean;
+  /** The point it points at, in viewport pixels. */
+  x: number;
+  y: number;
+  /** What is shown: a new key glides the content across (the group's warm swap); the same key follows the point. */
+  itemKey: string;
+  content: ReactNode;
+  side?: WarmTooltipSide;
+  size?: WarmTooltipSize;
+  radius?: number;
+  gap?: number;
+  arrow?: boolean;
+  surfaceColor?: string;
+  inkColor?: string;
+}
+
+/** FOJ (revamp Step 4): a Warm Tooltip its caller opens at a point. See the header. */
+export function WarmTooltipAt(props: WarmTooltipAtProps) {
+  const context = useContext(GroupContext);
+  if (context) return <AtPoint {...props} />;
+  return (
+    <WarmTooltipGroup>
+      <AtPoint {...props} />
+    </WarmTooltipGroup>
+  );
+}
+
+function AtPoint({
+  open,
+  x,
+  y,
+  itemKey,
+  content,
+  side = 'right',
+  size = 'md',
+  radius = 10,
+  gap = 12,
+  arrow = true,
+  surfaceColor = 'var(--color-surface-raised)',
+  inkColor = 'var(--color-ink)'
+}: WarmTooltipAtProps) {
+  const group = useContext(GroupContext) as GroupApi;
+  const baseId = useId();
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const shown = useRef<string | null>(null);
+  const preset = SIZES[size] || SIZES.md;
+
+  useLayoutEffect(() => {
+    const el = anchorRef.current;
+    if (!el) return;
+    if (!open) {
+      if (shown.current) group.hide(shown.current);
+      shown.current = null;
+      return;
+    }
+    const id = `${baseId}:${itemKey}`;
+    const mode: Mode = shown.current === null ? 'cold' : 'warm';
+    shown.current = id;
+    group.show(
+      {
+        id,
+        trigger: el,
+        content,
+        side,
+        gap,
+        arrow,
+        surfaceColor,
+        inkColor,
+        radius,
+        font: preset.font,
+        px: preset.px,
+        py: preset.py,
+        popDuration: 160,
+        popScale: 0.94,
+        popBlur: 4,
+        warmWindow: group.warmWindow
+      },
+      mode
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, x, y, itemKey, content, side]);
+
+  useEffect(
+    () => () => {
+      if (shown.current) group.hide(shown.current, true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  return (
+    <span
+      ref={anchorRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed block h-0 w-0"
+      style={{ left: x, top: y }}
+    />
+  );
+}
 
 export default WarmTooltip;

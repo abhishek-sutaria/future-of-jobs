@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { ComposableMap, Geographies, Geography, Marker, ZoomableGroup, useMapContext } from 'react-simple-maps';
 import { scaleLinear } from 'd3-scale';
 import { useStore } from '../store';
@@ -8,6 +8,10 @@ import { aggregateByState, type StateAggregate } from '../utils/mapAggregation';
 import { MAP_SIDEBAR } from '../config/constants';
 import { circleRadius, MAP_BOX, placeStateLabels, STATE_LABEL_PX, type LabelPoint } from '../utils/stateLabels';
 import { IconInfo } from './ui/Icons';
+
+/** The hover card (kit Warm Tooltip), loaded with the map. */
+const loadHoverCard = () => import('./MapHoverCard');
+const MapHoverCard = lazy(loadHoverCard);
 
 // Low-res US state boundaries from the public us-atlas CDN
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json';
@@ -96,6 +100,10 @@ export const MapView: React.FC = () => {
     const { roles, loading, failed } = useMapRolesInScope();
     const stateMapFields = useWorldStore((s) => s.stateMapFields);
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+    // The last card shown, so the Warm Tooltip can fade it out after the pointer leaves.
+    const lastTooltip = useRef<TooltipState | null>(null);
+    if (tooltip) lastTooltip.current = tooltip;
+    useEffect(() => { void loadHoverCard(); }, []);
     // How many screen pixels one map unit is, from the size the svg is drawn at.
     const [frame, setFrame] = useState<HTMLDivElement | null>(null);
     const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({ width: MAP_BOX.width, height: MAP_BOX.height });
@@ -344,42 +352,53 @@ export const MapView: React.FC = () => {
                 </ZoomableGroup>
             </ComposableMap>
 
-            {/* Hover tooltip — follows cursor */}
-            {tooltip && (
-                <div
-                    className="fixed z-[500] pointer-events-none"
-                    style={{ top: tooltip.y + 12, left: tooltip.x + 12 }}
-                >
-                    <div className="bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl p-3 shadow-2xl w-60">
-                        <div className="flex justify-between items-baseline border-b border-white/[0.06] pb-2 mb-2">
-                            <span className="text-white text-xs font-bold truncate">{tooltip.name}</span>
-                            {tooltip.hasData ? (
-                                <span className="text-cyan-400 text-[11px] font-mono ml-2 shrink-0">
-                                    {tooltip.totalEmployment.toLocaleString()}
-                                </span>
-                            ) : (
-                                <span className="text-gray-400 text-[11px] ml-2 shrink-0">no data</span>
-                            )}
-                        </div>
-
-                        {tooltip.hasData ? (
-                            <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-                                <TooltipRows bySoc={tooltip.bySoc} />
-                                <p className="text-[11px] text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
-                                    BLS OEWS May 2025 · TOT_EMP by SOC
-                                </p>
-                            </div>
-                        ) : (
-                            <p className="text-[11px] text-gray-400 italic">
-                                {pending ? 'Loading BLS state data…' : 'No data from BLS for the selected roles in this state.'}
-                            </p>
-                        )}
-                    </div>
-                </div>
+            {/* Hover card: kit Warm Tooltip beside the pointer (MapHoverCard), the same content as before. */}
+            {lastTooltip.current && (
+                <Suspense fallback={null}>
+                    <MapHoverCard
+                        open={!!tooltip}
+                        x={lastTooltip.current.x}
+                        y={lastTooltip.current.y}
+                        itemKey={lastTooltip.current.name}
+                    >
+                        <StateCard tooltip={lastTooltip.current} pending={pending} />
+                    </MapHoverCard>
+                </Suspense>
             )}
         </div>
     );
 };
+
+/** What the hover card says about one state (unchanged text; the Warm Tooltip draws the box). */
+function StateCard({ tooltip, pending }: { tooltip: TooltipState; pending: boolean }) {
+    return (
+        <div className="w-60 whitespace-normal text-left font-normal leading-normal py-1" data-testid="state-card">
+            <div className="flex justify-between items-baseline border-b border-white/[0.06] pb-2 mb-2">
+                <span className="text-white text-xs font-bold truncate">{tooltip.name}</span>
+                {tooltip.hasData ? (
+                    <span className="text-cyan-400 text-[11px] font-mono ml-2 shrink-0">
+                        {tooltip.totalEmployment.toLocaleString()}
+                    </span>
+                ) : (
+                    <span className="text-gray-400 text-[11px] ml-2 shrink-0">no data</span>
+                )}
+            </div>
+
+            {tooltip.hasData ? (
+                <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                    <TooltipRows bySoc={tooltip.bySoc} />
+                    <p className="text-[11px] text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
+                        BLS OEWS May 2025 · TOT_EMP by SOC
+                    </p>
+                </div>
+            ) : (
+                <p className="text-[11px] text-gray-400 italic">
+                    {pending ? 'Loading BLS state data…' : 'No data from BLS for the selected roles in this state.'}
+                </p>
+            )}
+        </div>
+    );
+}
 
 /**
  * The tooltip's per-occupation rows. Memoised on the state's bySoc list, so

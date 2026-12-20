@@ -2,8 +2,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Landscape } from './components/Landscape';
 import { UI } from './components/UI';
 import { MapView } from './components/MapView';
-import { TaskSplitView } from './components/TaskSplitView';
-import { DashboardPage } from './components/dashboard/DashboardPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { RescoreConfirmModal } from './components/RescoreConfirmModal';
 import { CareerPathsHost } from './components/careerPaths/CareerPathsHost';
@@ -15,6 +13,9 @@ import { useLandingStore } from './components/landing/landingStore';
 
 // The first screen, in its own chunk (revamp Step 2): only a first visit to the map needs it.
 const Landing = lazy(() => import('./components/landing/Landing'));
+// Pages that load with their view (revamp Step 4): their kit pieces (Data Table, Rank Bars, Tabs) stay out of the main bundle.
+const TaskSplitView = lazy(() => import('./components/TaskSplitView').then((m) => ({ default: m.TaskSplitView })));
+const DashboardPage = lazy(() => import('./components/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 
 /**
  * Feature-detect WebGL before mounting the 3D canvas.
@@ -115,7 +116,11 @@ function App() {
       </div>
 
       <div className={`absolute inset-0 z-10 transition-opacity duration-300 ${mapView === 'tasks' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        {mapView === 'tasks' && <TaskSplitView />}
+        {mapView === 'tasks' && (
+          <Suspense fallback={null}>
+            <TaskSplitView />
+          </Suspense>
+        )}
       </div>
 
       <UI dashboardOpen={route === 'dashboard'} landingOpen={landingOn} />
@@ -124,7 +129,11 @@ function App() {
           <Landing />
         </Suspense>
       )}
-      {route === 'dashboard' && <DashboardPage />}
+      {route === 'dashboard' && (
+        <Suspense fallback={null}>
+          <DashboardPage />
+        </Suspense>
+      )}
       <RescoreConfirmModal />
       {/* Portalled to <body>, above everything; lazy (its view and data load on first open). */}
       <CareerPathsHost />

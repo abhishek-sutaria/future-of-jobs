@@ -23,8 +23,8 @@
  *   (each list's existing order and sort controls), so rows arrive already sorted and are drawn in that order. No new
  *   dependency is added. With it goes the sortable-header button and its ChevronSortDown (no header sorts here).
  * - `onRowAction`: a row opens something (react-aria `onRowAction`: click, Enter), used where the app's row was a button.
- * - `headerHidden`: the header row stays in the markup for screen readers but is visually hidden, for a list whose
- *   visible heading sits above the table.
+ * - `headerHidden`: the header row stays in the markup for screen readers (its labels visually hidden, the row at zero
+ *   height so a fixed-layout table keeps its column widths), for a list whose visible heading sits above the table.
  * - `useTemplateCopy` (BoardUI's template translation hook, a pass-through without its provider) removed.
  * - Colours, edges and radii: unchanged class names (`border-border-table`, `text-text-tertiary`...); they resolve to FOJ
  *   tokens through src/design/boardui-bridge.css. The rows' fade honours prefers-reduced-motion (`motion-reduce:`).
@@ -90,10 +90,11 @@ export function DataTable<T>({
           if (row !== undefined) onRowAction(row);
         } : undefined}
       >
-        <TableHeader className={headerHidden ? "sr-only" : undefined}>
+        {/* A hidden header keeps its row (zero height) so a fixed-layout table still takes the column widths. */}
+        <TableHeader className={headerHidden ? "[&_th]:h-0 [&_th]:!border-0 [&_th]:!p-0" : undefined}>
           {columns.map((c) => (
             <TableColumn key={c.id} id={c.id} isRowHeader={c.isRowHeader} className={c.className}>
-              {c.header}
+              {headerHidden ? <span className="sr-only">{c.header}</span> : c.header}
             </TableColumn>
           ))}
         </TableHeader>
