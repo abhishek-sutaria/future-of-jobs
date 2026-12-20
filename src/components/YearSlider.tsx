@@ -46,7 +46,7 @@ export const YearSlider: React.FC = () => {
                 <div className="flex justify-between items-center mb-2 tall:mb-0 tall:contents [@media(max-height:480px)]:!contents text-sm font-medium tracking-widest gap-2 min-w-0">
                     <span className="text-ink-muted text-xs tall:order-1 [@media(max-height:480px)]:order-1">{YEAR_MIN}</span>
                     <span className="text-accent-ink text-lg font-bold tabular-nums shrink-0 min-w-0 text-center tall:absolute tall:right-5 tall:top-2.5 tall:leading-none [@media(max-height:480px)]:order-4 [@media(max-height:480px)]:!text-sm [@media(max-height:480px)]:leading-none" aria-live="polite">
-                        <Counter value={Math.round(year)} format={{ useGrouping: false }} fontWeight={700} duration={0.45} />
+                        <Counter value={Math.round(year)} format={{ useGrouping: false }} fontSize="1em" fontWeight={700} duration={0.45} />
                     </span>
                     <span className="text-ink-muted text-xs tall:order-3 [@media(max-height:480px)]:order-3">{YEAR_MAX}</span>
                 </div>

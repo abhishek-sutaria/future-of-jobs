@@ -98,7 +98,7 @@ const Landing: React.FC = () => {
                         words={titles.map((t) => t.title)}
                         padTo={Math.max(...titles.map((t) => t.title.length), 12)}
                         align="center"
-                        fontSize="clamp(13px, 2.6vw, 26px)"
+                        fontSize="clamp(10px, 2.6vw, 26px)"
                         cycleDelay={2600}
                         onIndexChange={(i) => {
                             landingFocus.key = titles[i]?.key ?? null;
