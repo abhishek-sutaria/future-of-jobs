@@ -114,3 +114,9 @@
 @keyframes tms-blur-a { from { filter: blur(2px); } to { filter: blur(0); } }
 
 @keyframes tms-blur-b { from { filter: blur(2px); } to { filter: blur(0); } }
+/* FOJ (fit): the whole range in view, so the ends do not fade; the label at the value is marked */
+.tms-fit .tms-ruler { mask-image: none; }
+
+.tms-fit .tms-mark { transition: none; }
+
+.tms-hour[data-current] { color: var(--color-accent-ink); font-weight: 600; }

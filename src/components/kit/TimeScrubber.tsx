@@ -19,6 +19,14 @@
  *   The 12h/24h time label code and the `format` / `start` props are removed.
  * - Width: the ruler's half-width is measured (ResizeObserver) instead of the fixed 300px card.
  * - Keys: Home / End go to min / max beside the published arrow keys.
+ * - Fit (revamp Step 2b, new prop `fit`): the whole min..max range is laid across the ruler's
+ *   measured width and the centre mark moves along it to the value, instead of the ruler moving
+ *   under a fixed mark, so both ends are always in view. In this mode a press jumps the mark there
+ *   (the same spring), a drag follows the hand (right is later) and the release settles on the nearest
+ *   step; the ends do not fade (no mask), the ticks fall away from the mark rather than the centre
+ *   with a floor so every one stays readable, minor ticks are dropped where they would be closer
+ *   than 4px, labels are thinned to every 2nd or 5th where they would be closer than 34px (the last
+ *   is always labelled), and the label at the value is marked (`data-current`, accent ink).
  * - Look (TimeScrubber.css): FOJ tokens instead of the Bencho palette (support/bencho-tokens.css is
  *   no longer imported and is removed); the centre mark is
  *   the accent cyan (was red #e5484d: red means High AI Exposure in this app); the card's
@@ -109,7 +117,15 @@ export interface ScrubProps {
   ariaValueText?: (value: number) => string;
   readout?: ReactNode;
   className?: string;
+  /* FOJ: lay the whole range across the ruler and move the mark (see the header) */
+  fit?: boolean;
 }
+
+/* FOJ (fit): room kept at each end of the ruler for the end labels, px */
+const FIT_PAD = 18;
+/* FOJ (fit): the closest two minor ticks or two labels may stand, px */
+const FIT_MIN_TICK = 4;
+const FIT_MIN_LABEL = 34;
 
 export function Scrub({
   value,
@@ -127,11 +143,12 @@ export function Scrub({
   ariaValueText = (v) => String(v),
   readout,
   className = "",
+  fit = false,
 }: ScrubProps) {
   const still = stillness();
   /* ── the drag ──────────────────────────────────────────── */
   const drag = useRef<null | { x: number; t: number; v: number; k: number }>(null);
-  const PX = pxPerUnit;
+  const PXfixed = pxPerUnit;
   const start = clamp(value, min, max);
   const [pos, setPos] = useState(start);
   const p = useRef({ x: start, v: 0, to: start });
@@ -144,6 +161,12 @@ export function Scrub({
   onChangeRef.current = onChange;
   /* FOJ: measured half-width of the ruler */
   const [HALF, setHalf] = useState(HALF0);
+  /* FOJ (fit): px per unit so min..max spans the ruler between its end pads */
+  const PX = fit ? Math.max(0.0001, (2 * HALF - 2 * FIT_PAD) / Math.max(1e-9, max - min)) : PXfixed;
+  const pxRef = useRef(PX);
+  pxRef.current = PX;
+  /* FOJ (fit): where a unit stands, from the ruler's centre */
+  const fitX = (u: number) => (u - min) * PX - (HALF - FIT_PAD);
   useEffect(() => {
     const el = ruler.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -218,11 +241,31 @@ export function Scrub({
     const k = e.currentTarget.getBoundingClientRect().width / e.currentTarget.offsetWidth || 1;
     drag.current = { x: e.clientX, t: performance.now(), v: 0, k };
     p.current.v = 0;
+    /* FOJ (fit): a press sends the mark to the point pressed, by the spring */
+    if (fit) goTo(Math.round(unitAt(e) / knobs.current.step) * knobs.current.step, 0);
+  };
+
+  /* FOJ (fit): the unit under a pointer */
+  const unitAt = (e: React.PointerEvent<HTMLDivElement> | React.PointerEvent) => {
+    const el = ruler.current;
+    if (!el) return p.current.x;
+    const box = el.getBoundingClientRect();
+    const k = box.width / (el.offsetWidth || box.width) || 1;
+    return min + ((e.clientX - box.left) / k - FIT_PAD) / pxRef.current;
   };
 
   const onMove = (e: React.PointerEvent) => {
     const g = drag.current;
     if (!g) return;
+    /* FOJ (fit): the mark follows the hand */
+    if (fit) {
+      if (Math.abs(e.clientX - g.x) < 2 && raf.current) return;
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      g.x = e.clientX;
+      set(unitAt(e));
+      return;
+    }
     const now = performance.now();
     /* left is later: the ruler moves under a fixed mark */
     const dm = -(e.clientX - g.x) / g.k / PX;
@@ -238,6 +281,11 @@ export function Scrub({
     drag.current = null;
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* never captured */ }
     if (!g) return;
+    /* FOJ (fit): settle on the nearest step where the hand let go (a press is already on its way) */
+    if (fit) {
+      if (!raf.current) goTo(Math.round(p.current.x / knobs.current.step) * knobs.current.step, 0);
+      return;
+    }
     /* a hand that stopped before letting go threw nothing */
     /* capped, so a flick spins it hours, never days */
     const v = performance.now() - g.t > 80 ? 0 : clamp(g.v, -14, 14);
@@ -261,7 +309,7 @@ export function Scrub({
       e.preventDefault();
       cancelAnimationFrame(raf.current);
       raf.current = 0;
-      set(p.current.x + e.deltaX / PX);
+      set(p.current.x + e.deltaX / pxRef.current);
       clearTimeout(idle);
       idle = window.setTimeout(() => {
         const s = knobs.current.step;
@@ -274,21 +322,41 @@ export function Scrub({
   }, []);
 
   /* ── the ticks in the window ───────────────────────────── */
-  const ticks: { m: number; x: number; f: number; kind: "hour" | "quarter" | "five" }[] = [];
-  const span = HALF / PX + 10;
-  /* FOJ: only inside min..max (the day wrapped; a range ends) */
-  for (let m = Math.max(min, Math.ceil((pos - span) / tickEvery) * tickEvery); m <= Math.min(max, pos + span); m += tickEvery) {
-    const x = (m - pos) * PX;
-    const f = clamp(1 - Math.pow(Math.abs(x) / HALF, 2), 0, 1);
-    const r = Math.round(m - min);
-    ticks.push({ m, x, f, kind: r % majorEvery === 0 ? "hour" : r % (majorEvery / 2) === 0 ? "quarter" : "five" });
+  const ticks: { m: number; x: number; f: number; kind: "hour" | "quarter" | "five"; label: boolean }[] = [];
+  if (fit) {
+    /* FOJ (fit): every tick from min to max, falling away from the mark, never out of sight */
+    const half = majorEvery / 2;
+    const every = PX * tickEvery >= FIT_MIN_TICK ? tickEvery : PX * half >= FIT_MIN_TICK ? half : majorEvery;
+    const majors = Math.round((max - min) / majorEvery);
+    const labelEvery = [1, 2, 5, 10].find((n) => PX * majorEvery * n >= FIT_MIN_LABEL) ?? majors;
+    const markX = fitX(pos);
+    for (let m = min; m <= max + 1e-9; m += every) {
+      const x = fitX(m);
+      const f = clamp(1 - Math.pow(Math.abs(x - markX) / (2 * HALF), 2), 0, 1);
+      const r = Math.round(m - min);
+      const kind = r % majorEvery === 0 ? "hour" : r % half === 0 ? "quarter" : "five";
+      const nth = Math.round(r / majorEvery);
+      ticks.push({ m, x, f: 0.55 + 0.45 * f, kind, label: kind === "hour" && (nth % labelEvery === 0 || nth === majors) });
+    }
+  } else {
+    const span = HALF / PX + 10;
+    /* FOJ: only inside min..max (the day wrapped; a range ends) */
+    for (let m = Math.max(min, Math.ceil((pos - span) / tickEvery) * tickEvery); m <= Math.min(max, pos + span); m += tickEvery) {
+      const x = (m - pos) * PX;
+      const f = clamp(1 - Math.pow(Math.abs(x) / HALF, 2), 0, 1);
+      const r = Math.round(m - min);
+      const kind = r % majorEvery === 0 ? "hour" : r % (majorEvery / 2) === 0 ? "quarter" : "five";
+      ticks.push({ m, x, f, kind, label: kind === "hour" });
+    }
   }
+  /* FOJ (fit): the label nearest the value is the current one */
+  const current = fit ? Math.round((pos - min) / majorEvery) * majorEvery + min : null;
 
   const s = step || 1;
   const text = ariaValueText(pos);
 
   return (
-    <div className={`tms ${className}`} style={{ "--tms-r": `${Math.max(0, corner)}px` } as React.CSSProperties}>
+    <div className={`tms ${fit ? "tms-fit " : ""}${className}`} style={{ "--tms-r": `${Math.max(0, corner)}px` } as React.CSSProperties}>
       {readout !== undefined && <div className="tms-read">{readout}</div>}
       <div
         ref={ruler}
@@ -325,19 +393,20 @@ export function Scrub({
               }}
             />
           ))}
-          {ticks.filter((t) => t.kind === "hour").map((t) => {
+          {ticks.filter((t) => t.label).map((t) => {
             return (
               <span
                 key={`l${t.m}`}
                 className="tms-hour"
-                style={{ transform: `translateX(${t.x.toFixed(2)}px) translateX(-50%)`, opacity: 0.15 + 0.85 * t.f }}
+                data-current={current != null && Math.abs(t.m - current) < 1e-6 ? "" : undefined}
+                style={{ transform: `translateX(${t.x.toFixed(2)}px) translateX(-50%)`, opacity: fit ? 1 : 0.15 + 0.85 * t.f }}
               >
                 {formatTick(t.m)}
               </span>
             );
           })}
         </div>
-        <span className="tms-mark" aria-hidden="true" />
+        <span className="tms-mark" aria-hidden="true" style={fit ? { transform: `translateX(${fitX(pos).toFixed(2)}px)` } : undefined} />
       </div>
     </div>
   );
