@@ -10,6 +10,7 @@ import { ScenarioReport } from '../reports/ScenarioReport';
 import { RoadmapReport } from '../reports/RoadmapReport';
 import { SkillsReport } from '../reports/SkillsReport';
 import { StartupIdeasReport } from '../reports/StartupIdeasReport';
+import { DataTable } from '../kit/DataTable';
 
 const KIND_META: Record<ArtifactKind, { label: string; icon: React.ReactNode; color: string }> = {
     scenario: { label: 'Day in the Life', icon: <IconSparkles size={13} />, color: 'text-violet-300 border-violet-500/25 bg-violet-500/[0.06]' },
@@ -74,38 +75,54 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
 
     return (
         <>
-            <div className="grid sm:grid-cols-2 gap-3">
-                {artifacts.map((artifact) => {
-                    const meta = KIND_META[artifact.kind];
-                    const summary = summaries.find((s) => s.id === artifact.id);
-                    const isRoleBased = artifact.kind === 'scenario' || artifact.kind === 'roadmap';
-                    return (
-                        <div
-                            key={artifact.id}
-                            className="text-left bg-white/[0.02] border border-white/[0.06] hover:border-white/15 rounded-xl p-4 transition-colors"
-                        >
-                        <button onClick={() => setViewing(artifact)} className="text-left w-full">
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${meta.color}`}>
-                                    {meta.icon} {meta.label}
-                                </span>
-                                <span className="text-[11px] text-gray-400 tabular-nums shrink-0">{formatDate(artifact.updatedAt)}</span>
-                            </div>
-                            {artifact.jobTitle && <p className="text-white font-medium text-sm mb-1">{artifact.jobTitle}</p>}
-                            <p className="text-gray-400 text-xs leading-relaxed line-clamp-3">{summary?.preview || 'Open to view full report.'}</p>
-                        </button>
-                        {isRoleBased && artifact.jobId && artifact.jobTitle && (
-                            <button
-                                onClick={() => onOpenJob(artifact.jobId!, artifact.jobTitle!)}
-                                className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-300 transition-colors"
-                            >
-                                Open this role &rsaquo;
-                            </button>
-                        )}
-                        </div>
-                    );
-                })}
-            </div>
+            {/* The kit Data Table (BoardUI): one row per report, newest first as stored; the same chip, date,
+                title, preview and buttons as the cards it replaces. */}
+            <DataTable
+                aria-label="Saved reports"
+                headerHidden
+                size="sm"
+                tableClassName="table-fixed"
+                columns={[
+                    {
+                        id: 'report',
+                        header: 'Report',
+                        isRowHeader: true,
+                        cell: (artifact) => {
+                            const meta = KIND_META[artifact.kind];
+                            const summary = summaries.find((s) => s.id === artifact.id);
+                            const isRoleBased = artifact.kind === 'scenario' || artifact.kind === 'roadmap';
+                            return (
+                                <div className="py-1.5 whitespace-normal">
+                                    <button onClick={() => setViewing(artifact)} className="text-left w-full">
+                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 mb-2 rounded text-[11px] font-semibold uppercase tracking-wider border ${meta.color}`}>
+                                            {meta.icon} {meta.label}
+                                        </span>
+                                        {artifact.jobTitle && <span className="block text-white font-medium text-sm mb-1">{artifact.jobTitle}</span>}
+                                        <span className="block text-gray-400 text-xs leading-relaxed line-clamp-3">{summary?.preview || 'Open to view full report.'}</span>
+                                    </button>
+                                    {isRoleBased && artifact.jobId && artifact.jobTitle && (
+                                        <button
+                                            onClick={() => onOpenJob(artifact.jobId!, artifact.jobTitle!)}
+                                            className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-300 transition-colors motion-reduce:transition-none"
+                                        >
+                                            Open this role &rsaquo;
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        },
+                    },
+                    {
+                        id: 'date',
+                        header: 'Saved',
+                        className: 'w-[7.5rem] text-right !align-top',
+                        cell: (artifact) => <span className="inline-block pt-2 text-[11px] text-gray-400 tabular-nums">{formatDate(artifact.updatedAt)}</span>,
+                    },
+                ]}
+                rows={artifacts}
+                rowKey={(a) => a.id}
+                rowProps={(a) => ({ 'data-report-row': a.id })}
+            />
 
             {viewing && (
                 <Modal
