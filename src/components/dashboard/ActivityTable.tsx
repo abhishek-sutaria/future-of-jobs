@@ -4,6 +4,7 @@ import { Empty } from '../ui/EmptyState';
 import { RISK_BAND_COLORS } from '../../config/theme';
 import type { EnrichedRow } from '../../utils/dashboardSelectors';
 import { percentOf } from '../../utils/scoreRounding';
+import { DataTable, type DataTableColumn } from '../kit/DataTable';
 
 const RISK_LABEL: Record<string, string> = { safe: 'Safe', hybrid: 'Hybrid', high: 'High AI exposure' };
 
@@ -45,58 +46,72 @@ interface ActivityTableProps {
     emptyMessage: string;
 }
 
+/**
+ * Saved roles and recently viewed roles, in the kit Data Table (BoardUI): the
+ * same columns, cells, breakpoints and row order as before (the rows come
+ * sorted and filtered from dashboardSelectors).
+ */
 export const ActivityTable: React.FC<ActivityTableProps> = ({ rows, variant, onOpenJob, onRemove, emptyMessage }) => {
     if (rows.length === 0) return <Empty>{emptyMessage}</Empty>;
 
+    const columns: DataTableColumn<EnrichedRow>[] = [
+        {
+            id: 'role',
+            header: 'Role',
+            isRowHeader: true,
+            cell: (row) => (
+                <>
+                    <button
+                        onClick={() => onOpenJob(row.jobId, row.jobTitle)}
+                        className="text-gray-200 hover:text-white font-medium text-left"
+                    >
+                        {row.jobTitle}
+                    </button>
+                    {!row.job && <span className="ml-2 text-[11px] text-gray-400 italic">no longer available</span>}
+                </>
+            ),
+        },
+        { id: 'cluster', header: 'Cluster', className: 'hidden md:table-cell', cell: (row) => <span className="text-gray-400 text-xs">{row.cluster ?? '—'}</span> },
+        { id: 'risk', header: 'AI Exposure', cell: (row) => <RiskBadge row={row} /> },
+        { id: 'growth', header: 'Growth', className: 'hidden sm:table-cell', cell: (row) => <span className="text-xs"><GrowthCell value={row.projectedGrowth} /></span> },
+        {
+            id: 'date',
+            header: variant === 'saved' ? 'Saved' : 'Last viewed',
+            cell: (row) => (
+                <span className="text-gray-400 text-xs tabular-nums">
+                    {formatDate(row.createdAt ?? row.lastViewedAt ?? '')}
+                    {typeof row.viewCount === 'number' && row.viewCount > 1 && (
+                        <span className="ml-1.5 text-gray-400">×{row.viewCount}</span>
+                    )}
+                </span>
+            ),
+        },
+    ];
+    if (variant === 'saved') {
+        columns.push({
+            id: 'remove',
+            header: '',
+            className: 'w-10 !px-2',
+            cell: (row) => (
+                <button
+                    onClick={() => onRemove?.(row.jobId, row.jobTitle)}
+                    aria-label={`Remove ${row.jobTitle}`}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors motion-reduce:transition-none"
+                >
+                    <IconTrash size={13} />
+                </button>
+            ),
+        });
+    }
+
     return (
-        <div className="overflow-x-auto custom-scrollbar rounded-xl border border-white/[0.06]">
-            <table className="w-full text-sm">
-                <thead>
-                    <tr className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider border-b border-white/[0.06]">
-                        <th className="text-left px-3 py-2.5">Role</th>
-                        <th className="text-left px-3 py-2.5 hidden md:table-cell">Cluster</th>
-                        <th className="text-left px-3 py-2.5">AI Exposure</th>
-                        <th className="text-left px-3 py-2.5 hidden sm:table-cell">Growth</th>
-                        <th className="text-left px-3 py-2.5">{variant === 'saved' ? 'Saved' : 'Last viewed'}</th>
-                        {variant === 'saved' && <th className="w-10" />}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr key={row.jobId} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.03] transition-colors">
-                            <td className="px-3 py-2.5">
-                                <button
-                                    onClick={() => onOpenJob(row.jobId, row.jobTitle)}
-                                    className="text-gray-200 hover:text-white font-medium text-left"
-                                >
-                                    {row.jobTitle}
-                                </button>
-                                {!row.job && <span className="ml-2 text-[11px] text-gray-400 italic">no longer available</span>}
-                            </td>
-                            <td className="px-3 py-2.5 hidden md:table-cell text-gray-400 text-xs">{row.cluster ?? '—'}</td>
-                            <td className="px-3 py-2.5"><RiskBadge row={row} /></td>
-                            <td className="px-3 py-2.5 hidden sm:table-cell text-xs"><GrowthCell value={row.projectedGrowth} /></td>
-                            <td className="px-3 py-2.5 text-gray-400 text-xs tabular-nums">
-                                {formatDate(row.createdAt ?? row.lastViewedAt ?? '')}
-                                {typeof row.viewCount === 'number' && row.viewCount > 1 && (
-                                    <span className="ml-1.5 text-gray-400">×{row.viewCount}</span>
-                                )}
-                            </td>
-                            {variant === 'saved' && (
-                                <td className="px-2 py-2.5">
-                                    <button
-                                        onClick={() => onRemove?.(row.jobId, row.jobTitle)}
-                                        aria-label={`Remove ${row.jobTitle}`}
-                                        className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                                    >
-                                        <IconTrash size={13} />
-                                    </button>
-                                </td>
-                            )}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <DataTable
+            aria-label={variant === 'saved' ? 'Saved roles' : 'Recently viewed'}
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.jobId}
+            size="sm"
+            rowProps={(row) => ({ 'data-activity-row': row.jobId })}
+        />
     );
 };

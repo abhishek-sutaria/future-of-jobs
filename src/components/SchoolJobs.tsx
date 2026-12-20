@@ -6,7 +6,11 @@ import { Z } from '../config/layers';
 import type { SchoolFilter } from '../utils/iuSchools';
 import { riskText, schoolChipLabel } from '../utils/schoolLook';
 import { roleRisk, type RoleEntry } from '../utils/roles';
+
+/** IU crimson, the school's colour: the list's selection ring. */
+const CRIMSON = '#990000';
 import { IconX } from './ui/Icons';
+import AnimatedList from './kit/AnimatedList';
 
 /**
  * Says the picked school's jobs where you are. With some: a chip ("Kelley · 12
@@ -72,9 +76,9 @@ export const SchoolJobs: React.FC<{ school: SchoolFilter; roles: readonly RoleEn
         };
     }, [open]);
 
-    // Keyboard users land on the list's first job.
+    // Keyboard users land on the list, on its first job.
     useLayoutEffect(() => {
-        if (open) panelRef.current?.querySelector<HTMLElement>('[data-school-job]')?.focus({ preventScroll: true });
+        if (open) panelRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
     }, [open]);
 
     // The phone sheet runs from the screen's foot up to just under the bar, never
@@ -132,24 +136,32 @@ export const SchoolJobs: React.FC<{ school: SchoolFilter; roles: readonly RoleEn
                     <IconX size={15} />
                 </button>
             </div>
-            <ul className="overflow-y-auto custom-scrollbar py-1 min-h-0">
-                {rows.map(({ role, risk }) => (
-                    <li key={role.key}>
-                        <button
-                            type="button"
-                            data-school-job={role.key}
-                            onClick={() => {
-                                close(false);
-                                openRole(role);
-                            }}
-                            className="w-full text-left px-3 py-2 min-h-[40px] flex items-center justify-between gap-3 hover:bg-[#990000]/20 focus-visible:bg-[#990000]/25 outline-none"
-                        >
-                            <span className="text-[13px] text-gray-100 min-w-0">{role.title}</span>
-                            <span className="text-[11px] text-gray-400 tabular-nums shrink-0">{riskText(risk)}</span>
-                        </button>
-                    </li>
-                ))}
-            </ul>
+            <AnimatedList
+                items={rows.map(({ role }) => ({ id: role.key, title: role.title }))}
+                initialSelectedIndex={0}
+                onItemSelect={(_item, i) => {
+                    close(false);
+                    openRole(rows[i].role);
+                }}
+                selectOnHover
+                showGradients={false}
+                accentColor={CRIMSON}
+                radius={8}
+                gap={4}
+                width="100%"
+                maxHeight="100%"
+                className="min-h-0 flex flex-col p-1.5"
+                itemClassName="py-2 pl-3 pr-3 min-h-[40px]"
+                renderItem={(_item, i) => {
+                    const { role, risk } = rows[i];
+                    return (
+                        <span data-school-job={role.key} className="flex w-full min-w-0 items-center justify-between gap-3">
+                            <span className="text-[13px] text-ink min-w-0">{role.title}</span>
+                            <span className="text-[11px] text-ink-muted tabular-nums shrink-0">{riskText(risk)}</span>
+                        </span>
+                    );
+                }}
+            />
         </div>
     );
 

@@ -49,7 +49,7 @@ describe('quick wins in the markup', () => {
         const panel = src('components/JobDetailPanel.tsx');
         // Roadmap and Scenario (header and phone row) are quiet glass: no solid fill before their icons.
         expect(panel).not.toMatch(/bg-purple-[56]00/);
-        expect(panel.match(/<Icon(?:Target|Sparkles) size=\{14\} className="text-(?:cyan-400|violet-300)"/g)).toHaveLength(4);
+        expect(panel.match(/<Icon(?:Target|Sparkles) size=\{14\} className="text-(?:cyan-400|violet-300|accent-ink)"/g)).toHaveLength(4);
         for (const f of ['components/careerPaths/OpenCareerPathsButton.tsx', 'components/mapPaths/ShowPathsOnMapButton.tsx']) expect(src(f)).toContain('[@media(pointer:coarse)]:min-h-[44px]');
     });
     it('the legend says AI Exposure, and no UI text says Job Security Index', () => {

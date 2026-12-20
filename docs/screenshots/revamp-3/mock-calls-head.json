@@ -1,0 +1,275 @@
+{
+  "commit": "826776b",
+  "how": "FOJ_MOCK_CLAUDE=1 vite dev; same scripted clicks (puppeteer, 1440x900); browserRequests = bodies POSTed to /api/claude/messages; mockCalls = GET /__mock/claude-calls (feature, stream)",
+  "steps": [
+    "open \"Marketing Manager\" \u2192 1 calls so far",
+    "Roadmap \u2192 3 calls so far",
+    "Scenario \u2192 4 calls so far",
+    "Defend this task \u2192 6 calls so far",
+    "close panel \u2192 6 calls so far",
+    "open \"Agents and Business Managers of Artists, Performers, and Athletes\" \u2192 7 calls so far",
+    "Roadmap \u2192 9 calls so far",
+    "Scenario \u2192 10 calls so far",
+    "Defend this task \u2192 12 calls so far",
+    "close panel \u2192 12 calls so far",
+    "open \"Education Administrators, All Other\" \u2192 12 calls so far",
+    "close unscored \u2192 12 calls so far",
+    "My Skills: PDF uploaded \u2192 12 calls so far",
+    "My Skills: Analyze Relevance \u2192 13 calls so far",
+    "Startup Ideas: PDF uploaded \u2192 13 calls so far",
+    "Startup Ideas: Generate \u2192 15 calls so far"
+  ],
+  "browserRequests": [
+    {
+      "feature": "analyze",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "tasks": [
+          "Identify, develop, or evaluate marketing strategy, based on knowledge of establishment objectives, market characteristics, and cost and markup factors.",
+          "Formulate, direct, or coordinate marketing activities or policies to promote products or services, working with advertising or promotion managers.",
+          "Evaluate the financial aspects of product development, such as budgets, expenditures, research and development appropriations, or return-on-investment and profit-loss projections.",
+          "Develop pricing strategies, balancing firm objectives and customer satisfaction.",
+          "Compile lists describing product or service offerings."
+        ],
+        "employment": 197620,
+        "projectedGrowth": 6.9
+      }
+    },
+    {
+      "feature": "roadmap",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "riskTask": "Compile lists describing product or service offerings.",
+        "targetTask": "Identify, develop, or evaluate marketing strategy, based on knowledge of establishment objectives, market characteristics, and cost and markup factors."
+      }
+    },
+    {
+      "feature": "roadmap",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "riskTask": "Compile lists describing product or service offerings.",
+        "targetTask": "Identify, develop, or evaluate marketing strategy, based on knowledge of establishment objectives, market characteristics, and cost and markup factors."
+      }
+    },
+    {
+      "feature": "scenario",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "risk": 0.54,
+        "tasks": [
+          {
+            "name": "Identify, develop, or evaluate marketing strategy, based on knowledge of establishment objectives, market characteristics, and cost and markup factors.",
+            "aiCapabilityScore": 0.45
+          },
+          {
+            "name": "Formulate, direct, or coordinate marketing activities or policies to promote products or services, working with advertising or promotion managers.",
+            "aiCapabilityScore": 0.35
+          },
+          {
+            "name": "Evaluate the financial aspects of product development, such as budgets, expenditures, research and development appropriations, or return-on-investment and profit-loss projections.",
+            "aiCapabilityScore": 0.55
+          },
+          {
+            "name": "Develop pricing strategies, balancing firm objectives and customer satisfaction.",
+            "aiCapabilityScore": 0.5
+          },
+          {
+            "name": "Compile lists describing product or service offerings.",
+            "aiCapabilityScore": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "feature": "upskill",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "taskName": "Compile lists describing product or service offerings.",
+        "mode": "defend",
+        "riskPercent": 85
+      }
+    },
+    {
+      "feature": "upskill",
+      "input": {
+        "roleKey": "job-15",
+        "title": "Marketing Manager",
+        "taskName": "Compile lists describing product or service offerings.",
+        "mode": "defend",
+        "riskPercent": 85
+      }
+    },
+    {
+      "feature": "analyze",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "tasks": [
+          "Collect fees, commissions, or other payments, according to contract terms.",
+          "Send samples of clients' work and other promotional material to potential employers to obtain auditions, sponsorships, or endorsement deals.",
+          "Keep informed of industry trends and deals.",
+          "Conduct auditions or interviews to evaluate potential clients.",
+          "Negotiate with managers, promoters, union officials, and other persons regarding clients' contractual rights and obligations."
+        ],
+        "employment": 12620,
+        "projectedGrowth": 9.7
+      }
+    },
+    {
+      "feature": "roadmap",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "riskTask": "Collect fees, commissions, or other payments, according to contract terms.",
+        "targetTask": "Negotiate with managers, promoters, union officials, and other persons regarding clients' contractual rights and obligations."
+      }
+    },
+    {
+      "feature": "roadmap",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "riskTask": "Collect fees, commissions, or other payments, according to contract terms.",
+        "targetTask": "Negotiate with managers, promoters, union officials, and other persons regarding clients' contractual rights and obligations."
+      }
+    },
+    {
+      "feature": "scenario",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "risk": 0.45,
+        "tasks": [
+          {
+            "name": "Collect fees, commissions, or other payments, according to contract terms.",
+            "aiCapabilityScore": 0.75
+          },
+          {
+            "name": "Send samples of clients' work and other promotional material to potential employers to obtain auditions, sponsorships, or endorsement deals.",
+            "aiCapabilityScore": 0.55
+          },
+          {
+            "name": "Keep informed of industry trends and deals.",
+            "aiCapabilityScore": 0.6
+          },
+          {
+            "name": "Conduct auditions or interviews to evaluate potential clients.",
+            "aiCapabilityScore": 0.2
+          },
+          {
+            "name": "Negotiate with managers, promoters, union officials, and other persons regarding clients' contractual rights and obligations.",
+            "aiCapabilityScore": 0.15
+          }
+        ]
+      }
+    },
+    {
+      "feature": "upskill",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "taskName": "Collect fees, commissions, or other payments, according to contract terms.",
+        "mode": "defend",
+        "riskPercent": 75
+      }
+    },
+    {
+      "feature": "upskill",
+      "input": {
+        "roleKey": "soc:13-1011",
+        "title": "Agents and Business Managers of Artists, Performers, and Athletes",
+        "taskName": "Collect fees, commissions, or other payments, according to contract terms.",
+        "mode": "defend",
+        "riskPercent": 75
+      }
+    },
+    {
+      "feature": "skills",
+      "input": {
+        "text": "Sample Resume - Jordan Lee Marketing analyst, 5 years. Skills: SQL, Excel, campaign analytics, copywriting, stakeholder management. Led a team of 3 on a product launch; grew email revenue 20%.\n"
+      }
+    },
+    {
+      "feature": "startup_core",
+      "input": {
+        "resume": "Sample Resume - Jordan Lee Marketing analyst, 5 years. Skills: SQL, Excel, campaign analytics, copywriting, stakeholder management. Led a team of 3 on a product launch; grew email revenue 20%.\n"
+      }
+    },
+    {
+      "feature": "startup_plans",
+      "input": {
+        "resume": "Sample Resume - Jordan Lee Marketing analyst, 5 years. Skills: SQL, Excel, campaign analytics, copywriting, stakeholder management. Led a team of 3 on a product launch; grew email revenue 20%.\n",
+        "ideaNames": [
+          "Mock idea"
+        ]
+      }
+    }
+  ],
+  "mockCalls": [
+    {
+      "feature": "analyze",
+      "stream": false
+    },
+    {
+      "feature": "roadmap",
+      "stream": false
+    },
+    {
+      "feature": "roadmap",
+      "stream": false
+    },
+    {
+      "feature": "scenario",
+      "stream": false
+    },
+    {
+      "feature": "upskill",
+      "stream": false
+    },
+    {
+      "feature": "upskill",
+      "stream": false
+    },
+    {
+      "feature": "analyze",
+      "stream": false
+    },
+    {
+      "feature": "roadmap",
+      "stream": false
+    },
+    {
+      "feature": "roadmap",
+      "stream": false
+    },
+    {
+      "feature": "scenario",
+      "stream": false
+    },
+    {
+      "feature": "upskill",
+      "stream": false
+    },
+    {
+      "feature": "upskill",
+      "stream": false
+    },
+    {
+      "feature": "skills",
+      "stream": false
+    },
+    {
+      "feature": "startup_core",
+      "stream": true
+    },
+    {
+      "feature": "startup_plans",
+      "stream": true
+    }
+  ]
+}

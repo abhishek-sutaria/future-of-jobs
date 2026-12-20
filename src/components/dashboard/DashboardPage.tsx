@@ -11,6 +11,7 @@ import { ActivityTable } from './ActivityTable';
 import { TrainingLog } from './TrainingLog';
 import { SavedReports } from './SavedReports';
 import { AccountSection } from './AccountSection';
+import { Tab as KitTab, TabList, TabPanel, Tabs } from '../kit/Tabs';
 import { useWorldStore } from '../../worldStore';
 import { roleScaleFor } from '../../utils/allRoleScale';
 import { blsSummaryJob, socOfBlsRoleId } from '../../utils/blsRoleJob';
@@ -146,24 +147,19 @@ export const DashboardPage: React.FC = () => {
                         <>
                             <StatTiles stats={stats} riskScale={riskScale} />
 
-                            <div className="flex gap-1 border-b border-white/[0.06] overflow-x-auto">
+                            {/* The sections in the kit Tabs (BoardUI, react-aria): same five, same order and labels. */}
+                            <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as Tab)} className="gap-6">
+                            <TabList className="gap-1 overflow-x-auto border-white/[0.06]">
                                 {TABS.map((t) => (
-                                    <button
-                                        key={t.id}
-                                        onClick={() => setTab(t.id)}
-                                        className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider whitespace-nowrap border-b-2 transition-colors ${
-                                            tab === t.id
-                                                ? 'border-cyan-400 text-cyan-300'
-                                                : 'border-transparent text-gray-400 hover:text-gray-300'
-                                        }`}
-                                    >
+                                    <KitTab key={t.id} id={t.id} className="px-4 py-2.5 [&>span]:text-xs [&>span]:font-semibold [&>span]:uppercase [&>span]:tracking-wider" data-dashboard-tab={t.id}>
                                         {t.label}
-                                    </button>
+                                    </KitTab>
                                 ))}
-                            </div>
+                            </TabList>
 
                             {isLoadingActivity && <Empty>Loading your activity…</Empty>}
 
+                            <TabPanel id="saved">
                             {!isLoadingActivity && tab === 'saved' && (
                                 <Section title="Saved roles" count={activity.savedRoles.length}>
                                     {activity.savedRoles.length === 0 ? (
@@ -191,6 +187,8 @@ export const DashboardPage: React.FC = () => {
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="explored">
                             {!isLoadingActivity && tab === 'explored' && (
                                 <Section title="Recently viewed" count={activity.recentViews.length}>
                                     {activity.recentViews.length === 0 ? (
@@ -218,23 +216,31 @@ export const DashboardPage: React.FC = () => {
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="training">
                             {!isLoadingActivity && tab === 'training' && (
                                 <Section title="Training completed" count={activity.upskillCompletions.length}>
                                     <TrainingLog groups={trainingGroups} onOpenJob={handleOpenJob} />
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="reports">
                             {!isLoadingActivity && tab === 'reports' && (
                                 <Section title="Saved reports" count={activity.artifacts.length}>
                                     <SavedReports artifacts={activity.artifacts} onOpenJob={handleOpenJob} />
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="account">
                             {tab === 'account' && (
                                 <Section title="Account">
                                     <AccountSection />
                                 </Section>
                             )}
+                            </TabPanel>
+                            </Tabs>
                         </>
                     )}
                 </div>

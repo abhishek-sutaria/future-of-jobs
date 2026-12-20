@@ -1,11 +1,12 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useWorldStore } from '../worldStore';
 import { useStore } from '../store';
-import { loadIuSchools, schoolFilterOf, schoolRoleCount, type IuSchool, type SchoolFilter } from '../utils/iuSchools';
+import { loadIuSchools, schoolFilterOf, schoolRoleCount, type IuSchool } from '../utils/iuSchools';
 import { getRoleEntries } from '../utils/roles';
 import { prefersReducedMotion } from './world/worldCamera';
-import { listPlacement } from '../utils/schoolLook';
-import { IconCheck, IconChevronDown, IconGraduationCap } from './ui/Icons';
+import { useMedia } from '../hooks/useIsMobile';
+import { IconGraduationCap } from './ui/Icons';
+import GlideSelect, { type GlideSelectOption } from './kit/GlideSelect';
 
 /** Entrance: slide, shimmer and sparks all done (index.css .iu-school--enter and its parts). */
 export const SCHOOL_ENTER_MS = 640;
@@ -16,15 +17,9 @@ export const SCHOOL_FADE_MS = 180;
 
 type Phase = 'hidden' | 'enter' | 'shown' | 'leave';
 
+/** IU crimson: the picked school's row and the list's pointer pill. */
 const CRIMSON = '#990000';
-/** The picked school in the list: IU crimson, with a check. */
-const SELECTED = 'bg-[#990000] text-white hover:bg-[#a80d0d] focus-visible:bg-[#a80d0d]';
-
-const CheckSlot: React.FC<{ on: boolean }> = ({ on }) => (
-    <span aria-hidden="true" className="w-3.5 shrink-0 flex items-center justify-center">
-        {on && <IconCheck size={14} data-testid="school-check" className="text-white" />}
-    </span>
-);
+/** Blush: the picked school's check, and a colour of the entrance sparks. */
 const BLUSH = '#ffd9d9';
 
 /** The trail of sparks, from where the two pickers meet out along the slide. */
@@ -58,22 +53,10 @@ const Spark: React.FC<{ dx: number; dy: number; size: number; delay: number; col
 );
 
 const fieldPicker = () => document.querySelector<HTMLElement>('[data-field-picker]');
+/** The list's "no filter" row and its placeholder while the schools load. */
+const NO_SCHOOL = 'none';
+const LOADING = 'loading';
 
-
-type FocusTarget = 'selected' | 'first' | 'last' | number;
-
-/** Focus an option of the list: the selected one, the first or last, or one step from the focused one. False if it has none yet. */
-function focusOptionIn(list: HTMLElement | null, which: FocusTarget): boolean {
-    const all = [...(list?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
-    if (all.length === 0) return false;
-    const current = all.indexOf(document.activeElement as HTMLButtonElement);
-    const index = which === 'first' ? 0
-        : which === 'last' ? all.length - 1
-            : which === 'selected' ? Math.max(0, all.findIndex((o) => o.getAttribute('aria-selected') === 'true'))
-                : Math.min(all.length - 1, Math.max(0, current + which));
-    all[index].focus();
-    return true;
-}
 
 /**
  * The hidden IU school filter, beside the field picker (under it on a narrow
@@ -91,6 +74,7 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
     const school = useWorldStore((s) => s.school);
     const setSchool = useWorldStore((s) => s.setSchool);
     const hideSchools = useWorldStore((s) => s.hideSchools);
+    const coarse = useMedia('(pointer: coarse)');
 
     const [phase, setPhase] = useState<Phase>(revealed ? 'shown' : 'hidden');
     const [motion, setMotion] = useState<{ reduced: boolean; narrow: boolean }>({ reduced: false, narrow: false });
@@ -135,12 +119,11 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
     }, [open, onOpenChange]);
 
     const wrapRef = useRef<HTMLDivElement>(null);
-    const buttonRef = useRef<HTMLButtonElement>(null);
-    const listRef = useRef<HTMLUListElement>(null);
+    const button = () => wrapRef.current?.querySelector<HTMLButtonElement>('[data-school-button]') ?? null;
 
     // Keyboard focus goes into the picker as it appears.
     useLayoutEffect(() => {
-        if (phase === 'enter') buttonRef.current?.focus({ preventScroll: true });
+        if (phase === 'enter') button()?.focus({ preventScroll: true });
     }, [phase]);
 
     // ...and back to the field picker when it goes, from whichever way it was hidden.
@@ -159,72 +142,27 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
         }
     }), []);
 
-    useEffect(() => {
-        if (!open) return;
-        const onDown = (e: PointerEvent) => {
-            if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-        };
-        document.addEventListener('pointerdown', onDown);
-        return () => document.removeEventListener('pointerdown', onDown);
-    }, [open]);
-
-    // Below the button, or above it if only there it fits. Measured before paint.
-    const [placement, setPlacement] = useState<'below' | 'above'>('below');
-    useLayoutEffect(() => {
-        if (!open) return;
-        const button = buttonRef.current?.getBoundingClientRect();
-        const list = listRef.current;
-        if (!button || !list) return;
-        setPlacement(listPlacement(button, list.offsetHeight, window.innerHeight));
-    }, [open, schools]);
-
-    // Open the list, then move into it once its options are on screen.
-    const pendingFocus = useRef<FocusTarget | null>(null);
-    useLayoutEffect(() => {
-        if (!open || !pendingFocus.current) return;
-        if (focusOptionIn(listRef.current, pendingFocus.current)) pendingFocus.current = null;
-    }, [open, schools]);
-
-    const pick = (next: SchoolFilter | null) => {
-        setSchool(next);
-        setOpen(false);
-        buttonRef.current?.focus({ preventScroll: true });
-    };
-
-    const onButtonKey = (e: React.KeyboardEvent) => {
-        if (e.key === 'Escape' && !open) {
+    // Esc on the closed picker hides it (an open list closes itself first).
+    const onKeyDownCapture = (e: React.KeyboardEvent) => {
+        if (e.key === 'Escape' && !open && (e.target as Element).closest('[data-school-button]')) {
             e.preventDefault();
             hideSchools();
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            pendingFocus.current = e.key === 'ArrowDown' ? 'selected' : 'last';
-            setOpen(true);
         }
     };
-    const onListKey = (e: React.KeyboardEvent) => {
-        const moves: Record<string, FocusTarget> = { ArrowDown: 1, ArrowUp: -1, Home: 'first', End: 'last' };
-        if (e.key in moves) {
-            e.preventDefault();
-            focusOptionIn(listRef.current, moves[e.key]);
-        } else if (e.key === 'Enter' || e.key === ' ') {
-            // Picks the focused school (the button's own activation, made explicit).
-            const option = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="option"]');
-            if (option) {
-                e.preventDefault();
-                option.click();
-            }
-        } else if (e.key === 'Escape') {
-            e.preventDefault();
-            setOpen(false);
-            buttonRef.current?.focus({ preventScroll: true });
-        } else if (e.key === 'Tab') {
-            setOpen(false);
-        }
+
+    const options: GlideSelectOption[] = [
+        { value: NO_SCHOOL, text: 'All IU schools', label: <>All IU schools <span className="text-ink-muted">· no filter</span></> },
+        ...(schools ?? []).map((sc) => ({ value: sc.id, text: sc.name, label: sc.name, tag: `${schoolRoleCount(sc, roles)} jobs` })),
+        ...(schools ? [] : [{ value: LOADING, label: <span className="text-ink-muted">{loadFailed ? 'Could not load the IU schools. Close and try again.' : 'Loading IU schools…'}</span>, text: '' }]),
+    ];
+    const onChange = (value: string) => {
+        if (value === LOADING) return;
+        const picked = schools?.find((sc) => sc.id === value);
+        setSchool(picked ? schoolFilterOf(picked) : null);
     };
 
     const labelId = useId();
     const valueId = useId();
-    const listId = useId();
     const animating = phase === 'enter' || phase === 'leave';
     const motionClass = phase === 'enter'
         ? (motion.reduced ? 'iu-school--fade-in' : 'iu-school--enter')
@@ -240,77 +178,40 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
                     ref={wrapRef}
                     data-school-picker
                     data-phase={phase}
+                    onKeyDownCapture={onKeyDownCapture}
                     // Open, the picker and its list lie over the rows under it (the school's chip and the info line).
                     className={`iu-school ${motionClass} relative ${open ? 'z-30' : ''} shrink-0 min-w-0 max-md:self-start pointer-events-auto`}
                     // Leaving: no longer a control, though it is still on screen for a moment.
                     inert={phase === 'leave' ? true : undefined}
                 >
                     <span id={labelId} className="sr-only">IU school</span>
-                    <button
-                        ref={buttonRef}
-                        type="button"
-                        data-school-button
-                        onClick={() => setOpen((o) => !o)}
-                        onKeyDown={onButtonKey}
-                        aria-labelledby={`${labelId} ${valueId}`}
-                        aria-haspopup="listbox"
-                        aria-expanded={open}
-                        aria-controls={open ? listId : undefined}
-                        className={`relative overflow-hidden h-9 [@media(pointer:coarse)]:h-11 max-w-[min(18rem,calc(100vw-2rem))] pl-3 pr-2.5 rounded-lg border border-[#990000]/70 bg-gray-900/80 ${animating ? '' : 'backdrop-blur-sm'} text-xs font-semibold text-rose-50 hover:bg-[#990000]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff8080] transition-colors flex items-center gap-1.5 whitespace-nowrap`}
-                    >
-                        <IconGraduationCap size={13} className="shrink-0 text-[#ff6b6b]" />
-                        <span id={valueId} className="truncate">{school ? school.name : 'All IU schools'}</span>
-                        <IconChevronDown size={13} className="shrink-0 text-gray-400" />
-                        {phase === 'enter' && !motion.reduced && <span aria-hidden="true" className="iu-school__shimmer" />}
-                    </button>
+                    <GlideSelect
+                        ariaLabel="IU schools"
+                        options={options}
+                        value={school?.id ?? NO_SCHOOL}
+                        onChange={onChange}
+                        isOpen={open}
+                        onOpenChange={setOpen}
+                        size={coarse ? 'lg' : 'md'}
+                        radius={10}
+                        menuWidth={352}
+                        accentColor={BLUSH}
+                        highlightColor={CRIMSON}
+                        menuClassName="max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar"
+                        triggerClassName={`overflow-hidden max-w-[min(18rem,calc(100vw-2rem))] whitespace-nowrap ${animating ? '' : 'backdrop-blur-sm'} [box-shadow:inset_0_0_0_1px_rgba(153,0,0,0.7)]`}
+                        triggerLabel={
+                            <span className="flex items-center gap-1.5 min-w-0 text-xs font-semibold text-rose-50">
+                                <IconGraduationCap size={13} className="shrink-0 text-[#ff6b6b]" />
+                                <span id={valueId} className="truncate">{school ? school.name : 'All IU schools'}</span>
+                                {phase === 'enter' && !motion.reduced && <span aria-hidden="true" className="iu-school__shimmer" />}
+                            </span>
+                        }
+                        triggerProps={{ 'data-school-button': true, 'aria-labelledby': `${labelId} ${valueId}` }}
+                    />
                     {phase === 'enter' && !motion.reduced && (
                         <span aria-hidden="true" className="absolute pointer-events-none" style={motion.narrow ? { left: 24, top: 0 } : { left: 0, top: '50%' }}>
-                            {(motion.narrow ? SPARKS_UNDER : SPARKS_BESIDE).map((s, i) => <Spark key={i} {...s} />)}
+                            {(motion.narrow ? SPARKS_UNDER : SPARKS_BESIDE).map((sp, i) => <Spark key={i} {...sp} />)}
                         </span>
-                    )}
-                    {open && (
-                        <ul
-                            ref={listRef}
-                            id={listId}
-                            role="listbox"
-                            aria-label="IU schools"
-                            data-placement={placement}
-                            onKeyDown={onListKey}
-                            className={`absolute left-0 z-30 ${placement === 'below' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} w-[min(22rem,calc(100vw-2rem))] max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar rounded-xl border border-[#990000]/40 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1`}
-                        >
-                            <li>
-                                <button
-                                    type="button"
-                                    role="option"
-                                    aria-selected={!school}
-                                    onClick={() => pick(null)}
-                                    className={`w-full text-left px-3 py-2.5 text-xs flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff8080] ${!school ? SELECTED : 'text-gray-300 hover:bg-white/[0.06] focus-visible:bg-white/[0.08]'}`}
-                                >
-                                    <CheckSlot on={!school} />
-                                    <span>All IU schools <span className={!school ? 'text-rose-100/80' : 'text-gray-400'}>· no filter</span></span>
-                                </button>
-                            </li>
-                            {schools?.map((s) => (
-                                <li key={s.id}>
-                                    <button
-                                        type="button"
-                                        role="option"
-                                        aria-selected={school?.id === s.id}
-                                        onClick={() => pick(schoolFilterOf(s))}
-                                        className={`w-full text-left px-3 py-2 min-h-[40px] flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff8080] ${school?.id === s.id ? SELECTED : 'hover:bg-white/[0.06] focus-visible:bg-white/[0.08]'}`}
-                                    >
-                                        <CheckSlot on={school?.id === s.id} />
-                                        <span className={`text-[13px] flex-1 ${school?.id === s.id ? 'text-white font-semibold' : 'text-gray-200'}`}>{s.name}</span>
-                                        <span className={`text-[11px] tabular-nums shrink-0 ${school?.id === s.id ? 'text-rose-100/80' : 'text-gray-400'}`}>{schoolRoleCount(s, roles)} jobs</span>
-                                    </button>
-                                </li>
-                            ))}
-                            {!schools && (
-                                <li className="px-3 py-2.5 text-xs text-gray-400" role="presentation">
-                                    {loadFailed ? 'Could not load the IU schools. Close and try again.' : 'Loading IU schools…'}
-                                </li>
-                            )}
-                        </ul>
                     )}
                 </div>
             )}

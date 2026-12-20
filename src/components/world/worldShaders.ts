@@ -1,5 +1,6 @@
 import { SHADER_VISUAL, SHADER_COLORS, SCENE } from '../../config/constants';
 import { SCHOOL_SINK } from '../../utils/stageBake';
+import { shader } from '../../design/tokens';
 
 /** Region rectangles uploaded to the ground shader (one vec4 each). */
 export const MAX_REGIONS = 22;
@@ -18,6 +19,48 @@ const SHARED = /* glsl */ `
     float gx = step(${f(SHADER_VISUAL.GRID_THRESHOLD)}, fract(uv.x * ${f(SHADER_VISUAL.GRID_FREQUENCY)}));
     float gy = step(${f(SHADER_VISUAL.GRID_THRESHOLD)}, fract(uv.y * ${f(SHADER_VISUAL.GRID_FREQUENCY)}));
     return max(gx, gy);
+  }
+`;
+
+/**
+ * Revamp Step 2 look, shared by the peaks, the ground and the stages
+ * (components/world/sceneLook.ts holds the uniforms):
+ * - aaLine: a contour or border line that stays about a pixel wide at any
+ *   distance (fwidth), so lines are crisp without shimmering.
+ * - A soft matte key light from the upper left (KEY_DIR) and a cool rim in the
+ *   UI accent. The old point lights never reached these shader materials.
+ * - Fog toward the page ground, by distance from the camera.
+ * - uLook blends the landing's lines-only map into the full-colour landscape,
+ *   and uScan is the band that sweeps the terrain while it does.
+ */
+export const LOOK = /* glsl */ `
+  uniform float uLook;
+  uniform vec2 uScan;
+  uniform float uTime;
+  uniform vec2 uFog;
+  const vec3 GROUND_BG = ${shader.GROUND};
+  const vec3 LANDING_LINE = ${shader.LANDING_LINE};
+  const vec3 SCAN_COLOR = ${shader.SCAN};
+  const vec3 RIM_ACCENT = ${shader.RIM_ACCENT};
+  const vec3 KEY_DIR = vec3(-0.4581, 0.8144, 0.3563);
+  float aaLine(float s, float k) {
+    float d = abs(fract(s + 0.5) - 0.5);
+    return 1.0 - smoothstep(0.0, fwidth(s) * k, d);
+  }
+  float keyLight(vec3 n) {
+    vec3 up = n.y < 0.0 ? -n : n;
+    return 0.72 + 0.4 * max(dot(up, KEY_DIR), 0.0);
+  }
+  // Behind the scan band the colour has come in as far as uLook; ahead of it the map is still the landing's.
+  float lookAt(float z) {
+    float passed = 1.0 - smoothstep(uScan.x - 1.5, uScan.x + 1.5, z);
+    return uLook * mix(1.0, passed, uScan.y);
+  }
+  float scanGlow(float z) {
+    return (1.0 - smoothstep(0.0, 2.2, abs(z - uScan.x))) * uScan.y;
+  }
+  float fogAt(vec3 p) {
+    return smoothstep(uFog.x, uFog.y, length(cameraPosition - p));
   }
 `;
 
@@ -45,6 +88,7 @@ export const peakVertexShader = /* glsl */ `
   uniform float uGroundY;
   uniform float uRegionLift; // 1 = true height; lower = flattened while the world fades out
   uniform float uHover;     // hovered instance index, or -1
+  uniform float uFocus;     // the landing's shown instance index, or -1
 
   varying vec3 vColor;
   varying vec3 vWorld;
@@ -53,6 +97,7 @@ export const peakVertexShader = /* glsl */ `
   varying float vEmph;
   varying float vOut;
   varying float vHover;
+  varying float vFocus;
 
   void main() {
     float h = aPeak.w * uRegionLift * mix(1.0, ${f(SCHOOL_SINK)}, aOut);
@@ -65,13 +110,16 @@ export const peakVertexShader = /* glsl */ `
     vEmph = aEmph;
     vOut = aOut;
     vHover = abs(aIndex - uHover) < 0.5 ? 1.0 : 0.0;
+    vFocus = abs(aIndex - uFocus) < 0.5 ? 1.0 : 0.0;
     gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
   }
 `;
 
 export const peakFragmentShader = /* glsl */ `
   ${SHARED}
+  ${LOOK}
   uniform float uFade; // 1 = the world is showing; 0 = gone
+  uniform float uFocusAmt; // how bright the landing's shown peak is
   varying vec3 vColor;
   varying vec3 vWorld;
   varying vec2 vMap;
@@ -79,6 +127,7 @@ export const peakFragmentShader = /* glsl */ `
   varying float vEmph;
   varying float vOut;
   varying float vHover;
+  varying float vFocus;
 
   void main() {
     vec3 fdx = dFdx(vWorld);
@@ -93,19 +142,34 @@ export const peakFragmentShader = /* glsl */ `
       0.55 * smoothstep(0.0, 0.25, vElev)
     );
     vec3 color = mix(TERRAIN_BASE, vColor, heightMix * 0.92);
+    // Matte: a soft key light, no highlight.
+    color *= keyLight(normal);
 
     color = mix(color, GRID_COLOR, gridLine(vMap) * 0.3);
-    float isoline = step(${f(SHADER_VISUAL.ISOLINE_THRESHOLD)}, fract(vElev * ${f(SHADER_VISUAL.ISOLINE_FREQUENCY)}));
+    // Contours, anti-aliased, a major line every 5th; kept subtle, and off the very foot of each peak.
+    float s = vElev * ${f(SHADER_VISUAL.ISOLINE_FREQUENCY)};
+    float minor = aaLine(s, 1.0);
+    float major = aaLine(s / 5.0, 1.2);
     vec3 isolineColor = mix(${SHADER_COLORS.ISOLINE_DARK}, ${SHADER_COLORS.ISOLINE_BRIGHT}, heightMix);
-    color = mix(color, isolineColor, isoline * 0.2);
+    color = mix(color, isolineColor, max(minor * 0.14, major * 0.26) * smoothstep(0.0, 0.12, vElev));
 
     float fresnel = pow(1.0 - abs(dot(normal, viewDir)), 2.0);
-    color += ${SHADER_COLORS.RIM_LIGHTING} * fresnel * 0.3;
+    color += RIM_ACCENT * fresnel * 0.16;
 
     color = mix(TERRAIN_BASE * 0.85, color, vEmph);
     // Left out by the IU school: grey and much darker (the Kelley look above is untouched).
     color = mix(color, mix(TERRAIN_BASE * 0.7, vec3(dot(color, vec3(0.299, 0.587, 0.114))), 0.32), vOut);
     color += vec3(0.16, 0.22, 0.28) * vHover;
+    color = mix(color, GROUND_BG, fogAt(vWorld) * 0.45);
+
+    // The landing: contour rings only, drifting slowly; the shown job's rings brighten.
+    float sl = s + uTime * 0.09 * (1.0 - uLook);
+    float lines = max(max(aaLine(sl, 1.25) * 0.5, aaLine(sl / 5.0, 1.6)), (1.0 - smoothstep(0.0, fwidth(vElev) * 1.6, abs(vElev - 0.035))) * 0.85);
+    float focus = vFocus * uFocusAmt;
+    vec3 landing = GROUND_BG * 1.15
+      + mix(LANDING_LINE, SCAN_COLOR, focus) * lines * (0.55 + 0.45 * smoothstep(0.0, 3.0, vElev)) * (1.0 + 1.2 * focus);
+    color = mix(landing, color, lookAt(vWorld.z));
+    color += SCAN_COLOR * scanGlow(vWorld.z) * (0.1 + 0.3 * lines);
 
     gl_FragColor = vec4(color, uFade);
   }
@@ -124,6 +188,7 @@ export const groundVertexShader = /* glsl */ `
 
 export const groundFragmentShader = /* glsl */ `
   ${SHARED}
+  ${LOOK}
   uniform vec4 uRegions[${MAX_REGIONS}];   // x0, z0, x1, z1
   uniform vec4 uFamilies[${MAX_FAMILIES}]; // the five family blocks, x0, z0, x1, z1
   uniform float uHoverRegion;              // index or -1
@@ -140,6 +205,7 @@ export const groundFragmentShader = /* glsl */ `
 
     float region = -1.0;
     float edge = 1e6;
+    float famEdge = 1e6;
     for (int i = 0; i < ${MAX_REGIONS}; i++) {
       vec4 r = uRegions[i];
       if (p.x >= r.x && p.x <= r.z && p.y >= r.y && p.y <= r.w) {
@@ -166,6 +232,7 @@ export const groundFragmentShader = /* glsl */ `
         vec4 r = uFamilies[i];
         if (p.x >= r.x && p.x <= r.z && p.y >= r.y && p.y <= r.w) {
           float fe = min(min(p.x - r.x, r.z - p.x), min(p.y - r.y, r.w - p.y));
+          famEdge = fe;
           float famBorder = 1.0 - smoothstep(0.12, 0.42, fe);
           color += vec3(0.03, 0.06, 0.09) * (abs(float(i) - uHoverFamily) < 0.5 ? 1.0 : 0.0);
           color = mix(color, vec3(0.42, 0.68, 0.8), famBorder * 0.6);
@@ -176,6 +243,17 @@ export const groundFragmentShader = /* glsl */ `
 
     float mouseDist = distance(p, uMouse);
     color += ${SHADER_COLORS.CURSOR} * smoothstep(${f(SHADER_VISUAL.MOUSE_HIGHLIGHT_FALLOFF)}, 0.0, mouseDist) * 0.2;
+
+    color = mix(color, GROUND_BG, fogAt(vWorld) * 0.45);
+
+    // The landing: only faint field borders and the brighter family lines, anti-aliased.
+    float fieldLine = region >= 0.0 ? 1.0 - smoothstep(0.0, fwidth(edge) * 1.8, edge - 0.02) : 0.0;
+    float familyLine = famEdge < 1e5 ? 1.0 - smoothstep(0.0, fwidth(famEdge) * 2.4, famEdge - 0.04) : 0.0;
+    vec3 landing = GROUND_BG * 1.12 + LANDING_LINE * (fieldLine * 0.16 + familyLine * 0.32);
+    color = mix(landing, color, lookAt(p.y));
+    // The scan band, grid-scan style: a soft edge with the grid lit up inside it.
+    float scanGrid = max(aaLine(p.x / 1.75, 1.0), aaLine(p.y / 1.75, 1.0));
+    color += SCAN_COLOR * scanGlow(p.y) * (0.06 + 0.4 * scanGrid);
 
     // Fade out past the edge of the regions, as the old disc faded at its rim.
     vec2 outside = max(vec2(0.0), max(uBounds.xy - p, p - uBounds.zw));

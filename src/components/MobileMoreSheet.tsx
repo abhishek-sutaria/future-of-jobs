@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from './ui/Modal';
-import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles } from './ui/Icons';
+import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconLayers } from './ui/Icons';
+import { INTRO_TITLE } from './introCopy';
 
 interface MobileMoreSheetProps {
     isOpen: boolean;
@@ -8,6 +9,8 @@ interface MobileMoreSheetProps {
     onOpenSkillsModal: () => void;
     onOpenStartupIdeasModal: () => void;
     onOpenStudentGuide: () => void;
+    /** IntroModal, as the Help menu's first item opens it on a desktop. */
+    onOpenIntro: () => void;
     onShowMethodology: () => void;
     onOpenHealthCheck: () => void;
     onOpenRescore?: () => void;
@@ -25,7 +28,7 @@ interface MobileMoreSheetProps {
  * Health (moved off the phone header to make room for the view switcher).
  */
 export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
-    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onShowMethodology, onOpenHealthCheck,
+    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onOpenIntro, onShowMethodology, onOpenHealthCheck,
     onOpenRescore, scoresAgeLabel,
 }) => {
     const go = (action: () => void) => () => {
@@ -36,6 +39,12 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="More" size="sm" layer="overlay">
             <div className="space-y-2">
+                <button
+                    onClick={go(onOpenIntro)}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 rounded-lg border border-blue-500/20 bg-blue-500/[0.06] hover:bg-blue-500/15 text-blue-300 text-sm font-semibold transition-colors min-h-[44px]"
+                >
+                    <IconLayers size={16} /> {INTRO_TITLE}
+                </button>
                 <button
                     onClick={go(onOpenSkillsModal)}
                     className="w-full flex items-center gap-3 px-4 py-3.5 rounded-lg border border-cyan-500/20 bg-cyan-500/[0.06] hover:bg-cyan-500/15 text-cyan-300 text-sm font-semibold transition-colors min-h-[44px]"

@@ -680,15 +680,23 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     );
 };
 
+/**
+ * Revamp Step 2: a resting label is a glass chip (the glass tokens, a hairline
+ * edge, a light blur); the hover card takes React Bits Warm Tooltip's surface
+ * (raised fill, its radius and its layered shadow). Content is unchanged.
+ */
+const GLASS_CHIP = 'bg-glass-fill max-md:bg-[rgba(17,24,39,0.88)] md:backdrop-blur-[6px] border-glass-edge shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
+const WARM_CARD = 'bg-surface-raised border-transparent rounded-[10px] shadow-[inset_0_1px_0_#ffffff20,0_2px_3px_#00000014,0_6px_16px_-4px_#00000036]';
+
 const RegionLabel: React.FC<{ code: string; expanded: boolean }> = ({ code, expanded }) => {
     const c = INDEX_CONTINENT_BY_CODE.get(code)!;
     return (
         <div
-            className={`flex flex-col w-max max-w-[min(15rem,calc(100vw-2rem))] rounded-md border select-none transition-all duration-200 ${
+            className={`flex flex-col w-max max-w-[min(15rem,calc(100vw-2rem))] rounded-md border select-none transition-all motion-reduce:transition-none duration-200 ${
                 expanded
-                    ? 'bg-[#0F172A]/95 border-cyan-400/50 shadow-xl shadow-black/50'
+                    ? WARM_CARD
                     // Phones: a compact two-line chip so all 22 names fit at 390px.
-                    : 'bg-[#0F172A]/80 border-cyan-300/25 max-md:max-w-[3.9rem] max-md:rounded'
+                    : `${GLASS_CHIP} border-glass-edge-accent max-md:max-w-[3.9rem] max-md:rounded`
             }`}
         >
             <span className="px-2 py-1 max-md:px-1 max-md:py-px text-[11px] max-md:text-[11px] max-md:leading-[1.1] font-semibold tracking-wide max-md:tracking-normal text-cyan-50 whitespace-nowrap max-md:whitespace-normal max-md:text-center">
@@ -751,8 +759,8 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                 ...(pathMark && pathMark !== 'origin' ? { boxShadow: `inset 3px 0 0 ${PATH_COLORS[pathMark]}` } : {}),
             } as React.CSSProperties}
             // Title font on the chip itself, so the ch widths above are the title's.
-            className={`flex flex-col w-max text-[11px] max-md:text-[11px] max-w-[min(max(13rem,var(--fit-2)),calc(100vw-2rem))] max-md:max-w-[min(max(9.5rem,var(--fit-3)),calc(100vw-2rem))] overflow-hidden rounded border shadow-sm select-none transition-all duration-200 ${
-                expanded ? `bg-[#0F172A]/95 scale-105 ${pathMark === 'origin' ? '' : 'ring-1 ring-white/25 '}border-cyan-400/60 shadow-xl shadow-black/50` : 'bg-[#0F172A]/90 border-slate-600/40'
+            className={`flex flex-col w-max text-[11px] max-md:text-[11px] max-w-[min(max(13rem,var(--fit-2)),calc(100vw-2rem))] max-md:max-w-[min(max(9.5rem,var(--fit-3)),calc(100vw-2rem))] overflow-hidden rounded-md border select-none transition-all motion-reduce:transition-none duration-200 ${
+                expanded ? `${WARM_CARD} scale-105` : GLASS_CHIP
             }${pathMark === 'origin' ? ' ring-2 ring-white/80' : ''}`}
         >
             <div className="flex items-start gap-1.5 px-1.5 py-0.5 max-md:gap-1 max-md:px-1 min-w-0">

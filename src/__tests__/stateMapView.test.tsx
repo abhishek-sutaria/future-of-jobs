@@ -57,7 +57,13 @@ const mount = async (el: React.ReactElement) => {
 const hover = async (state: string) => {
     const p = container.querySelector(`path[data-state="${state}"]`)!;
     await act(async () => { p.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 10, clientY: 10 })); });
+    // Revamp Step 4: the card is the kit Warm Tooltip, loaded with the map and portalled to <body>.
+    for (let i = 0; i < 50 && !card().includes(state); i++) {
+        await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    }
 };
+/** The hover card's text (it lives in <body>, outside the map's container). */
+const card = () => document.querySelector('[data-testid="state-card"]')?.textContent ?? '';
 const fillOf = (state: string) => container.querySelector(`path[data-state="${state}"]`)!.getAttribute('data-fill');
 const select = (ids: string[]) => useStore.setState({ selectedRoleIds: new Set(ids) });
 
@@ -120,9 +126,9 @@ describe('the Map view', () => {
         select(['soc:29-1141']);
         await mount(<MapView />);
         await hover('California');
-        expect(container.textContent).toContain('Registered Nurses');
-        expect(container.textContent).toContain((338940).toLocaleString());
-        expect(container.textContent).toContain('LQ 0.86');
+        expect(card()).toContain('Registered Nurses');
+        expect(card()).toContain((338940).toLocaleString());
+        expect(card()).toContain('LQ 0.86');
     });
 
     it('a state BLS hides ("**") or does not list is grey, apart from the employment scale, and says so', async () => {
@@ -136,8 +142,8 @@ describe('the Map view', () => {
         // The grey is not on the slate-to-cyan employment scale.
         expect(NO_DATA_FILL).not.toBe('#1e293b');
         await hover('Nebraska');
-        expect(container.textContent).toContain('no data');
-        expect(container.textContent).toContain('No data from BLS for the selected roles in this state.');
+        expect(card()).toContain('no data');
+        expect(card()).toContain('No data from BLS for the selected roles in this state.');
     });
 
     it('a job BLS publishes no state data for gets a clear message, not an empty map', async () => {
@@ -164,9 +170,9 @@ describe('the Map view', () => {
         await mount(<MapView />);
         await hover('California');
         const ca = geo['11-2021'].find((r) => r.name === 'California')!;
-        expect(container.textContent).toContain('Marketing Manager');
-        expect(container.textContent).toContain(ca.employment.toLocaleString());
-        expect(container.textContent).toContain(`LQ ${ca.lq.toFixed(2)}`);
+        expect(card()).toContain('Marketing Manager');
+        expect(card()).toContain(ca.employment.toLocaleString());
+        expect(card()).toContain(`LQ ${ca.lq.toFixed(2)}`);
     });
 
     it('Operations Research Analysts on its own: the 15th label is Arizona (tie at 2,600 jobs, A to Z)', async () => {

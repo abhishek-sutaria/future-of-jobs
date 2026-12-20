@@ -155,18 +155,21 @@ describe('picking a school', () => {
 
     it('lists only schools with jobs, each with its count, and picks one with the keyboard', async () => {
         await keyOn(schoolButton()!, 'ArrowDown');
-        const options = [...container.querySelectorAll<HTMLButtonElement>('[role="listbox"][aria-label="IU schools"] [role="option"]')];
+        const options = [...container.querySelectorAll<HTMLElement>('[role="listbox"][aria-label="IU schools"] [role="option"]')];
         expect(options.map((o) => o.textContent)).toEqual([
             'All IU schools · no filter',
             ...slim.schools.map((s) => `${s.name}${schoolRoleCount(s, getRoleEntries(useStore.getState().jobs))} jobs`),
         ]);
         expect(options.some((o) => o.textContent?.includes('Graduate School Bloomington'))).toBe(false);
         expect(options.some((o) => o.textContent?.includes('School of Nursing'))).toBe(true);
-        expect(document.activeElement).toBe(options[0]);
+        // Focus stays on the button; the keyboard's row is the one it points at (aria-activedescendant).
+        const activeRow = () => document.getElementById(schoolButton()!.getAttribute('aria-activedescendant') ?? '');
+        expect(document.activeElement).toBe(schoolButton());
+        expect(activeRow()).toBe(options[0]);
         const kelleyAt = options.findIndex((o) => o.textContent?.startsWith('Kelley'));
         for (let i = 0; i < kelleyAt; i++) await keyOn(document.activeElement!, 'ArrowDown');
-        expect(document.activeElement).toBe(options[kelleyAt]);
-        await act(async () => (document.activeElement as HTMLButtonElement).click());
+        expect(activeRow()).toBe(options[kelleyAt]);
+        await keyOn(document.activeElement!, 'Enter');
         expect(useWorldStore.getState().school?.id).toBe('kelley');
         expect(schoolButton()!.textContent).toContain('Kelley School of Business');
         expect(document.activeElement).toBe(schoolButton());

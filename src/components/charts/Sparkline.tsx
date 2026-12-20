@@ -40,7 +40,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
                     points={points}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="drop-shadow-[0_0_4px_rgba(34,211,238,0.5)]"
+                    className="drop-shadow-[0_0_4px_var(--color-glass-edge-accent)]"
                 />
                 {/* End Dot */}
                 <circle
@@ -51,7 +51,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
                     className="animate-pulse"
                 />
             </svg>
-            {label && <span className="text-[11px] text-gray-400 mt-2 font-mono uppercase tracking-widest">{label}</span>}
+            {label && <span className="text-caption-2-regular text-ink-muted mt-2 font-mono uppercase tracking-widest">{label}</span>}
         </div>
     );
 };

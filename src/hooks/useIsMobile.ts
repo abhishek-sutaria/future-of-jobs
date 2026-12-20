@@ -31,7 +31,7 @@ export function useIsCompact(): boolean {
     return narrow || short;
 }
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
     const [matches, setMatches] = useState(
         () => typeof window !== 'undefined' && window.matchMedia?.(query).matches === true
     );

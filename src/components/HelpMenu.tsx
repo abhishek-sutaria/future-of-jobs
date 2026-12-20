@@ -1,137 +1,115 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { IconBook, IconChevronDown, IconInfo } from './ui/Icons';
-import { Z } from '../config/layers';
+import React, { useEffect, useState } from 'react';
+import { IconBook, IconInfo, IconLayers } from './ui/Icons';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
+import { INTRO_TITLE, introSubtitle } from './introCopy';
+import { HELP_BUTTON, HelpButtonFace } from './helpButton';
 
-/** The header's one Help button: a small menu with the Student guide and the guided tour (desktop and tablet). */
+/**
+ * The header's one Help button: a small menu with what the map shows
+ * (IntroModal, under its own heading and first line), the Student guide and
+ * the guided tour (desktop and tablet).
+ */
 export const HELP_ITEMS = [
+    { id: 'intro', label: INTRO_TITLE, hint: introSubtitle() },
     { id: 'guide', label: 'Student guide', hint: 'Printable reference' },
     { id: 'tour', label: 'Take the tour', hint: 'A quick walk through the map' },
 ] as const;
 
-interface HelpMenuProps {
+type HelpItemId = (typeof HELP_ITEMS)[number]['id'];
+
+export interface HelpMenuProps {
+    onOpenIntro: () => void;
     onOpenStudentGuide: () => void;
     onStartTour: () => void;
     buttonClassName: string;
+    /** Start open: the header's light button (HelpMenuButton) mounts this on its first press. */
+    defaultOpen?: boolean;
 }
 
-export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartTour, buttonClassName }) => {
-    const [open, setOpen] = useState(false);
-    const root = useRef<HTMLDivElement>(null);
-    const trigger = useRef<HTMLButtonElement>(null);
-    const items = useRef<(HTMLButtonElement | null)[]>([]);
-    const menuId = useId();
+/**
+ * coss ui Menu (Base UI underneath): it handles focus, arrow keys, Home and
+ * End, typeahead, Esc (focus back to the button) and outside clicks. The guide
+ * and tour items, test ids and tour target are as before; the intro item
+ * replaces the header title's hidden click.
+ */
+export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGuide, onStartTour, buttonClassName, defaultOpen = false }) => {
+    const [open, setOpen] = useState(defaultOpen);
 
-    const close = useCallback((refocus: boolean) => {
-        setOpen(false);
-        if (refocus) trigger.current?.focus();
-    }, []);
-
-    // Open: the first item takes focus (a menu is a one-stop widget for a keyboard).
-    useEffect(() => {
-        if (open) items.current[0]?.focus();
-    }, [open]);
-
-    // Outside click (any pointer) and Tab out close it; Esc is on the menu itself.
+    // Open: the first item takes focus, however it was opened (a menu is a one-stop widget for a keyboard).
     useEffect(() => {
         if (!open) return;
-        const onDown = (e: PointerEvent) => {
-            if (!root.current?.contains(e.target as Node)) setOpen(false);
+        // A few frames: when the menu mounts already open (HelpMenuButton), Base UI
+        // focuses the popup itself a moment later; an item, not the popup, ends up with focus.
+        let tries = 0;
+        let raf = 0;
+        const step = () => {
+            const menu = document.querySelector('[data-help-menu]');
+            const onItem = menu && (document.activeElement as HTMLElement | null)?.closest('[role="menuitem"]') && menu.contains(document.activeElement);
+            if (menu && !onItem) menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+            if (++tries < 6) raf = requestAnimationFrame(step);
         };
-        const onFocusOut = (e: FocusEvent) => {
-            if (e.relatedTarget && !root.current?.contains(e.relatedTarget as Node)) setOpen(false);
-        };
-        document.addEventListener('pointerdown', onDown, true);
-        const node = root.current;
-        node?.addEventListener('focusout', onFocusOut);
-        return () => {
-            document.removeEventListener('pointerdown', onDown, true);
-            node?.removeEventListener('focusout', onFocusOut);
-        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
     }, [open]);
-
-    const choose = (id: (typeof HELP_ITEMS)[number]['id']) => {
-        close(false);
-        if (id === 'guide') onOpenStudentGuide();
+    const choose = (id: HelpItemId) => {
+        if (id === 'intro') onOpenIntro();
+        else if (id === 'guide') onOpenStudentGuide();
         else onStartTour();
     };
 
-    const onMenuKey = (e: React.KeyboardEvent) => {
-        const list = items.current.filter((b): b is HTMLButtonElement => !!b);
-        const at = list.indexOf(document.activeElement as HTMLButtonElement);
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            close(true);
-        } else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            list[(at + 1) % list.length]?.focus();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            list[(at - 1 + list.length) % list.length]?.focus();
-        } else if (e.key === 'Home') {
-            e.preventDefault();
-            list[0]?.focus();
-        } else if (e.key === 'End') {
-            e.preventDefault();
-            list[list.length - 1]?.focus();
-        } else if (e.key === 'Tab') {
-            setOpen(false);
-        }
-    };
-
     return (
-        <div ref={root} className="relative">
-            <button
-                ref={trigger}
-                type="button"
-                data-tour="tour-help"
-                data-testid="help-menu-button"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                aria-controls={open ? menuId : undefined}
-                onClick={() => setOpen((o) => !o)}
+        <Menu modal={false} open={open} onOpenChange={setOpen}>
+            <MenuTrigger {...HELP_BUTTON.attrs} className={buttonClassName}>
+                <HelpButtonFace />
+            </MenuTrigger>
+            <MenuPopup
+                aria-label="Help"
+                data-help-menu
+                align="end"
+                sideOffset={8}
+                className="w-56"
+                // Esc is the menu's alone: WorldBar's level-up and Paths keys never see it.
                 onKeyDown={(e) => {
-                    if (e.key === 'ArrowDown' && !open) {
-                        e.preventDefault();
-                        setOpen(true);
-                    }
+                    if (e.key === 'Escape') e.stopPropagation();
                 }}
-                title="Help: the student guide and a guided tour"
-                className={buttonClassName}
+                // The arrow keys always wrap and Home / End jump, over exactly these three
+                // items, and Tab leaves the menu closed (as the old menu did).
+                onKeyDownCapture={(e) => {
+                    if (e.key === 'Tab') {
+                        setOpen(false);
+                        return;
+                    }
+                    const list = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+                    const at = list.indexOf(document.activeElement as HTMLElement);
+                    const to = e.key === 'ArrowDown' ? (at + 1) % list.length
+                        : e.key === 'ArrowUp' ? (at - 1 + list.length) % list.length
+                            : e.key === 'Home' ? 0
+                                : e.key === 'End' ? list.length - 1
+                                    : null;
+                    if (to == null || list.length === 0) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    list[to].focus();
+                }}
             >
-                <IconInfo size={14} className="text-amber-400" aria-hidden="true" />
-                <span>Help</span>
-                <IconChevronDown size={12} className="text-gray-400" aria-hidden="true" />
-            </button>
-            {open && (
-                <div
-                    id={menuId}
-                    role="menu"
-                    aria-label="Help"
-                    data-help-menu
-                    onKeyDown={onMenuKey}
-                    className="absolute right-0 mt-2 w-56 rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1"
-                    style={{ zIndex: Z.sidebar }}
-                >
-                    {HELP_ITEMS.map((item, i) => (
-                        <button
-                            key={item.id}
-                            ref={(el) => { items.current[i] = el; }}
-                            type="button"
-                            role="menuitem"
-                            data-testid={`help-item-${item.id}`}
-                            onClick={() => choose(item.id)}
-                            className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.06] focus:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-300 transition-colors min-h-[44px]"
-                        >
-                            {item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" /> : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
-                            <span className="flex flex-col">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">{item.label}</span>
-                                <span className="text-[11px] text-gray-400">{item.hint}</span>
-                            </span>
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
+                {HELP_ITEMS.map((item) => (
+                    <MenuItem
+                        key={item.id}
+                        data-testid={`help-item-${item.id}`}
+                        onClick={() => choose(item.id)}
+                        className="items-start gap-2.5 px-3 py-2.5 min-h-[44px] sm:min-h-[44px]"
+                    >
+                        {item.id === 'intro' ? <IconLayers size={14} className="mt-0.5 text-blue-400 shrink-0" aria-hidden="true" />
+                            : item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" />
+                                : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
+                        <span className="flex flex-col">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">{item.label}</span>
+                            <span className="text-[11px] text-gray-400">{item.hint}</span>
+                        </span>
+                    </MenuItem>
+                ))}
+            </MenuPopup>
+        </Menu>
     );
 };
+
