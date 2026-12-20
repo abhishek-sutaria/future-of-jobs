@@ -50,17 +50,25 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
                 modal={false}
                 snapPoints={[...DRAWER_SNAP_POINTS]}
                 defaultSnapPoint={1}
-                onOpenChange={(open) => {
-                    // A window opened from the panel sits outside the drawer:
-                    // its taps and its Escape are not the drawer's to act on.
-                    if (!open && !nestedRef.current && !windowOpen()) onClose();
+                onOpenChange={(open, details) => {
+                    if (open) return;
+                    // A window on top (Roadmap, Scenario, Defend / Build,
+                    // Methodology…) sits outside the drawer: its taps and its
+                    // Escape are not the drawer's. Cancel, and let the key
+                    // reach the window, which closes itself.
+                    if (nestedRef.current || windowOpen()) {
+                        details.cancel();
+                        details.allowPropagation();
+                        return;
+                    }
+                    onClose();
                 }}
             >
                 <DrawerPopup
                     showBar
                     aria-label={label}
                     data-testid="panel-drawer"
-                    className="h-[calc(100dvh-var(--safe-top)-1rem)] bg-surface-panel border-glass-edge-strong"
+                    className="h-[calc(100dvh-var(--safe-top)-1rem)] bg-ground bg-[linear-gradient(var(--color-surface-panel),var(--color-surface-panel))] border-glass-edge-strong"
                 >
                     <div className="flex min-h-0 flex-1 flex-col pt-3">{children}</div>
                 </DrawerPopup>

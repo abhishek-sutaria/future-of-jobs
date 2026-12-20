@@ -171,6 +171,22 @@ describe('the phone drawer', () => {
         expect(drawer.querySelector('[aria-label="Close panel"]')).not.toBeNull();
         expect(drawer.textContent).toContain('Scenario');
     });
+
+    it('Escape with a window open over the drawer closes the window and keeps the drawer', async () => {
+        await loadKit();
+        stubMedia((q) => q.includes('max-width: 767px') || q.includes('reduce'));
+        const onClose = vi.fn();
+        const closeWindow = vi.fn();
+        await mount(<>
+            {panel(kelley, null, { onClose })}
+            <Modal isOpen onClose={closeWindow} title="Methodology"><p>Body</p></Modal>
+        </>);
+        await settle(50);
+        expect(document.querySelector('[data-testid="panel-drawer"]')).not.toBeNull();
+        await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+        expect(closeWindow).toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+    });
 });
 
 describe('controls and their order', () => {
