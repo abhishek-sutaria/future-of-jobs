@@ -12,6 +12,9 @@
  * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
  * - `pointer-coarse:min-h-11` (44px) added to the interactive element (each segment).
+ * - `selectionMode` may be passed (revamp Step 4; default "single" as published): "multiple" makes each segment an
+ *   independent on/off toggle (aria-pressed), for the map's Paths step filters. With it use `variant="plain"`: the
+ *   sliding thumb follows one selected segment only, so the caller marks each selected segment itself.
  */
 /* ---- source file: components/base/segmented-control/segmented-control.tsx ---- */
 "use client";
@@ -54,7 +57,7 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
 export type SegmentedControlVariant = "solid" | "plain";
 
 export interface SegmentedControlProps
-  extends Omit<AriaToggleButtonGroupProps, "selectionMode" | "disallowEmptySelection"> {
+  extends Omit<AriaToggleButtonGroupProps, "disallowEmptySelection"> {
   children?: ReactNode;
   variant?: SegmentedControlVariant;
   ref?: Ref<HTMLDivElement>;
@@ -104,7 +107,7 @@ export function SegmentedControl({ className, children, variant = "solid", ref, 
     <AriaToggleButtonGroup
       ref={setRefs}
       selectionMode="single"
-      disallowEmptySelection
+      disallowEmptySelection={(props.selectionMode ?? "single") === "single"}
       {...props}
       className={(state) =>
         cx(
