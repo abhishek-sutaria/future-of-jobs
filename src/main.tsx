@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
@@ -33,11 +33,23 @@ if (import.meta.env.DEV) {
   }
 }
 
+// Revamp kit review page (Step 1): only with ?kit=1, never linked. Its own lazy chunk.
+const KitPage = lazy(() => import('./kit/KitPage'))
+const showKit = new URLSearchParams(window.location.search).get('kit') === '1'
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
-      <ToastContainer />
+      {showKit ? (
+        <Suspense fallback={null}>
+          <KitPage />
+        </Suspense>
+      ) : (
+        <>
+          <App />
+          <ToastContainer />
+        </>
+      )}
     </ErrorBoundary>
   </StrictMode>
 )

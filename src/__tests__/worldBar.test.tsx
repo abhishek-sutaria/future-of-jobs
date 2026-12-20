@@ -9,7 +9,8 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach, beforeEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { WorldBar, Breadcrumb } from '../components/WorldBar';
+import { WorldBar } from '../components/WorldBar';
+import { WorldBreadcrumb as Breadcrumb } from '../components/WorldBreadcrumb';
 import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { BROAD_LABELS } from '../utils/labelLevel';
@@ -25,7 +26,8 @@ const level = () => {
     const { focusedFamily, focusedContinent } = useWorldStore.getState();
     return { focusedFamily, focusedContinent };
 };
-const go = (action: () => void) => act(async () => action());
+// The trail is its own chunk (WorldBar lazy-loads it): let a first load land before checking.
+const go = (action: () => void) => act(async () => { action(); await new Promise((r) => setTimeout(r, 0)); });
 const press = (init: KeyboardEventInit = {}, target: EventTarget = document.body) =>
     act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, ...init })); });
 const buttonNamed = (name: string) => [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === name);

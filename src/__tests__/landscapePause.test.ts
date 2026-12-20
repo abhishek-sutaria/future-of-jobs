@@ -5,7 +5,7 @@ import { join } from 'path';
 /**
  * Guards Ray's Chrome/Android freeze path: the GL loop must pause under the
  * role panel (not only dashboard / US map / tab-hidden / mobile-idle), and
- * phones must drop the second fill light.
+ * there is no second fill light (phones never paid for one; since revamp Step 2 nobody does).
  */
 describe('Landscape GL pause hardening', () => {
     const src = readFileSync(
@@ -34,7 +34,13 @@ describe('Landscape GL pause hardening', () => {
         expect(src).toMatch(/\|\|\s*careerPathsOpen\s*\n\s*\|\|\s*tabHidden/);
     });
 
-    it('skips the second fill light on mobile', () => {
-        expect(src).toMatch(/!isMobile\s*&&\s*<pointLight/);
+    it('has no second (blue side) fill light at all: the terrain lights itself in its shaders', () => {
+        // Revamp Step 2 removed the blue side light on every screen, which is stricter than
+        // skipping it on phones. Its look (key light, accent rim) is in the shaders, not a light.
+        expect(src).not.toMatch(/color="blue"/);
+        expect(src.match(/<pointLight/g) ?? []).toHaveLength(1);
+        const shaders = readFileSync(join(__dirname, '../components/world/worldShaders.ts'), 'utf8');
+        expect(shaders).toContain('float keyLight(vec3 n)');
+        expect(shaders).toContain('RIM_ACCENT * fresnel');
     });
 });

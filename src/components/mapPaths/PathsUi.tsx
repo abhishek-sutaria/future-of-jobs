@@ -18,6 +18,7 @@ import { roleScaleFor } from '../../utils/allRoleScale';
 import { getRoleEntries } from '../../utils/roles';
 import { pathsScreen, setCardOpener } from '../world/pathsScreen';
 import { IconInfo, IconX } from '../ui/Icons';
+import { SegmentedControl, SegmentedControlItem } from '../kit/SegmentedControl';
 
 /** The card's hop button. Here, not in PATHS_TEXT: see audit T72. */
 export const PATHS_FROM_HERE = 'Paths from here';
@@ -278,30 +279,44 @@ export const PathsBar: React.FC = () => {
 
             {ready && (
                 <div className="flex flex-wrap items-center gap-1.5" data-testid="paths-chips">
-                    {ready.originHasLevel && STEPS.map((g) => {
-                        const count = ready.counts[g];
-                        // A step with no jobs is not a filter: no fill, dashed, quiet, nothing to press.
-                        const empty = count === 0;
-                        const on = filters[g] && !empty;
-                        return (
-                            <button
-                                key={g}
-                                type="button"
-                                aria-pressed={on}
-                                aria-disabled={empty || undefined}
-                                disabled={empty}
-                                onClick={() => world.setPathsFilter(g, !on)}
-                                data-testid={`paths-chip-${g}`}
-                                className={`${chip} ${empty
-                                    ? 'cursor-default border-dashed border-white/15 bg-transparent text-gray-400 opacity-60'
-                                    : on ? 'text-white' : 'text-gray-400 border-white/20 bg-transparent'}`}
-                                style={on ? { backgroundColor: `${PATH_COLORS[g]}33`, borderColor: `${PATH_COLORS[g]}99` } : undefined}
-                            >
-                                <span className="flex"><Dot color={PATH_COLORS[g]} /></span>
-                                {PATH_GROUP_LABEL[g]} ({count})
-                            </button>
-                        );
-                    })}
+                    {ready.originHasLevel && (
+                        // BoardUI Segmented Control (kit), three independent toggles as before: each step on or off.
+                        <SegmentedControl
+                            selectionMode="multiple"
+                            variant="plain"
+                            className="bg-segmented-control-background p-0.5 rounded-full flex-wrap"
+                            selectedKeys={new Set(STEPS.filter((g) => filters[g] && ready.counts[g] > 0))}
+                            onSelectionChange={(keys) => {
+                                for (const g of STEPS) {
+                                    if (ready.counts[g] === 0) continue;
+                                    const on = keys.has(g);
+                                    if (on !== filters[g]) world.setPathsFilter(g, on);
+                                }
+                            }}
+                        >
+                            {STEPS.map((g) => {
+                                const count = ready.counts[g];
+                                // A step with no jobs is not a filter: no fill, dashed, quiet, nothing to press.
+                                const empty = count === 0;
+                                const on = filters[g] && !empty;
+                                return (
+                                    <SegmentedControlItem
+                                        key={g}
+                                        id={g}
+                                        isDisabled={empty}
+                                        data-testid={`paths-chip-${g}`}
+                                        className={`${chip} !rounded-full ${empty
+                                            ? '!cursor-default !opacity-60 border-dashed border-white/15 bg-transparent text-gray-400'
+                                            : on ? 'text-white' : 'text-gray-400 border-transparent bg-transparent'}`}
+                                        style={on ? { backgroundColor: `${PATH_COLORS[g]}33`, borderColor: `${PATH_COLORS[g]}99` } : undefined}
+                                    >
+                                        <span className="flex"><Dot color={PATH_COLORS[g]} /></span>
+                                        {PATH_GROUP_LABEL[g]} ({count})
+                                    </SegmentedControlItem>
+                                );
+                            })}
+                        </SegmentedControl>
+                    )}
                     {phone && ready.shown.length > 0 && (
                         <button
                             type="button"

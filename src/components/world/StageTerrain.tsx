@@ -28,6 +28,7 @@ import { createHeightTexture, createStageTextures, stageTextureFormat, type Stag
 import { prefersReducedMotion } from './worldCamera';
 import { worldPointer } from './worldPointer';
 import { layerOf, stageToDisplay, worldView } from './worldView';
+import { lookUniforms } from './sceneLook';
 
 /** The Kelley or school filter's dimming fades in at this rate per second. */
 const KELLEY_RATE = 9;
@@ -106,6 +107,8 @@ function makeSlot(stage: Stage, longSide: number, format: StageTextureFormat, hi
             uOutline: { value: new Vector4(outline.x0, outline.z0, outline.x1, outline.z1) },
             uTiles: { value: tiles },
             uTileLine: { value: TILE_LINE[stage.kind] },
+            // Shared by reference with every terrain material (sceneLook.ts).
+            ...lookUniforms,
         },
         transparent: true,
         side: DoubleSide,

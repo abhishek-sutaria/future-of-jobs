@@ -214,7 +214,10 @@ describe('the empty state: one search box, no suggested jobs', () => {
         // Exactly one search box (the hero one) and no other button than Close: no starter jobs.
         expect(qa('[data-career-search]')).toHaveLength(1);
         expect(q('[data-career-search-box="hero"]')).not.toBeNull();
-        expect(qa('[data-career-paths] button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close Career Paths']);
+        // (The kit search field's own clear button, hidden while the box is empty, is part of the box.)
+        const buttons = qa('[data-career-paths] button');
+        expect(buttons.filter((b) => !b.closest('[data-career-search-box]')).map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close Career Paths']);
+        expect(buttons.filter((b) => b.closest('[data-career-search-box]')).map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-hidden')])).toEqual([['Clear search', 'true']]);
         for (const t of ['Registered Nurses', 'Electricians', 'Accountants and Auditors']) expect(dialog.textContent).not.toContain(t);
         expect(q('header')!.querySelector('[data-career-search]')).toBeNull();
         // 16px text on a phone (no iOS zoom), larger on a desktop.
@@ -398,7 +401,8 @@ describe('walking a path', () => {
         await click(q('[data-career-card="11-3031"]')!);
         await until(() => centreSoc() === '11-3031', 'Financial Managers');
         await loaded();
-        const steps = () => qa('[data-testid="career-trail"] li').map((li) => li.textContent);
+        // A step that is leaving fades out (kit Breadcrumb): aria-hidden and inert until it is gone.
+        const steps = () => qa('[data-testid="career-trail"] li:not([aria-hidden="true"])').map((li) => li.textContent);
         expect(steps()).toEqual(['Accountants and Auditors', 'Financial Examiners', 'Financial Managers']);
         expect(q('[data-testid="career-trail"] [aria-current="step"]')!.textContent).toBe('Financial Managers');
         await expectExactlyTheData('11-3031', DEFAULT_SHOWN, 'desktop');
@@ -483,8 +487,10 @@ describe('opening and closing', () => {
             expect(b.getAttribute('aria-label')).toBe('Career Paths');
             // Label beside the icon from 1024px up, the icon alone (named by aria-label) below.
             expect(b.querySelector('svg')).not.toBeNull();
-            expect(b.querySelector('span')!.textContent).toBe('Career Paths');
-            expect(b.querySelector('span')!.className).toBe('hidden lg:inline');
+            // On desktop it is a Button Group item (revamp Step 2), which wraps its content in a span: the label is the innermost one.
+            const label = [...b.querySelectorAll('span')].find((s) => s.children.length === 0)!;
+            expect(label.textContent).toBe('Career Paths');
+            expect(label.className).toBe('hidden lg:inline');
         }
         phone = false;
         await act(async () => root.render(<Header {...props} />));

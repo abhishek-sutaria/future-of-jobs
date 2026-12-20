@@ -20,6 +20,14 @@
  * full title needs, measured with the page's own fonts. Narrower (phones,
  * landscape phones, tablets): the groups stacked under the centre card with
  * short vertical connectors.
+ *
+ * Revamp Step 4 (looks only; same content, order and rules): the background is
+ * one still picture of the landscape in its lines-only look, dimmed
+ * (world/CareerBackdropCapture; no render loop runs); the centre card's three
+ * figures sit in kit Stat Card tiles; each group is a kit Animated List (plain
+ * list semantics, each card still its own button, desktop cards at the
+ * layout's places); the trail is the kit Breadcrumb; the search is the kit
+ * Search Field, still a combobox with the same list.
  */
 
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -70,7 +78,12 @@ import {
 } from '../../utils/careerPathsLayout';
 import { PATHS_TEXT } from '../../utils/mapPaths';
 import { CloseButton } from '../ui/CloseButton';
-import { IconArrowRight, IconCareerPaths, IconSearch } from '../ui/Icons';
+import { IconArrowRight, IconCareerPaths } from '../ui/Icons';
+import { SearchField } from '../kit/SearchField';
+import { Breadcrumb as KitBreadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '../kit/Breadcrumb';
+import { StatTile } from '../kit/StatCards';
+import AnimatedList, { type AnimatedListItem } from '../kit/AnimatedList';
+import { useCareerBackdrop } from '../world/careerBackdrop';
 
 interface Props {
     /** Tests only: the content width to lay out for (jsdom measures nothing). */
@@ -143,6 +156,7 @@ export default function CareerPathsView({ layoutWidth }: Props) {
     const titleId = useId();
     const subtitleId = useId();
     const measure = useTextMeasure();
+    const backdrop = useCareerBackdrop();
 
     // ── Data: the centre job's stored links (lazy chunk) ──
     const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -328,8 +342,19 @@ export default function CareerPathsView({ layoutWidth }: Props) {
             className="fixed inset-0 flex flex-col bg-gray-950 text-gray-200 focus:outline-none"
             style={{ zIndex: Z.page }}
         >
+            {backdrop && (
+                // The landscape in lines only, still and dimmed behind everything.
+                <img
+                    src={backdrop}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    data-testid="career-backdrop"
+                    className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover opacity-25 transition-opacity duration-500 ease-out starting:opacity-0 motion-reduce:transition-none"
+                />
+            )}
             {centre ? (
-                <header className={`flex-none border-b border-white/[0.06] pt-[calc(0.75rem+var(--safe-top))] pb-3 ${padX}`}>
+                <header className={`relative flex-none border-b border-white/[0.06] pt-[calc(0.75rem+var(--safe-top))] pb-3 ${padX}`}>
                     <div className="flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2">
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                             <span className="hidden sm:flex w-9 h-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 border border-cyan-400/20 text-cyan-300" aria-hidden="true">
@@ -349,14 +374,14 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                 </header>
             ) : (
                 // Nothing chosen yet: only the close button up here; the title and the one search box are the page.
-                <header className={`flex-none flex justify-end pt-[calc(0.75rem+var(--safe-top))] ${padX}`}>
+                <header className={`relative flex-none flex justify-end pt-[calc(0.75rem+var(--safe-top))] ${padX}`}>
                     <CloseButton onClick={() => close()} label="Close Career Paths" />
                 </header>
             )}
 
             <main
                 ref={mainRef}
-                className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-5 md:pt-6 ${padX}`}
+                className={`relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar pt-5 md:pt-6 ${padX}`}
                 style={{ paddingBottom: Math.max(20, footerH) }}
                 aria-busy={centreSoc != null && !ready && !failed}
             >
@@ -434,7 +459,7 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                 {!desktop && <Attribution className="mx-auto max-w-[640px] mt-8 text-[11px] text-gray-400 leading-relaxed" />}
             </main>
 
-            <footer ref={footerRef} className={`flex-none border-t border-white/[0.06] pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] ${padX}`}>
+            <footer ref={footerRef} className={`relative flex-none border-t border-white/[0.06] pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] ${padX}`}>
                 <p className="text-[11px] text-gray-400 leading-snug" data-testid="career-source-line">
                     {CAREER_PATHS_SOURCE_LINE}
                 </p>
@@ -478,27 +503,36 @@ function Trail({ trail, onStep }: { trail: readonly string[]; onStep: (i: number
         if (el) el.scrollLeft = el.scrollWidth;
     }, [trail]);
     return (
-        <nav aria-label="Your path" className="mt-3" data-testid="career-trail">
-            <ol ref={listRef} className="flex items-center gap-1 text-xs flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <KitBreadcrumb aria-label="Your path" className="mt-3" data-testid="career-trail">
+            <BreadcrumbList
+                ref={listRef}
+                maxItems={Infinity}
+                className="gap-1 text-xs flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
                 {trail.map((soc, i) => {
                     const last = i === trail.length - 1;
                     return (
-                        <li key={`${i}-${soc}`} className="flex items-center gap-1 shrink-0">
-                            {i > 0 && <IconArrowRight size={12} className="text-gray-400" aria-hidden="true" />}
+                        <BreadcrumbItem key={`${i}-${soc}`} className="shrink-0">
+                            {i > 0 && <BreadcrumbSeparator className="text-gray-400 [&>svg]:size-3" />}
                             {last ? (
-                                <span aria-current="step" className="px-2.5 py-1.5 rounded-md bg-white/[0.07] text-white font-medium">
+                                <BreadcrumbPage aria-current="step" className="min-h-0 px-2.5 py-1.5 rounded-md bg-white/[0.07] text-white font-medium">
                                     {titleOf(soc)}
-                                </span>
+                                </BreadcrumbPage>
                             ) : (
-                                <button type="button" onClick={() => onStep(i)} className="px-2.5 py-1.5 min-h-[32px] [@media(pointer:coarse)]:min-h-[44px] rounded-md text-gray-400 hover:text-white hover:bg-white/[0.06] transition-colors">
-                                    {titleOf(soc)}
-                                </button>
+                                <BreadcrumbLink
+                                    className="px-2.5 py-1.5 min-h-[32px] [@media(pointer:coarse)]:min-h-[44px] rounded-md text-gray-400 hover:text-white hover:bg-white/[0.06]"
+                                    render={(p) => (
+                                        <button {...(p as unknown as React.ButtonHTMLAttributes<HTMLButtonElement>)} type="button" onClick={() => onStep(i)}>
+                                            {titleOf(soc)}
+                                        </button>
+                                    )}
+                                />
                             )}
-                        </li>
+                        </BreadcrumbItem>
                     );
                 })}
-            </ol>
-        </nav>
+            </BreadcrumbList>
+        </KitBreadcrumb>
     );
 }
 
@@ -522,6 +556,8 @@ function Highlight({ text, query }: { text: string; query: string }) {
     return <>{parts}</>;
 }
 
+type SearchInputProps = NonNullable<React.ComponentProps<typeof SearchField>['inputProps']>;
+
 /** About eight results show at once; the rest scroll. */
 const LIST_MAX_H = 440;
 
@@ -532,22 +568,23 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
     const [active, setActive] = useState(0);
     const [room, setRoom] = useState<number | null>(null);
     const listId = useId();
-    const inputRef = useRef<HTMLInputElement>(null);
+    const boxRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
+    const escClosing = useRef(false);
     const matches = useMemo(() => (query.trim().length > 1 ? searchRoles(getRoleEntries(jobs), query) : []), [query, jobs]);
     const expanded = open && query.trim().length > 1;
     const hero = variant === 'hero';
 
     // The list fits above a phone's keyboard: the room under the box in the visible part of the page.
     const measureRoom = () => {
-        const el = inputRef.current;
+        const el = boxRef.current;
         const vv = typeof window !== 'undefined' ? window.visualViewport : null;
         if (!el || !vv) return;
         setRoom(Math.floor(vv.offsetTop + vv.height - el.getBoundingClientRect().bottom - 16));
     };
     useEffect(() => {
         const vv = window.visualViewport;
-        const el = inputRef.current;
+        const el = boxRef.current;
         if (!vv || !el) return;
         const onResize = () => setRoom(Math.floor(vv.offsetTop + vv.height - el.getBoundingClientRect().bottom - 16));
         vv.addEventListener('resize', onResize);
@@ -568,55 +605,67 @@ function SearchBox({ onPick, variant, scale, autoFocus = false }: { onPick: (e: 
     };
     const maxH = room == null ? LIST_MAX_H : Math.max(140, Math.min(LIST_MAX_H, room));
     return (
-        <div className="relative" data-career-search-box={variant}>
-            <IconSearch size={hero ? 18 : 14} className={`absolute top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none ${hero ? 'left-4' : 'left-3'}`} aria-hidden="true" />
-            <input
-                ref={inputRef}
-                type="text"
-                role="combobox"
-                data-career-search
+        <div
+            ref={boxRef}
+            className="relative"
+            data-career-search-box={variant}
+            // The kit field clears its text on Esc; here Esc with the list open only closes the list (as before).
+            onKeyDownCapture={(e) => {
+                escClosing.current = e.key === 'Escape' && expanded;
+            }}
+        >
+            <SearchField
                 aria-label="Search 830 jobs for career paths"
-                aria-expanded={expanded}
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={expanded && matches[active] ? `${listId}-${active}` : undefined}
                 placeholder="Search 830 jobs…"
-                autoFocus={autoFocus}
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="search"
+                shape="rounded"
                 value={query}
-                onChange={(e) => {
-                    setQuery(e.target.value);
+                onChange={(v) => {
+                    if (v === '' && escClosing.current) return;
+                    setQuery(v);
                     setActive(0);
                     setOpen(true);
                 }}
-                onFocus={() => {
-                    setOpen(true);
-                    measureRoom();
-                }}
-                onBlur={() => setOpen(false)}
-                onKeyDown={(e) => {
-                    if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        setOpen(true);
-                        setActive((a) => Math.min(a + 1, Math.max(0, matches.length - 1)));
-                    } else if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        setActive((a) => Math.max(0, a - 1));
-                    } else if (e.key === 'Enter' && expanded && matches[active]) {
-                        e.preventDefault();
-                        choose(matches[active]);
-                    } else if (e.key === 'Escape' && expanded) {
-                        e.stopPropagation();
-                        setOpen(false);
-                    }
-                }}
-                className={
+                fieldClassName={
                     hero
-                        ? 'block w-full h-14 pl-12 pr-4 rounded-2xl border border-white/[0.1] bg-white/[0.04] text-base md:text-lg text-gray-100 placeholder-gray-400 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)] focus:outline-none focus:border-cyan-400/40 focus:bg-white/[0.06] focus:ring-4 focus:ring-cyan-400/10 transition-[border-color,background-color,box-shadow] duration-200'
-                        : 'block w-full pl-9 pr-3 py-2.5 min-h-[44px] rounded-lg border border-white/[0.08] bg-white/[0.03] text-base md:text-sm text-gray-200 placeholder-gray-400 focus:outline-none focus:border-white/20 focus:bg-white/[0.05] focus:ring-2 focus:ring-cyan-400/10 transition-colors'
+                        ? 'h-14 rounded-2xl px-3 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)]'
+                        : 'min-h-[44px] rounded-lg'
                 }
+                inputClassName={hero ? 'text-base md:text-lg' : 'text-base md:text-sm'}
+                inputProps={{
+                    role: 'combobox',
+                    // React's own autofocus, on mount (desktop only, see heroAutoFocus).
+                    autoFocus,
+                    'data-career-search': '',
+                    'aria-expanded': expanded,
+                    'aria-controls': listId,
+                    'aria-autocomplete': 'list',
+                    'aria-activedescendant': expanded && matches[active] ? `${listId}-${active}` : undefined,
+                    autoComplete: 'off',
+                    spellCheck: false,
+                    enterKeyHint: 'search',
+                    onFocus: () => {
+                        setOpen(true);
+                        measureRoom();
+                    },
+                    onBlur: () => setOpen(false),
+                    onKeyDown: (e) => {
+                        escClosing.current = false;
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            setOpen(true);
+                            setActive((a) => Math.min(a + 1, Math.max(0, matches.length - 1)));
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setActive((a) => Math.max(0, a - 1));
+                        } else if (e.key === 'Enter' && expanded && matches[active]) {
+                            e.preventDefault();
+                            choose(matches[active]);
+                        } else if (e.key === 'Escape' && expanded) {
+                            e.stopPropagation();
+                            setOpen(false);
+                        }
+                    },
+                } as SearchInputProps}
             />
             {expanded && (
                 <ul
@@ -693,7 +742,7 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
             data-testid="career-centre"
             data-soc={centre.soc}
             style={style}
-            className="rounded-2xl border border-cyan-400/25 bg-gradient-to-b from-cyan-500/[0.07] to-white/[0.02] shadow-[0_0_0_1px_rgba(34,211,238,0.05),0_12px_40px_-12px_rgba(0,0,0,0.6)] px-5 py-4 md:px-6 md:py-5 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
+            className="rounded-2xl border border-cyan-400/25 bg-gray-950 bg-gradient-to-b from-cyan-500/[0.07] to-white/[0.02] shadow-[0_0_0_1px_rgba(34,211,238,0.05),0_12px_40px_-12px_rgba(0,0,0,0.6)] px-5 py-4 md:px-6 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60"
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -714,21 +763,22 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
                     </div>
                 )}
             </div>
-            <dl className="mt-auto pt-3 grid grid-cols-3 gap-3 md:gap-4">
-                <div className="min-w-0">
+            {/* The three figures in kit Stat Card tiles (same text; the card's height is the layout's). */}
+            <dl className="mt-auto pt-2 grid grid-cols-3 gap-2 md:gap-3">
+                <StatTile className="px-2.5 py-1.5">
                     <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Median pay</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100 tabular-nums" data-testid="career-centre-pay">{centre.median}</dd>
                     <dd className="text-[11px] text-gray-400">{centre.median === NO_DATA ? 'BLS publishes none' : 'a year, BLS May 2025'}</dd>
-                </div>
-                <div className="min-w-0">
+                </StatTile>
+                <StatTile className="px-2.5 py-1.5">
                     <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">AI Exposure</dt>
                     <dd className="text-sm md:text-base font-semibold tabular-nums flex items-center gap-1.5" style={{ color: centre.ai.color }} data-testid="career-centre-ai" data-band={centre.ai.band}>
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: centre.ai.color }} aria-hidden="true" />
                         {centre.ai.percentText}
                     </dd>
                     <dd className="text-[11px] text-gray-400">{centre.ai.band === 'not scored' ? 'no published score' : `${centre.ai.band} on the map`}</dd>
-                </div>
-                <div className="min-w-0">
+                </StatTile>
+                <StatTile className="px-2.5 py-1.5">
                     <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Level</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100" data-testid="career-centre-zone">
                         {ready ? (centre.zone != null ? `Job Zone ${centre.zone}` : centre.zoneText.replace('Job Zone: ', '')) : '…'}
@@ -736,7 +786,7 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
                     <dd className="text-[11px] text-gray-400 leading-snug" title={ready ? centre.zoneText : undefined}>
                         {ready ? (centre.zone != null ? centre.zoneText.replace(/^Job Zone \d: /, '') : 'O*NET Job Zone') : 'loading'}
                     </dd>
-                </div>
+                </StatTile>
             </dl>
             {absent.length > 0 && (
                 <p className="mt-2 text-[11px] leading-4 text-gray-400" data-testid="career-absent">
@@ -795,8 +845,9 @@ function CardButton({ card, style, onHot, onWalk, hot }: CardProps & { card: Car
             onFocus={() => onHot(card.soc)}
             onBlur={() => onHot(null)}
             style={style}
-            className={`group w-full text-left rounded-xl border px-3 py-2 flex flex-col justify-between gap-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 ${
-                hot === card.soc ? 'border-white/25 bg-white/[0.07]' : 'border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]'
+            // The kit Animated List item under it is the tile; the button keeps the hover edge.
+            className={`group w-full text-left rounded-xl border px-3 py-2 flex flex-col justify-between gap-0.5 transition-colors motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 ${
+                hot === card.soc ? 'border-white/25 bg-white/[0.04]' : 'border-transparent'
             } ${style ? '' : 'min-h-[60px]'}`}
         >
             <span className="flex items-start gap-2 min-w-0">
@@ -859,6 +910,25 @@ function GroupGlyph({ group }: { group: CareerGroupId }) {
     );
 }
 
+/** Kit Animated List settings shared by both layouts: a plain list of buttons, no frame, no scroll of its own. */
+const LIST_KIT = {
+    semantics: 'list',
+    frame: false,
+    showGradients: false,
+    displayScrollbar: false,
+    maxHeight: 'none',
+    width: '100%',
+    radius: 12,
+    gap: 8,
+    animation: 'pop',
+    animateOnce: true,
+    stagger: 0.035,
+    viewportClassName: '!p-0 !overflow-visible',
+    itemClassName: '!p-0 !gap-0 cursor-default',
+} as const;
+
+const listItems = (cards: readonly CareerCard[]): AnimatedListItem[] => cards.map((c) => ({ id: c.soc, title: c.title }));
+
 function DesktopLists({ layout, groups, levels, ...cardProps }: CardProps & { layout: DesktopLayout; groups: Record<CareerGroupId, CareerCard[]>; levels: boolean }) {
     const rectOf = new Map(layout.cards.map((c) => [c.soc, c.rect]));
     const seen = new Set<CareerGroupId>();
@@ -873,18 +943,30 @@ function DesktopLists({ layout, groups, levels, ...cardProps }: CardProps & { la
                     </div>
                 );
             })}
-            {DESKTOP_ORDER.filter((g) => groups[g].length > 0).map((g) => (
-                <ul key={g} aria-label={`${GROUP_LABEL[g]}, ${groups[g].length} ${groups[g].length === 1 ? 'job' : 'jobs'}`} data-career-list={g}>
-                    {groups[g].map((card) => {
-                        const r = rectOf.get(card.soc)!;
-                        return (
-                            <li key={card.soc} className="absolute" style={{ left: r.x, top: r.y, width: r.w, height: r.h }}>
-                                <CardButton card={card} style={{ height: r.h }} {...cardProps} />
-                            </li>
-                        );
-                    })}
-                </ul>
-            ))}
+            {DESKTOP_ORDER.filter((g) => groups[g].length > 0).map((g) => {
+                const list = groups[g];
+                return (
+                    // One kit list per group over the whole stage; each card sits at its layout place.
+                    <div key={g} role="group" aria-label={`${GROUP_LABEL[g]}, ${list.length} ${list.length === 1 ? 'job' : 'jobs'}`} data-career-list={g} className="contents">
+                        <AnimatedList
+                            {...LIST_KIT}
+                            items={listItems(list)}
+                            className="!absolute inset-0 pointer-events-none"
+                            trackClassName="!block"
+                            trackStyle={{ height: layout.height }}
+                            itemClassName={`${LIST_KIT.itemClassName} pointer-events-auto`}
+                            itemStyle={(_item, i) => {
+                                const r = rectOf.get(list[i].soc)!;
+                                return { position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h };
+                            }}
+                            renderItem={(_item, i) => {
+                                const card = list[i];
+                                return <CardButton card={card} style={{ height: rectOf.get(card.soc)!.h }} {...cardProps} />;
+                            }}
+                        />
+                    </div>
+                );
+            })}
         </>
     );
 }
@@ -897,22 +979,27 @@ function StackedLists({ groups, levels, ...cardProps }: CardProps & { groups: Re
         <div className="relative">
             {order.map((g) => {
                 const id = `${baseId}-${g}`;
+                const list = groups[g];
                 return (
                     <section key={g} aria-labelledby={id} className="relative mt-5 pl-6">
                         {/* A short vertical connector from the card above down to this group. */}
                         <span className="absolute left-[11px] -top-5 h-[26px] w-px bg-white/15" aria-hidden="true" />
                         <span className="absolute left-[8px] top-[5px] w-[7px] h-[7px] rounded-full border border-white/25 bg-gray-950" aria-hidden="true" />
-                        <GroupHeading group={g} count={groups[g].length} levels={levels} id={id} />
-                        <ul aria-labelledby={id} className="relative mt-2 space-y-2" data-career-list={g}>
+                        <GroupHeading group={g} count={list.length} levels={levels} id={id} />
+                        <div role="group" aria-labelledby={id} className="relative mt-2" data-career-list={g}>
                             <span className="absolute -left-[13px] -top-1 bottom-[30px] w-px bg-white/15" aria-hidden="true" />
-                            {groups[g].map((card) => (
-                                <li key={card.soc} className="relative">
-                                    <span className="absolute -left-[13px] top-1/2 w-[9px] h-px bg-white/15" aria-hidden="true" />
-                                    <span className={`absolute -left-[6px] top-1/2 -translate-y-1/2 border-y-[3.5px] border-y-transparent border-l-[5px] ${g === 'none' ? 'border-l-slate-500/60' : 'border-l-white/30'}`} aria-hidden="true" />
-                                    <CardButton card={card} {...cardProps} />
-                                </li>
-                            ))}
-                        </ul>
+                            <AnimatedList
+                                {...LIST_KIT}
+                                items={listItems(list)}
+                                renderItem={(_item, i) => (
+                                    <>
+                                        <span className="absolute -left-[13px] top-1/2 w-[9px] h-px bg-white/15" aria-hidden="true" />
+                                        <span className={`absolute -left-[6px] top-1/2 -translate-y-1/2 border-y-[3.5px] border-y-transparent border-l-[5px] ${g === 'none' ? 'border-l-slate-500/60' : 'border-l-white/30'}`} aria-hidden="true" />
+                                        <CardButton card={list[i]} {...cardProps} />
+                                    </>
+                                )}
+                            />
+                        </div>
                     </section>
                 );
             })}

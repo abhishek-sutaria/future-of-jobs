@@ -75,18 +75,18 @@ export const RescoreConfirmModal: React.FC = () => {
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Re-score all roles?" size="sm" layer="top" portal>
-                <p className="text-sm text-gray-400 leading-relaxed">
+                <p className="text-sm text-ink-muted leading-relaxed">
                     This refreshes AI task ratings and year-by-year forecasts for every role on the map.
                     It takes about 4–5 minutes in the background. The new ratings replace the published
                     ones in this browser only; everyone else keeps seeing the published set.
                 </p>
 
-                <div className="mt-4 rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-400/90 mb-1">
+                <div className="mt-4 rounded-xl border border-accent-ink/20 bg-accent-ink/[0.06] px-4 py-3">
+                    <p className="text-caption-2-regular font-semibold uppercase tracking-wider text-accent-ink/90 mb-1">
                         Estimated Claude usage
                     </p>
-                    <p className="text-sm text-gray-200 font-medium">{formatRescoreCostSummary(estimate)}</p>
-                    <p className="mt-1.5 text-[11px] text-gray-400 leading-relaxed">
+                    <p className="text-sm text-ink-secondary font-medium">{formatRescoreCostSummary(estimate)}</p>
+                    <p className="mt-1.5 text-caption-2-regular text-ink-muted leading-relaxed">
                         ~{estimate.inputTokens.toLocaleString()} input + ~{estimate.outputTokens.toLocaleString()}{' '}
                         output tokens across {estimate.totalTasks} O*NET tasks. Actual cost depends on your
                         Anthropic plan and response length.
@@ -94,11 +94,11 @@ export const RescoreConfirmModal: React.FC = () => {
                 </div>
 
                 <div className="mt-5">
-                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
                         Your Claude API key
                     </label>
-                    <p className="text-xs text-gray-400 mb-2 leading-relaxed">
-                        Re-scoring bills <span className="text-gray-400">your</span> key so shared app usage
+                    <p className="text-xs text-ink-muted mb-2 leading-relaxed">
+                        Re-scoring bills <span className="text-ink-muted">your</span> key so shared app usage
                         stays low — everything else in the app runs on the built-in key with no setup.
                         Your key is stored only in this browser and sent only to Anthropic, never saved
                         to any account.
@@ -112,14 +112,14 @@ export const RescoreConfirmModal: React.FC = () => {
                             if (inputError) setInputError(null);
                         }}
                         placeholder={hasSavedUserKey ? '••••••••  (saved key will be used if left blank)' : 'sk-ant-...'}
-                        className="dark-field w-full rounded-lg border border-white/10 px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500/40 focus:border-cyan-500/40"
+                        className="dark-field w-full rounded-lg border border-glass-edge-strong px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-accent-ink/40 focus:border-accent-ink/40"
                         autoComplete="off"
                         data-autofocus
                     />
                     {hasSavedUserKey && !inputKey.trim() && (
-                        <p className="mt-2 text-xs text-emerald-400/90">Using your previously saved Claude API key.</p>
+                        <p className="mt-2 text-xs text-exposure-low/90">Using your previously saved Claude API key.</p>
                     )}
-                    {inputError && <p className="mt-2 text-xs text-red-400">{inputError}</p>}
+                    {inputError && <p className="mt-2 text-xs text-exposure-high">{inputError}</p>}
                 </div>
 
                 <div className="mt-6 flex sm:justify-end">
@@ -127,7 +127,7 @@ export const RescoreConfirmModal: React.FC = () => {
                         type="button"
                         disabled={starting}
                         onClick={() => { void handleStart(); }}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white transition-colors text-sm font-semibold"
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-accent hover:bg-accent-deep disabled:opacity-50 text-on-accent transition-colors text-sm font-semibold"
                     >
                         {starting ? 'Starting…' : 'Start re-score'}
                     </button>

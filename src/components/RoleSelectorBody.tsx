@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { useFilterRoles } from '../hooks/useFilterRoles';
 import { ROLE_LIST_DOT_COLOR } from '../config/theme';
+import { SearchField } from './kit/SearchField';
+import { Checkbox } from './kit/Checkbox';
 
 /**
  * Desktop sidebar body: search/actions/count + a flex-1 scrolling list.
@@ -65,13 +67,13 @@ export function RoleFilterChrome({
     return (
         <>
             <div className="p-4 border-b border-gray-700/50">
-                <input
-                    type="text"
+                {/* BoardUI Search Field (kit): the same filter, placeholder and name as the plain input it replaces. */}
+                <SearchField
                     placeholder="Search roles..."
                     aria-label="Search roles"
                     value={searchQuery}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    className="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                    onChange={onSearchChange}
+                    shape="rounded"
                 />
             </div>
 
@@ -118,45 +120,31 @@ export function RoleFilterRow({
     color: string;
     onToggle: () => void;
 }) {
+    // BoardUI Checkbox (kit): the whole row is its label, as the row button was.
     return (
-        <button
-            type="button"
-            role="checkbox"
-            aria-checked={selected}
-            onClick={onToggle}
+        <Checkbox
+            isSelected={selected}
+            onChange={onToggle}
+            data-role-filter-row=""
             className={`
-                w-full block text-left
-                p-3 rounded-lg border transition-all cursor-pointer
+                w-full flex text-left
+                p-3 rounded-lg border transition-all motion-reduce:transition-none
                 ${selected
                     ? 'bg-blue-500/10 border-blue-500/50 shadow-lg shadow-blue-500/20'
                     : 'bg-gray-800/50 border-gray-700/30 hover:border-gray-600'
                 }
             `}
         >
-            <div className="flex items-center gap-3">
-                <div aria-hidden="true" className={`
-                    w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0
-                    ${selected ? 'bg-blue-500 border-blue-500' : 'border-gray-600'}
-                `}>
-                    {selected && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                    )}
-                </div>
-
-                <div
+            <span className="flex items-center gap-3 min-w-0">
+                <span
                     aria-hidden="true"
                     className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: color }}
                 />
-
-                <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${selected ? 'text-white' : 'text-gray-300'}`}>
-                        {title}
-                    </p>
-                </div>
-            </div>
-        </button>
+                <span className={`text-sm font-medium ${selected ? 'text-white' : 'text-gray-300'}`}>
+                    {title}
+                </span>
+            </span>
+        </Checkbox>
     );
 }

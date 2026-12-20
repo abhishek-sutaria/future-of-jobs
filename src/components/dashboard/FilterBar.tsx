@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { IconSearch, IconChevronDown, IconArrowUpDown } from '../ui/Icons';
+import { IconChevronDown, IconArrowUpDown } from '../ui/Icons';
+import { SearchField } from '../kit/SearchField';
 import { CLUSTER_ORDER, type FunctionalCluster } from '../../config/clusters';
 import type { RiskBand } from '../../config/theme';
 import type { DashboardFilters, SortKey, SortDirection } from '../../utils/dashboardSelectors';
@@ -72,14 +73,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     return (
         <div className="flex flex-wrap items-center gap-2 mb-4">
             <div className="relative flex-1 min-w-[200px]">
-                <IconSearch size={14} className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400" />
-                <input
-                    type="text"
+                {/* Kit Search Field (BoardUI): same placeholder, label and debounce. */}
+                <SearchField
                     value={queryInput}
-                    onChange={(e) => setQueryInput(e.target.value)}
+                    onChange={setQueryInput}
                     placeholder="Search by title…"
                     aria-label="Search"
-                    className="dark-field block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:border-white/15 transition-all min-h-[44px]"
+                    shape="rounded"
+                    fieldClassName="min-h-[44px] rounded-lg"
+                    inputClassName="text-sm"
                 />
             </div>
 

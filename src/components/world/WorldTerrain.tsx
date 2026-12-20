@@ -32,6 +32,7 @@ import { WORLD_LAYER } from '../../utils/stageTransition';
 import { SCHOOL_SINK, sinkEase, sinkStep } from '../../utils/stageBake';
 import { peakFilterTargets } from '../../utils/schoolLook';
 import { prefersReducedMotion } from './worldCamera';
+import { landingFocus, lookUniforms } from './sceneLook';
 
 /** Opaque, the peaks draw first and write depth; fading, after a stage that is taking over. */
 const PEAK_ORDER = { opaque: 1, fading: 2 } as const;
@@ -104,6 +105,7 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
         uFade: { value: 1 },
         uMouse: { value: new Vector2(1e6, 1e6) },
         uView: { value: viewUniform },
+        ...lookUniforms,
     }), [scene.layout.regions, scene.layout.families]);
 
     // One instanced geometry + material per region. Built once per layout and
@@ -152,6 +154,9 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
                     uRegionLift: { value: 1 },
                     uHover: { value: -1 },
                     uView: { value: viewUniform },
+                    uFocus: { value: -1 },
+                    uFocusAmt: { value: 0 },
+                    ...lookUniforms,
                 },
             });
             return { code: region.code, peaks, geometry, material, aPeak, aEmph, aOut, outProgress: new Float32Array(n), outTarget: new Float32Array(n), aColor, mesh: null };
@@ -187,7 +192,10 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
 
     const lastYear = useRef<number | null>(null);
     const groundRef = useRef<Mesh>(null);
-    useFrame((_, delta) => {
+    useFrame((state, delta) => {
+        // Fog distances follow the scene's fog (portrait screens see further).
+        const fog = state.scene.fog as { near?: number; far?: number } | null;
+        if (fog?.near != null && fog.far != null) lookUniforms.uFog.value.set(fog.near, fog.far);
         if (sinking.current) {
             // Only while some peak is still on its way: 833 floats, no re-bake.
             const reduced = prefersReducedMotion();
@@ -228,6 +236,8 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
         const { map } = worldView;
         viewUniform.set(map.sx, map.sz, map.tx, map.tz);
         const atRest = isIdentityMap(map);
+        // The landing's shown job, by its region and instance (sceneLook.ts).
+        const focusPeak = landingFocus.key ? scene.peakByKey.get(landingFocus.key) ?? null : null;
         for (const m of regionMeshes) {
             m.material.uniforms.uFade.value = fade;
             m.material.uniforms.uRegionLift.value = lift;
@@ -239,6 +249,8 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
                 m.mesh.renderOrder = fade < 1 ? PEAK_ORDER.fading : PEAK_ORDER.opaque;
             }
             m.material.uniforms.uHover.value = worldPointer.hoverPeakContinent === m.code ? worldPointer.hoverPeakIndex : -1;
+            m.material.uniforms.uFocus.value = focusPeak && focusPeak.entry.continent === m.code ? focusPeak.index : -1;
+            m.material.uniforms.uFocusAmt.value = landingFocus.amount;
         }
         groundUniforms.uFade.value = fade;
         if (groundRef.current) groundRef.current.visible = fade > 0;
