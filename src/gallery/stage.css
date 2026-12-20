@@ -14,6 +14,16 @@ html[data-scene] #root {
 
 .stage-scene { min-height: 100%; background: #0b0d12; }
 
+/* The app shell locks the page. The library is a long list, so this scene scrolls. */
+html[data-scene='library'],
+html[data-scene='library'] body,
+html[data-scene='library'] #root,
+html[data-scene='library'] .stage-scene {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+
 .specimen {
   min-height: 100%;
   display: grid;
@@ -29,8 +39,8 @@ html[data-scene] #root {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.library { padding: 22px; display: grid; gap: 18px; }
-.library section { border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 18px; background: #10131b; }
+.library { padding: 22px; display: grid; gap: 18px; width: 100%; max-width: 100%; min-width: 0; }
+.library section { border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 18px; background: #10131b; min-width: 0; max-width: 100%; overflow-x: auto; }
 .library h2 { margin: 0 0 8px; font-size: 18px; }
 .library .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .gallery-note { color: #b7c0ce; font-size: 13px; line-height: 1.45; }
@@ -40,6 +50,8 @@ html[data-scene] #root {
 .library .bg-primary { background-color: #f3efe6; }
 .library .bg-primary\/10 { background-color: rgba(243, 239, 230, 0.12); }
 .library .text-muted-foreground { color: #c5cdd8; }
+.library .text-primary-foreground { color: #16130f; }
+.library .bg-primary-foreground { background-color: #16130f; }
 
 .stage-reopen {
   min-height: 44px;

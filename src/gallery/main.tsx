@@ -29,7 +29,7 @@ function Gallery() {
     <div className="gallery">
       <aside className="gallery-rail">
         <h1>Component gallery</h1>
-        <p>{moduleCount} app modules, plus the fetched React Bits and 21st.dev pieces.</p>
+        <p>{moduleCount} app modules, plus pieces fetched from React Bits, 21st.dev, beUI, BoardUI, and Bencho.</p>
         <input className="gallery-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search a screen or file" aria-label="Search previews" />
         {groups.map(group => (
           <div className="gallery-group" key={group.name}>

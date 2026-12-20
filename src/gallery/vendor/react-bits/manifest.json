@@ -94,5 +94,116 @@
       "CountUp.tsx"
     ],
     "registry": "https://www.reactbits.dev/r/CountUp-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "StatusMark",
+    "dependencies": [
+      "motion@^12.23.12"
+    ],
+    "files": [
+      "StatusMark/StatusMark.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/StatusMark-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "WarmTooltip",
+    "dependencies": [
+      "react-dom@^19.0.0",
+      "motion@^12.23.12"
+    ],
+    "files": [
+      "WarmTooltip/WarmTooltip.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/WarmTooltip-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "SplitText",
+    "dependencies": [
+      "gsap@^3.13.0",
+      "@gsap/react@^2.1.2"
+    ],
+    "files": [
+      "SplitText/SplitText.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/SplitText-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "RubberSegment",
+    "dependencies": [
+      "motion@^12.23.12"
+    ],
+    "files": [
+      "RubberSegment/RubberSegment.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/RubberSegment-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "GlideSelect",
+    "dependencies": [
+      "@hugeicons/react@^1.1.10",
+      "@hugeicons/core-free-icons@^4.3.3"
+    ],
+    "files": [
+      "GlideSelect/GlideSelect.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/GlideSelect-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "AnimatedList",
+    "dependencies": [
+      "@hugeicons/react@^1.1.10",
+      "@hugeicons/core-free-icons@^4.3.3"
+    ],
+    "files": [
+      "AnimatedList/AnimatedList.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/AnimatedList-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "Counter",
+    "dependencies": [],
+    "files": [
+      "Counter/Counter.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/Counter-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "GradualBlur",
+    "dependencies": [],
+    "files": [
+      "GradualBlur/GradualBlur.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/GradualBlur-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "StaggeredMenu",
+    "dependencies": [
+      "gsap@^3.13.0"
+    ],
+    "files": [
+      "StaggeredMenu/StaggeredMenu.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/StaggeredMenu-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "MagicBento",
+    "dependencies": [
+      "@hugeicons/react@^1.1.10",
+      "@hugeicons/core-free-icons@^4.3.3"
+    ],
+    "files": [
+      "MagicBento/MagicBento.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/MagicBento-TS-TW.json"
   }
 ]

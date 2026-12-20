@@ -17,6 +17,7 @@ import { Sheet } from './vendor/twenty-first/adit-firdaus--sheet/src/components/
 import { Tour } from './vendor/twenty-first/laziekiki--product-tour/src/components/ui/product-tour'
 import GlassmorphismCta from './vendor/twenty-first/mengto--glassmorphism-cta/src/components/ui/glassmorphism-cta'
 import { AuroraBackground } from './vendor/twenty-first/manuarora700--aurora-background/components/ui/aurora-background'
+import { MoreSources } from './MoreSources'
 
 export function Library() {
   const [sheet, setSheet] = useState(false)
@@ -73,6 +74,7 @@ export function Library() {
           <AuroraBackground className="h-48"><span>Aurora Background</span></AuroraBackground>
         </div>
       </section>
+      <MoreSources />
     </div>
   )
 }

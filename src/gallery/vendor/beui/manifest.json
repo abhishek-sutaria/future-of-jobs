@@ -1,0 +1,255 @@
+[
+  {
+    "label": "breadcrumb",
+    "dependencies": [
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [],
+    "files": [
+      "components/motion/breadcrumb.tsx",
+      "components/motion/popover-morph.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-hover-capable.ts",
+      "lib/i18n.tsx",
+      "lib/utils.ts",
+      "components/motion/popover-position.ts",
+      "lib/focusable.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/merge-refs.ts",
+      "lib/layers.ts"
+    ],
+    "url": "https://beui.dev/r/breadcrumb.json"
+  },
+  {
+    "label": "expandable-tabs",
+    "dependencies": [
+      "clsx",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [],
+    "files": [
+      "components/motion/expandable-tabs.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/i18n.tsx",
+      "lib/utils.ts",
+      "lib/layers.ts"
+    ],
+    "url": "https://beui.dev/r/expandable-tabs.json"
+  },
+  {
+    "label": "morphing-search",
+    "dependencies": [
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [
+      "https://beui.dev/r/theme.json"
+    ],
+    "files": [
+      "components/motion/morphing-search.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/hooks/use-on-open.ts",
+      "lib/hooks/use-row-cursor.ts",
+      "lib/i18n.tsx",
+      "lib/utils.ts",
+      "lib/layers.ts"
+    ],
+    "url": "https://beui.dev/r/morphing-search.json"
+  },
+  {
+    "label": "expanding-arrow-button",
+    "dependencies": [
+      "clsx",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [],
+    "files": [
+      "components/motion/expanding-arrow-button.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-hover-capable.ts",
+      "lib/utils.ts"
+    ],
+    "url": "https://beui.dev/r/expanding-arrow-button.json"
+  },
+  {
+    "label": "center-morph-modal",
+    "dependencies": [
+      "@floating-ui/dom",
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [
+      "https://beui.dev/r/theme.json"
+    ],
+    "files": [
+      "components/motion/center-morph-modal.tsx",
+      "components/motion/tooltip.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-focus-trap.ts",
+      "lib/i18n.tsx",
+      "lib/presence-gate.tsx",
+      "lib/scroll-lock.ts",
+      "lib/utils.ts",
+      "components/motion/tooltip/grace.ts",
+      "components/motion/tooltip/positioner.tsx",
+      "components/motion/tooltip/use-position.ts",
+      "components/motion/tooltip-surface.tsx",
+      "lib/dev-warn.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/hooks/use-hover-gesture.ts",
+      "lib/hooks/use-tap-gesture.ts",
+      "lib/merge-refs.ts",
+      "lib/focusable.ts",
+      "lib/layers.ts",
+      "lib/touch.ts"
+    ],
+    "url": "https://beui.dev/r/center-morph-modal.json"
+  },
+  {
+    "label": "animated-toast-stack",
+    "dependencies": [
+      "@floating-ui/dom",
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [
+      "https://beui.dev/r/theme.json"
+    ],
+    "files": [
+      "components/motion/animated-toast-stack.tsx",
+      "components/motion/animated-toast-stack/toast-body.tsx",
+      "components/motion/animated-toast-stack/toast-store.ts",
+      "components/motion/animated-toast-stack/types.ts",
+      "components/motion/animated-toast-stack/use-animated-toast-stack.ts",
+      "components/motion/animated-toast-stack/use-toast-timers.ts",
+      "lib/ease.ts",
+      "lib/i18n.tsx",
+      "lib/sound.tsx",
+      "lib/sounds/error.ts",
+      "lib/sounds/notify.ts",
+      "lib/sounds/pop.ts",
+      "lib/sounds/success.ts",
+      "lib/utils.ts",
+      "components/motion/animated-toast-stack/status-icon.tsx",
+      "components/motion/tooltip.tsx",
+      "lib/audio-context.ts",
+      "lib/sounds/engine.ts",
+      "components/motion/tooltip/grace.ts",
+      "components/motion/tooltip/positioner.tsx",
+      "components/motion/tooltip/use-position.ts",
+      "components/motion/tooltip-surface.tsx",
+      "lib/dev-warn.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/hooks/use-hover-gesture.ts",
+      "lib/hooks/use-tap-gesture.ts",
+      "lib/merge-refs.ts",
+      "lib/layers.ts",
+      "lib/touch.ts"
+    ],
+    "url": "https://beui.dev/r/animated-toast-stack.json"
+  },
+  {
+    "label": "citations",
+    "dependencies": [
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [],
+    "files": [
+      "components/agents/citations.tsx",
+      "components/agents/agent-disclosure.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-favicon.ts",
+      "lib/i18n.tsx",
+      "lib/utils.ts",
+      "lib/favicon.ts"
+    ],
+    "url": "https://beui.dev/r/citations.json"
+  },
+  {
+    "label": "streaming-response",
+    "dependencies": [
+      "@floating-ui/dom",
+      "clsx",
+      "lucide-react",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [
+      "https://beui.dev/r/theme.json"
+    ],
+    "files": [
+      "components/agents/streaming-response.tsx",
+      "components/agents/agent-disclosure.tsx",
+      "components/agents/citations.tsx",
+      "components/agents/icon-swap.tsx",
+      "components/motion/tooltip.tsx",
+      "lib/ease.ts",
+      "lib/hooks/use-copy.ts",
+      "lib/i18n.tsx",
+      "lib/utils.ts",
+      "lib/hooks/use-favicon.ts",
+      "components/motion/tooltip/grace.ts",
+      "components/motion/tooltip/positioner.tsx",
+      "components/motion/tooltip/use-position.ts",
+      "components/motion/tooltip-surface.tsx",
+      "lib/dev-warn.ts",
+      "lib/hooks/use-dismiss.ts",
+      "lib/hooks/use-hover-gesture.ts",
+      "lib/hooks/use-tap-gesture.ts",
+      "lib/merge-refs.ts",
+      "lib/favicon.ts",
+      "lib/layers.ts",
+      "lib/touch.ts"
+    ],
+    "url": "https://beui.dev/r/streaming-response.json"
+  },
+  {
+    "label": "timeline",
+    "dependencies": [
+      "clsx",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [
+      "https://beui.dev/r/theme.json"
+    ],
+    "files": [
+      "components/motion/timeline.tsx",
+      "lib/i18n.tsx",
+      "lib/touch.ts",
+      "lib/utils.ts"
+    ],
+    "url": "https://beui.dev/r/timeline.json"
+  },
+  {
+    "label": "dynamic-island",
+    "dependencies": [
+      "clsx",
+      "motion",
+      "tailwind-merge"
+    ],
+    "registryDependencies": [],
+    "files": [
+      "components/motion/dynamic-island.tsx",
+      "lib/ease.ts",
+      "lib/utils.ts"
+    ],
+    "url": "https://beui.dev/r/dynamic-island.json"
+  }
+]

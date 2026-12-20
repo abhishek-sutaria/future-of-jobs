@@ -19,7 +19,7 @@ export const catalog = [
     scenes: [
       preview('landing', 'Landscape intro', '', 'Move across the contours, then hover the magnetic action. The title resolves in layers, the counts settle once and Explore opens the real landscape.'),
       preview('intro', 'Welcome dialog', 'IntroModal', 'A soft-focus backdrop separates the welcome panel from the scene. The glass rim catches the light as the sheet settles.'),
-      preview('library', 'Fetched library pieces', '', 'Live React Bits and 21st.dev components, copied from their registries. Use this page to inspect Magnet, Spotlight Card, Glass Surface, Shimmer Button, and the other fetched pieces.'),
+      preview('library', 'Fetched library pieces', '', 'Live components fetched from React Bits, 21st.dev, beUI, BoardUI, and Bencho. React Bits Pro source was not available.'),
       preview('motion', 'Interaction studies', '', 'React Bits Magnet, Spotlight Card and Animated Content, with the 21st.dev Shimmer Button.'),
     ],
   },
