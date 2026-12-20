@@ -1,10 +1,19 @@
 import { useCallback, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from '../components/ui/Toast';
 import { looksBinary, isWordDoc } from '../utils/fileText';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+/**
+ * pdf.js is loaded on the first PDF upload, not with the app: it is large and
+ * only My Skills and Startup Ideas use it.
+ */
+async function loadPdfJs() {
+    const [pdfjsLib, worker] = await Promise.all([
+        import('pdfjs-dist'),
+        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = worker.default;
+    return pdfjsLib;
+}
 
 interface UseResumeInputResult {
     resumeText: string;
@@ -36,7 +45,7 @@ export function useResumeInput(): UseResumeInputResult {
         if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
             setIsParsing(true);
             try {
-                const arrayBuffer = await file.arrayBuffer();
+                const [arrayBuffer, pdfjsLib] = await Promise.all([file.arrayBuffer(), loadPdfJs()]);
                 const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
                 let fullText = '';
                 for (let i = 1; i <= pdf.numPages; i++) {
