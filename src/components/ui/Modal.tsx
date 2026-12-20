@@ -108,7 +108,7 @@ function MorphModal({ kit, origin, isOpen, onClose, title, children, chrome, foo
     useEffect(() => {
         if (!isOpen) return;
         const id = requestAnimationFrame(() => {
-            document.querySelector<HTMLElement>(`[aria-labelledby="${CSS.escape(titleId)}"] [data-autofocus]`)?.focus();
+            document.getElementById(titleId)?.closest('[role="dialog"]')?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         });
         return () => cancelAnimationFrame(id);
     }, [isOpen, titleId]);
