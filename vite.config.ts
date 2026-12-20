@@ -25,6 +25,16 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: ['react-simple-maps', 'd3-scale'],
     },
+    // A lazy chunk Rollup names after a library's index file (motion's, shared by
+    // the lazy Help menu, palette and breadcrumb) is renamed, so index-*.js stays
+    // the one main bundle that scripts/audit.mjs measures.
+    build: {
+      rollupOptions: {
+        output: {
+          chunkFileNames: (chunk) => (chunk.name === 'index' ? 'assets/shared-[hash].js' : 'assets/[name]-[hash].js'),
+        },
+      },
+    },
     server: {
       proxy: {
         '/api/bls': {
