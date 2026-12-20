@@ -13,6 +13,8 @@
  * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
  * - `pointer-coarse:min-h-11` (44px) added to the interactive element (the field).
+ * - `inputProps` / `inputClassName` (revamp Step 4): attributes and classes for the <input> itself, so a field can be a
+ *   combobox (role, aria-expanded, aria-activedescendant, keys) as the Career Paths job search is. Defaults unchanged.
  */
 /* ---- source file: components/base/search-field/search-field.tsx ---- */
 "use client";
@@ -25,7 +27,7 @@ import { RiSearchLine } from "./support/icons";
 import { CloseButton } from "./support/close-button";
 import { HintText } from "./support/hint-text";
 import { InputBase } from "./support/input";
-import type { InputSize } from "./support/input";
+import type { InputBaseProps, InputSize } from "./support/input";
 import { Label } from "./support/label";
 import { SpinnerGlyph } from "./support/spinner";
 import { useTemplateCopy } from "./support/template-copy";
@@ -66,6 +68,10 @@ export interface SearchFieldProps extends Omit<AriaSearchFieldProps, "className"
   clearLabel?: string;
   className?: string;
   fieldClassName?: string;
+  /** Extra attributes for the <input> (they win over the field's own). */
+  inputProps?: Omit<InputBaseProps, "size" | "className" | "fieldClassName" | "leadingAddon" | "trailingAddon" | "ref" | "placeholder">;
+  /** Extra classes for the <input>. */
+  inputClassName?: string;
 }
 
 export function SearchField({
@@ -84,6 +90,8 @@ export function SearchField({
   "aria-label": ariaLabel,
   className,
   fieldClassName,
+  inputProps,
+  inputClassName,
   ...props
 }: SearchFieldProps) {
   const localize = useTemplateCopy();
@@ -123,7 +131,8 @@ export function SearchField({
             size={size}
             placeholder={placeholder}
             fieldClassName={cx(shape === "pill" && "rounded-full", "pointer-coarse:min-h-11", fieldClassName)}
-            className="[&::-webkit-search-cancel-button]:hidden"
+            {...inputProps}
+            className={cx("[&::-webkit-search-cancel-button]:hidden", inputClassName)}
             leadingAddon={
               // The icon and the light share one 20px box and cross-fade.
               <span aria-hidden className="relative ms-1 size-5 shrink-0">

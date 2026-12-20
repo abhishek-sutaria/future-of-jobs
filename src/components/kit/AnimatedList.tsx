@@ -11,6 +11,12 @@
  * - Dark theme from FOJ tokens: frame color.glass.fill / color.glass.edge, tiles color.surface.raised to color.ground.inner, well color.surface.active, ink color.ink.primary, muted color.ink.muted, selection ring color.glass.edgeAccent on color.accent.soft (was violet-grey rgba values). The light theme is left as published (unused).
  * - The published demo items and their '@hugeicons' imports are removed (the default list is empty; callers pass items), so no icon pack is added.
  * - It already honours prefers-reduced-motion.
+ * - Revamp Step 4, added for the Career Paths cards (defaults keep the published behaviour):
+ *   - `semantics="list"`: a plain list (role list / listitem, no tab stop, no selection, no arrow keys, no ring), for
+ *     items that are their own buttons; the published listbox / option semantics stay the default.
+ *   - `trackClassName` / `trackStyle`: classes and style for the track that holds the items (e.g. two columns), and
+ *     `viewportClassName` for the scroll viewport (e.g. no padding), and `itemStyle` for each item (e.g. an absolute
+ *     place from a layout), so a list can take laid-out places exactly.
  */
 /* ---- source file: AnimatedList/AnimatedList.tsx ---- */
 'use client';
@@ -58,6 +64,11 @@ interface AnimatedListProps {
   className?: string;
   itemClassName?: string;
   style?: CSSProperties;
+  semantics?: 'listbox' | 'list';
+  trackClassName?: string;
+  trackStyle?: CSSProperties;
+  viewportClassName?: string;
+  itemStyle?: (item: AnimatedListItem, index: number) => CSSProperties | undefined;
 }
 
 interface Engine {
@@ -178,6 +189,11 @@ const AnimatedList = ({
   maxHeight = 440,
   className = '',
   itemClassName = '',
+  semantics = 'listbox',
+  trackClassName = '',
+  trackStyle,
+  viewportClassName = '',
+  itemStyle,
   style
 }: AnimatedListProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -195,8 +211,8 @@ const AnimatedList = ({
     items,
     onItemSelect,
     selected,
-    selectOnHover,
-    enableArrowNavigation,
+    selectOnHover: selectOnHover && semantics === 'listbox',
+    enableArrowNavigation: enableArrowNavigation && semantics === 'listbox',
     loop,
     animation,
     animateOnce,
@@ -544,17 +560,17 @@ const AnimatedList = ({
     >
       <div
         ref={viewportRef}
-        className={`${VIEWPORT_CLASS} ${displayScrollbar ? SCROLLBAR_CLASS : BARE_CLASS}`}
-        role="listbox"
-        tabIndex={0}
-        aria-activedescendant={selected >= 0 && selected < items.length ? `${baseId}-${selected}` : undefined}
+        className={`${VIEWPORT_CLASS} ${displayScrollbar ? SCROLLBAR_CLASS : BARE_CLASS} ${viewportClassName}`}
+        role={semantics}
+        tabIndex={semantics === 'listbox' ? 0 : undefined}
+        aria-activedescendant={semantics === 'listbox' && selected >= 0 && selected < items.length ? `${baseId}-${selected}` : undefined}
         style={{
           maxHeight: size(maxHeight),
           maskImage: showGradients ? FADE_MASK : undefined,
           WebkitMaskImage: showGradients ? FADE_MASK : undefined
         }}
       >
-        <div ref={trackRef} className="relative flex flex-col gap-[var(--al-gap)]">
+        <div ref={trackRef} className={`relative flex flex-col gap-[var(--al-gap)] ${trackClassName}`} style={trackStyle}>
           {items.map((item, index) => {
             const entry: AnimatedListEntry = item !== null && typeof item === 'object' ? item : { title: item };
             const isSelected = index === selected;
@@ -566,12 +582,13 @@ const AnimatedList = ({
                 }}
                 id={`${baseId}-${index}`}
                 className={`${ITEM_CLASS} ${itemClassName}`.trim()}
-                role="option"
-                aria-selected={isSelected}
+                style={itemStyle?.(item, index)}
+                role={semantics === 'listbox' ? 'option' : 'listitem'}
+                aria-selected={semantics === 'listbox' ? isSelected : undefined}
                 data-index={index}
                 data-selected={isSelected ? '' : undefined}
-                onPointerEnter={selectOnHover ? () => hover(index) : undefined}
-                onClick={() => choose(item, index)}
+                onPointerEnter={selectOnHover && semantics === 'listbox' ? () => hover(index) : undefined}
+                onClick={semantics === 'listbox' ? () => choose(item, index) : undefined}
               >
                 {renderItem ? (
                   renderItem(item, index, isSelected)
