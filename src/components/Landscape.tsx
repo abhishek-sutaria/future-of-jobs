@@ -10,6 +10,8 @@ import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
 import { LinesBoundary } from './world/LinesBoundary';
 import { CameraRig } from './world/CameraRig';
+import { LandingDirector } from './world/LandingDirector';
+import { useLandingStore } from './landing/landingStore';
 import { useWorldScene } from './world/worldScene';
 import { stopInertia, worldCamera } from './world/worldCamera';
 import { resetWorldView } from './world/worldView';
@@ -60,6 +62,8 @@ export const Landscape: React.FC = () => {
     // The open card picks out its line, and may close from the page, not the canvas.
     const pathsCardKey = useWorldStore((s) => s.pathsCard?.key ?? null);
     const scene = useWorldScene();
+    // The landing holds the scene top-down in lines only, then glides it home (LandingDirector).
+    const landingOn = useLandingStore((s) => s.phase !== 'off');
     const setIsDefaultView = useStore((s) => s.setIsDefaultView);
     const resetViewRequestId = useStore((s) => s.resetViewRequestId);
     const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -137,6 +141,11 @@ export const Landscape: React.FC = () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
     }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection, pathsCardKey]);
+
+    // The landscape arriving after the landing is a moment too: labels mount and settle.
+    useEffect(() => {
+        if (!landingOn) bumpInteraction();
+    }, [landingOn, bumpInteraction]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover
@@ -266,7 +275,8 @@ export const Landscape: React.FC = () => {
         // The Career Paths page covers the whole screen.
         || careerPathsOpen
         || tabHidden
-        || (isMobile && mobileIdle);
+        // The landing's rings drift and its move must finish, so a phone's idle waits for it.
+        || (isMobile && mobileIdle && !landingOn);
 
     return (
         <Canvas
@@ -292,16 +302,17 @@ export const Landscape: React.FC = () => {
 
             <ambientLight intensity={isMobile ? 0.65 : 0.5} />
             <pointLight position={[10, 10, 10]} intensity={1} />
-            {/* Second fill light is desktop-only — on phones it is pure fill cost. */}
-            {!isMobile && <pointLight position={[-10, 10, -10]} intensity={0.5} color="blue" />}
+            {/* No blue side light: the terrain's key light and accent rim are in its shaders (worldShaders LOOK). */}
 
             {/* First, so everything after it draws this frame's camera and view. */}
             <CameraRig controlsRef={controlsRef} homeDistance={framingDistance(initialFraming)} scene={scene} />
+            {landingOn && <LandingDirector controlsRef={controlsRef} home={initialFraming} />}
             <WorldTerrain scene={scene} isMobile={isMobile} />
             <StageTerrain scene={scene} isMobile={isMobile} />
-            <StagePins />
+            {/* Peak labels and pins wait for the landscape: the landing's map is lines only. */}
+            {!landingOn && <StagePins />}
             <SchoolRings scene={scene} />
-            <WorldMarkers scene={scene} />
+            {!landingOn && <WorldMarkers scene={scene} />}
             <LinesBoundary>
                 {pathsSelection && (
                     <React.Suspense fallback={null}>

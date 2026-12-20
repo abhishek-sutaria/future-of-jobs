@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Landscape } from './components/Landscape';
 import { UI } from './components/UI';
 import { MapView } from './components/MapView';
@@ -11,6 +11,10 @@ import { WebGLFallback } from './components/WebGLFallback';
 import { useStore } from './store';
 import { useUserStore } from './userStore';
 import { useSchoolShortcut } from './hooks/useSchoolShortcut';
+import { useLandingStore } from './components/landing/landingStore';
+
+// The first screen, in its own chunk (revamp Step 2): only a first visit to the map needs it.
+const Landing = lazy(() => import('./components/landing/Landing'));
 
 /**
  * Feature-detect WebGL before mounting the 3D canvas.
@@ -44,6 +48,12 @@ function App() {
   const hydrateUserSession = useUserStore((state) => state.hydrateUserSession);
   const route = useStore((state) => state.route);
   const syncRouteFromLocation = useStore((state) => state.syncRouteFromLocation);
+  const landingOn = useLandingStore((state) => state.phase !== 'off');
+
+  // No 3D scene to land on: straight to the app, as if the landing had been closed.
+  useEffect(() => {
+    if (!webglSupported) useLandingStore.getState().finish();
+  }, [webglSupported]);
 
   useEffect(() => {
     hydrateAIConfig();
@@ -108,7 +118,12 @@ function App() {
         {mapView === 'tasks' && <TaskSplitView />}
       </div>
 
-      <UI dashboardOpen={route === 'dashboard'} />
+      <UI dashboardOpen={route === 'dashboard'} landingOpen={landingOn} />
+      {landingOn && webglSupported && (
+        <Suspense fallback={null}>
+          <Landing />
+        </Suspense>
+      )}
       {route === 'dashboard' && <DashboardPage />}
       <RescoreConfirmModal />
       {/* Portalled to <body>, above everything; lazy (its view and data load on first open). */}

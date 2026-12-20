@@ -17,6 +17,7 @@ import { useFieldOccupation, useOccupationRole } from '../hooks/useOccupationRol
 import { MAP_TITLE_TO_SOC } from '../utils/onet';
 import { Legend } from './Legend';
 import { Header } from './Header';
+import { JobCommandPalette } from './JobCommandPalette';
 import { YearSlider } from './YearSlider';
 import { JobDetailPanel } from './JobDetailPanel';
 import { OccupationPanel } from './OccupationPanel';
@@ -40,14 +41,17 @@ interface UIProps {
      * screen readers and unreachable by click/tab, since a full-page view is
      * covering it visually. */
     dashboardOpen: boolean;
+    /** True while the landing (components/landing) is the first screen: the chrome waits, inert and hidden, then fades in. */
+    landingOpen?: boolean;
 }
 
-export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
+export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) => {
     const selectedJob = useStore((state) => state.selectedJob);
     const setSelectedJob = useStore((state) => state.setSelectedJob);
     const mapView = useStore((state) => state.mapView);
     const selectedOccupationSoc = useWorldStore((state) => state.selectedOccupationSoc);
     const closeOccupation = useWorldStore((state) => state.closeOccupation);
+    const openRole = useWorldStore((state) => state.openRole);
     // A scored BLS occupation opens the same role panel as a Kelley role, as a
     // Job built from its published data (hooks/useOccupationRole). An unscored
     // one keeps the numbers-only OccupationPanel and never reaches Claude.
@@ -60,6 +64,8 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
     const [showMethodologyModal, setShowMethodologyModal] = useState(false);
     const [showStudentGuide, setShowStudentGuide] = useState(false);
     const [showHealthCheck, setShowHealthCheck] = useState(false);
+    // IntroModal no longer opens on its own (the landing is the first screen); Help reopens it.
+    const [showIntro, setShowIntro] = useState(false);
     const [tourActive, setTourActive] = useState(false);
     const [roleFilterOpen, setRoleFilterOpen] = useState(false);
     // Phone chrome: a narrow or a short screen (a phone on its side).
@@ -212,8 +218,12 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
         // whole subtree from the accessibility tree and blocks all pointer/
         // keyboard interaction — the belt to the individual suppressions
         // already applied to IntroModal/RescoreConfirmModal/tour.
-        <div inert={dashboardOpen}>
-            <IntroModal />
+        <div
+            inert={dashboardOpen || landingOpen}
+            data-landing-chrome={landingOpen ? 'hidden' : undefined}
+            style={{ opacity: landingOpen ? 0 : 1, visibility: landingOpen ? 'hidden' : 'visible', transition: 'opacity 600ms var(--ease-foj)' }}
+        >
+            <IntroModal isOpen={showIntro} onClose={() => setShowIntro(false)} />
             <MethodologyModal isOpen={showMethodologyModal} onClose={() => setShowMethodologyModal(false)} />
             {showStudentGuide && (
                 <ErrorBoundary fallback={<></>}>
@@ -233,7 +243,10 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen }) => {
                 onOpenStudentGuide={() => setShowStudentGuide(true)}
                 onOpenHealthCheck={() => setShowHealthCheck(true)}
                 onShowMethodology={() => setShowMethodologyModal(true)}
+                onOpenIntro={() => setShowIntro(true)}
             />
+            {/* Cmd/Ctrl+K: the header's job search in the 21st command palette (Cmd/Ctrl+S stays the IU school filter). */}
+            <JobCommandPalette onSelectRole={openRole} />
 
             {mapView !== 'globe' && (
                 isMobile ? (

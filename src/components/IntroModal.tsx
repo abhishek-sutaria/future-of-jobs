@@ -10,20 +10,22 @@ import { INTRO_CLOSED_EVENT } from '../utils/installTip';
 
 const STORAGE_KEY = UI.INTRO_STORAGE_KEY;
 
-export const IntroModal: React.FC = () => {
-    const [dismissed, setDismissed] = React.useState(() => !!localStorage.getItem(STORAGE_KEY));
+/**
+ * What the map shows: terrain height, colour, and the role panel. Until
+ * revamp Step 2 this opened by itself on a first visit; the landing
+ * (components/landing) is now the first screen and does what closing this
+ * did (remember the visit, fire INTRO_CLOSED_EVENT). This stays reachable
+ * from the Help menu, with the same content.
+ */
+export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen: requested, onClose }) => {
     const route = useStore((s) => s.route);
 
-    // This modal explains 3D terrain and marker colour — entirely irrelevant
-    // (and, since IntroModal previously had no external close path at all,
-    // previously unsuppressable) on the dashboard. A first-time visitor who
-    // deep-links straight to /dashboard should not see it; it still shows,
-    // once, the first time they return to the map.
-    const isOpen = !dismissed && route !== 'dashboard';
+    // Irrelevant on the dashboard, as before.
+    const isOpen = requested && route !== 'dashboard';
 
     const handleClose = () => {
         localStorage.setItem(STORAGE_KEY, '1');
-        setDismissed(true);
+        onClose();
         // The iPhone install tip waits for this, so it never shows under the intro.
         window.dispatchEvent(new Event(INTRO_CLOSED_EVENT));
     };

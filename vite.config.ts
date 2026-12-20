@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { blsScoresPlugin } from './scripts/lib/blsScoresPlugin'
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
   const hasDefaultClaudeKey = Boolean(env.ANTHROPIC_API_KEY) || env.FOJ_MOCK_CLAUDE === '1'
   return {
     plugins: [react(), blsScoresPlugin(), devApiPlugin(env)],
+    // jsdom stand-ins for the observers the copied kit components create (src/test/setup.ts).
+    test: { setupFiles: ['./src/test/setup.ts'] },
     define: {
       'import.meta.env.VITE_HAS_DEFAULT_CLAUDE_KEY': JSON.stringify(hasDefaultClaudeKey),
     },
