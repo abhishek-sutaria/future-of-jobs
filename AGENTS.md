@@ -1,5 +1,9 @@
 # Agent notes
 
+## Live app is off-limits
+
+Never touch, modify, deploy, or change the live app, the live link (`https://futureofjobs.vercel.app/`), or the production deployment. Production deploys from `main`. Do not merge or push to `main`. Component work, gallery work, and design changes stay on branch `cursor/component-gallery-aa0d` and pull request 116.
+
 ## Cursor Cloud specific instructions
 
 - **App:** Vite + React SPA (`npm run dev`). No database/Docker. Claude calls go through `/api/claude/messages`: `api/claude.ts` on Vercel, and the very same handler (`api/_lib/gateway.ts`) under `npm run dev` via `scripts/lib/devApiPlugin.ts`. `FOJ_MOCK_CLAUDE=1 npm run dev` swaps Claude and Supabase for an in-memory mock (`scripts/lib/mockAiBackend.ts`; no key, no real call; `GET /__mock/claude-calls` lists what Claude was asked, `POST /__mock/reset` clears it). Add `FOJ_RATE_PER_HOUR=3` to see the limit message quickly.
