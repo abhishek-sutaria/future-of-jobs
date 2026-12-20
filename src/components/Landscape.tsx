@@ -11,6 +11,7 @@ import { StageTerrain } from './world/StageTerrain';
 import { LinesBoundary } from './world/LinesBoundary';
 import { CameraRig } from './world/CameraRig';
 import { LandingDirector } from './world/LandingDirector';
+import { CareerBackdropCapture } from './world/CareerBackdropCapture';
 import { useLandingStore } from './landing/landingStore';
 import { useWorldScene } from './world/worldScene';
 import { stopInertia, worldCamera } from './world/worldCamera';
@@ -312,6 +313,8 @@ export const Landscape: React.FC = () => {
             {/* Peak labels and pins wait for the landscape: the landing's map is lines only. */}
             {!landingOn && <StagePins />}
             <SchoolRings scene={scene} />
+            {/* One still lines-only frame for the Career Paths page's background (no loop). */}
+            <CareerBackdropCapture />
             {!landingOn && <WorldMarkers scene={scene} />}
             <LinesBoundary>
                 {pathsSelection && (
