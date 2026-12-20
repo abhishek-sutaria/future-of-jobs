@@ -107,9 +107,9 @@
   --color-file-upload-icon-background: var(--color-surface-hover);
   --color-file-upload-icon-foreground: var(--color-ink-muted);
   --color-file-upload-icon-foreground-hover: var(--color-accent-ink);
-  --color-notification-success-foreground: var(--color-success);
-  --color-notification-error-foreground: var(--color-danger);
-  --color-chart-8-active: var(--color-warning);
+  --color-notification-success-foreground: var(--color-exposure-low);
+  --color-notification-error-foreground: var(--color-exposure-high);
+  --color-chart-8-active: var(--color-exposure-mid);
 
   /* Shape and depth */
   --radius-2lg: 10px;
@@ -296,6 +296,10 @@
  * above a chat composer. The label reuses the ai-chat-text-shimmer travel;
  * its base/highlight both derive from the tone the component sets via
  * --bui-agent-thinking-tone, so every tone shimmers consistently. */
+/* FOJ: a default for the tone the component sets inline (the muted ink it uses for "subtle"). */
+.bui-agent-thinking {
+  --bui-agent-thinking-tone: var(--color-ink-muted);
+}
 .bui-agent-thinking-label {
   color: transparent;
   background-image: linear-gradient(

@@ -26,6 +26,7 @@
  *   phone's safe areas when installed), `py-8` -> `py-4`. Other shadcn names: foreground -> ink,
  *   muted-foreground -> ink-muted, ring -> accent-ink.
  * - `motion-reduce:transition-none` added after its CSS colour transition.
+ * - FOJ `layerProps` / `backdropProps`: extra attributes on the centring layer and the scrim, for the app's print hooks.
  * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
  * - eslint-disable react-hooks/set-state-in-effect for this vendored file (it sets state in an effect, as published).
  */
@@ -221,6 +222,9 @@ export interface CenterMorphModalContentProps {
   panelProps?: Record<string, string>;
   /** FOJ: classes merged onto the centring layer. */
   layerClassName?: string;
+  /** FOJ: extra attributes for the centring layer and the scrim (the app's print hooks). */
+  layerProps?: Record<string, string>;
+  backdropProps?: Record<string, string>;
 }
 
 const CENTER_FOLDED_CLIP =
@@ -254,6 +258,8 @@ export function CenterMorphModalContent({
   zIndex = 100,
   panelProps,
   layerClassName,
+  layerProps,
+  backdropProps,
 }: CenterMorphModalContentProps) {
   const context = useCenterMorphModalContext("CenterMorphModalContent");
   const t = useMessages(
@@ -296,6 +302,7 @@ export function CenterMorphModalContent({
                 aria-label={t("dismiss")}
                 tabIndex={-1}
                 disabled={!dismissible}
+                {...backdropProps}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 // The scrim clears faster than it settles, like the panel.
@@ -320,6 +327,7 @@ export function CenterMorphModalContent({
                   layer stays off the viewport edges. It never takes pointer
                   events, so it carries `inert` alone. */}
               <div
+                {...layerProps}
                 inert={!isPresent}
                 style={{ zIndex }}
                 className={cn("pointer-events-none fixed inset-0 [--pad:1rem] safe-pad flex items-center justify-center overflow-y-auto drop-shadow-2xl", layerClassName)}

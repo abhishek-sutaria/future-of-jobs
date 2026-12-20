@@ -13,6 +13,7 @@
  * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
  * - TILE_TONES: the six gradient tones (blue/orange/purple/pink/sky/emerald) -> one neutral glass tile; they have no FOJ meaning and green / pink / sky already do.
+ * - `StatTile` (revamp Step 3): the plain card's shell exported on its own, for the role panel's four tiles.
  * - Demo data (DEFAULT_STATS, DEFAULT_FOOTER_STATS) left as published; the kit always passes its own `stats`.
  */
 /* ---- source file: components/application/dashboard/stat-cards.tsx ---- */
@@ -20,7 +21,7 @@
 
 import { useTemplateCopy } from "./support/template-copy";
 
-import { useId, useState, type ComponentType, type PointerEvent } from "react";
+import { useId, useState, type ComponentType, type HTMLAttributes, type PointerEvent } from "react";
 import {
   RiArrowDownCircleFill,
   RiArrowUpCircleFill,
@@ -256,6 +257,19 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
       <Tooltip size="md">{hint}</Tooltip>
     </TooltipTrigger>
   ));
+}
+
+/**
+ * FOJ: the plain card's shell (its fill and radius) on its own, for tiles whose
+ * content is not a label / value / delta stat: the role panel's four figures,
+ * each with its own sublabel, gauge or sparkline, test ids and hover text.
+ */
+export function StatTile({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cx("min-w-0 rounded-2xl bg-background-secondary-default", className)} {...rest}>
+      {children}
+    </div>
+  );
 }
 
 function PlainStatCard({ stat }: { stat: Stat }) {

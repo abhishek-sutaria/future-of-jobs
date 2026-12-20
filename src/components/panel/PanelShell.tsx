@@ -1,0 +1,112 @@
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Z } from '../../config/layers';
+import { useIsMobile } from '../../hooks/useIsMobile';
+import GradualBlur from '../kit/GradualBlur';
+import { getKit, usePrefetchKit } from '../kitChunk';
+
+const GlassSurface = lazy(() => import('../kit/GlassSurface'));
+
+/** Phone drawer stops: about half the screen, and the whole screen (where it opens). */
+export const DRAWER_SNAP_POINTS = [0.55, 1] as const;
+
+interface PanelShellProps {
+    onClose: () => void;
+    /** Classes of the centring layer (padding round the panel). */
+    padClass: string;
+    /** Classes of the panel (width, max height). */
+    panelClass: string;
+    /** Accessible name; with `dialog`, the desktop panel is a labelled dialog (the occupation panel already is). */
+    label: string;
+    dialog?: boolean;
+    /**
+     * True while a window opened from the panel is on top (Roadmap, Scenario,
+     * Defend / Build): taps and Escape in it must not close the drawer under it.
+     */
+    nestedOpen?: boolean;
+    children: ReactNode;
+}
+
+/**
+ * The role panel's frame (revamp Step 3). Desktop and tablet: the glass panel
+ * (React Bits Glass Surface behind the content, as the header's glass bar) over
+ * a dimmed map. Phone: coss's Drawer from the lazy kit chunk, with two snap
+ * points; it is chosen when the panel opens, so a panel opened before the chunk
+ * has loaded (and every panel in tests) keeps the full-screen glass panel.
+ * Content, controls and Escape are the caller's in every case.
+ */
+export function PanelShell({ onClose, padClass, panelClass, label, dialog = false, nestedOpen = false, children }: PanelShellProps) {
+    usePrefetchKit();
+    const isMobile = useIsMobile();
+    const [drawerKit] = useState(() => (isMobile ? getKit() : null));
+    const nestedRef = useRef(nestedOpen);
+    useLayoutEffect(() => { nestedRef.current = nestedOpen; }, [nestedOpen]);
+
+    if (drawerKit && isMobile) {
+        const { Drawer, DrawerPopup } = drawerKit;
+        return (
+            <Drawer
+                open
+                modal={false}
+                snapPoints={[...DRAWER_SNAP_POINTS]}
+                defaultSnapPoint={1}
+                onOpenChange={(open) => {
+                    // A window opened from the panel sits outside the drawer:
+                    // its taps and its Escape are not the drawer's to act on.
+                    if (!open && !nestedRef.current) onClose();
+                }}
+            >
+                <DrawerPopup
+                    showBar
+                    aria-label={label}
+                    data-testid="panel-drawer"
+                    className="h-[calc(100dvh-var(--safe-top)-1rem)] bg-surface-panel border-glass-edge-strong"
+                >
+                    <div className="flex min-h-0 flex-1 flex-col pt-3">{children}</div>
+                </DrawerPopup>
+            </Drawer>
+        );
+    }
+
+    return (
+        <div className={`absolute inset-0 flex items-center justify-center pointer-events-none ${padClass}`} style={{ zIndex: Z.detailPanel }}>
+            {/* Backdrop — dims and blurs the terrain/header/legend behind the
+                panel so focus stays on the report, matching ui/Modal's own
+                backdrop convention. Click-through closes, same as every
+                other modal in the app. */}
+            <div className="absolute inset-0 bg-ground/70 backdrop-blur-sm pointer-events-auto" onClick={onClose} aria-hidden="true" />
+            <div
+                {...(dialog ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } : {})}
+                className={`relative isolate rounded-panel border border-glass-edge-strong shadow-glass w-full h-auto flex flex-col pointer-events-auto overflow-hidden ${panelClass}`}
+            >
+                <Suspense fallback={<div className="absolute inset-0 -z-10 bg-surface-panel" aria-hidden="true" />}>
+                    <GlassSurface
+                        width="auto"
+                        height="auto"
+                        borderRadius={16}
+                        backgroundOpacity={0.62}
+                        blur={14}
+                        className="pointer-events-none"
+                        style={{ position: 'absolute', inset: 0, zIndex: -1 }}
+                    />
+                </Suspense>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/**
+ * The panel's one scroll area, with React Bits Gradual Blur over its bottom
+ * edge while there is more to scroll (it hides at the end).
+ */
+export function PanelScroll({ children }: { children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    return (
+        <div className="relative flex-1 min-h-0 flex flex-col">
+            <div ref={ref} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                {children}
+            </div>
+            <GradualBlur position="bottom" target="parent" height="2.5rem" strength={1.5} container={ref} autoHide zIndex={1} />
+        </div>
+    );
+}
