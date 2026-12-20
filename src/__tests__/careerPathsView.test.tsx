@@ -483,8 +483,10 @@ describe('opening and closing', () => {
             expect(b.getAttribute('aria-label')).toBe('Career Paths');
             // Label beside the icon from 1024px up, the icon alone (named by aria-label) below.
             expect(b.querySelector('svg')).not.toBeNull();
-            expect(b.querySelector('span')!.textContent).toBe('Career Paths');
-            expect(b.querySelector('span')!.className).toBe('hidden lg:inline');
+            // On desktop it is a Button Group item (revamp Step 2), which wraps its content in a span: the label is the innermost one.
+            const label = [...b.querySelectorAll('span')].find((s) => s.children.length === 0)!;
+            expect(label.textContent).toBe('Career Paths');
+            expect(label.className).toBe('hidden lg:inline');
         }
         phone = false;
         await act(async () => root.render(<Header {...props} />));

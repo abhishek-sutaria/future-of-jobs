@@ -127,8 +127,11 @@ describe('one header in every view', () => {
         const strip = (html: string) => {
             const doc = parse(html);
             const names = [...doc.querySelectorAll('[data-tour="tour-toggle"] button')].map((b) => b.getAttribute('aria-label'));
-            doc.querySelectorAll('[data-tour="tour-toggle"] button').forEach((b) => { b.removeAttribute('aria-pressed'); b.removeAttribute('class'); });
-            return { names, html: doc.body.innerHTML };
+            // The view switcher is a segmented control (revamp Step 2): its selection is marked by
+            // aria-checked and data-selected where the old buttons used aria-pressed.
+            doc.querySelectorAll('[data-tour="tour-toggle"] button').forEach((b) => { ['aria-pressed', 'aria-checked', 'data-selected', 'class'].forEach((a) => b.removeAttribute(a)); });
+            // React's generated ids (useId, in the kit's menu, combobox and glass) count up per render.
+            return { names, html: doc.body.innerHTML.replace(/_r_[0-9a-z]+_/g, 'ID') };
         };
         const globe = strip(await header('globe'));
         expect(globe.names).toEqual(['3D', 'Map', 'Tasks']);

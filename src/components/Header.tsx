@@ -1,12 +1,19 @@
-import React, { useState, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useRef, useMemo, useLayoutEffect } from 'react';
+import type { Key } from 'react-aria-components';
 import { useStore } from '../store';
-import { IconZap, IconGlobe, IconMap, IconSearch, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconCareerPaths } from './ui/Icons';
+import { IconZap, IconGlobe, IconMap, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconCareerPaths } from './ui/Icons';
+import GlassSurface from './kit/GlassSurface';
+import { SegmentedControl, SegmentedControlItem } from './kit/SegmentedControl';
+import { ButtonGroup, ButtonGroupItem } from './kit/ButtonGroup';
+import { ComboBox, ComboBoxItem } from './kit/Combobox';
+import { Chip } from './kit/Chip';
+import { RiSearchLine } from './kit/support/icons';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { HelpMenu } from './HelpMenu';
 import { useIsCompact } from '../hooks/useIsMobile';
 import { useUserStore } from '../userStore';
 import { Z } from '../config/layers';
-import { YEAR_MIN, YEAR_MAX, UI } from '../config/constants';
+import { YEAR_MIN, YEAR_MAX } from '../config/constants';
 import { useWorldStore } from '../worldStore';
 import { resetViewVisible } from '../utils/resetView';
 import { getRoleEntries, searchRoles, type RoleEntry } from '../utils/roles';
@@ -23,9 +30,11 @@ interface HeaderProps {
     onOpenStudentGuide: () => void;
     onOpenHealthCheck: () => void;
     onShowMethodology: () => void;
+    /** Reopens IntroModal (what the map shows), from the title; the landing replaced it as the first screen. */
+    onOpenIntro?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology }) => {
+export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology, onOpenIntro }) => {
     const mapView = useStore((state) => state.mapView);
     const setMapView = useStore((state) => state.setMapView);
     const openRole = useWorldStore((state) => state.openRole);
@@ -100,13 +109,31 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
     return (
         <>
         <header ref={headerRef} data-header className="absolute top-[var(--safe-top)] left-[var(--safe-left)] right-[var(--safe-right)] px-5 tall:px-8 py-2.5 tall:py-5 [@media(max-height:480px)]:!py-1.5 flex flex-col tall:flex-row [@media(max-height:480px)]:!flex-row justify-between items-start [@media(max-height:480px)]:!items-center pointer-events-none gap-2 tall:gap-4 [@media(max-height:480px)]:!gap-2" style={{ zIndex: Z.header }}>
+            {/* The glass bar behind the header (React Bits Glass Surface). It takes no
+                pointer: the map under the header's gaps stays reachable, as before. */}
+            <GlassSurface
+                width="auto"
+                height="auto"
+                borderRadius={16}
+                backgroundOpacity={0.1}
+                className="pointer-events-none"
+                style={{ position: 'absolute', inset: compact ? '4px 6px' : '8px 12px', zIndex: -1 }}
+            />
             {/* The title column takes what the buttons leave and never pushes them:
                 its badges wrap onto more lines instead. */}
             <div className="flex flex-col ml-0 min-w-0 tall:flex-1 tall:pt-[9px] tall:-mb-[9px]">
                 <h1 className="text-lg tall:text-xl font-semibold whitespace-nowrap text-white tracking-wide flex items-center gap-2.5">
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
-                    <span className="text-white/80 font-light">&</span>
-                    <span>Future of Work</span>
+                    {/* The title reopens IntroModal (what height and colour mean), which no longer opens on its own. */}
+                    <button
+                        type="button"
+                        onClick={onOpenIntro}
+                        aria-haspopup="dialog"
+                        className="pointer-events-auto flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
+                    >
+                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
+                        <span className="text-white/80 font-light">&</span>
+                        <span>Future of Work</span>
+                    </button>
                 </h1>
                 <div className="hidden tall:flex items-center gap-3 mt-1.5 flex-wrap">
                     <div className="flex items-center gap-2">
@@ -117,38 +144,40 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                     </div>
 
                     {isScoring && (
-                        <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-400 font-semibold uppercase tracking-wider">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                        <Chip color="cyan" variant="caption" className="hidden md:inline-flex gap-1.5 font-semibold uppercase tracking-wider">
+                            <span className="w-1.5 h-1.5 rounded-full bg-accent-ink animate-pulse motion-reduce:animate-none" />
                             {scoringProgress
                                 ? `Scoring ${scoringProgress.done}/${scoringProgress.total}`
                                 : 'Scoring tasks with AI...'}
-                        </span>
+                        </Chip>
                     )}
 
                     {!isScoring && hasAIScores && (
-                        <span
-                            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-semibold uppercase tracking-wider pointer-events-auto cursor-pointer hover:bg-emerald-500/20 transition-colors"
+                        <Chip
+                            color="lime"
+                            variant="caption"
+                            className="hidden md:inline-flex gap-1.5 font-semibold uppercase tracking-wider pointer-events-auto cursor-pointer hover:brightness-125 transition-[filter]"
                             title={scoresBadgeTitle}
                             onClick={() => openRescoreModal()}
                             data-testid="scores-badge"
                         >
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-exposure-low" />
                             {SCORES_BADGE_MONTHS ? `AI Scores · ${SCORES_BADGE_MONTHS}` : 'AI Scores'}
-                        </span>
+                        </Chip>
                     )}
 
                     {(economyData || loadingEconomy) && (
-                        <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/[0.06] pointer-events-auto" title="Live Data from Bureau of Labor Statistics">
+                        <Chip color="neutral" variant="caption" className="hidden md:inline-flex gap-2 pointer-events-auto" title="Live Data from Bureau of Labor Statistics">
                             <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider">US Unemployment</span>
                             {loadingEconomy ? (
-                                <span className="text-[11px] text-gray-400 animate-pulse">Loading...</span>
+                                <span className="text-[11px] text-gray-400 animate-pulse motion-reduce:animate-none">Loading...</span>
                             ) : (
                                 <>
                                     <span className={`text-xs font-mono font-bold ${economyData?.color}`}>{economyData?.value}</span>
                                     <span className="text-[11px] text-gray-400">({economyData?.period})</span>
                                 </>
                             )}
-                        </div>
+                        </Chip>
                     )}
                 </div>
             </div>
@@ -191,22 +220,23 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                     {/* Same segmented style as the view switcher: one neutral surface,
                         colour only on the icon, so the row reads as three groups
                         (view, tools, help) rather than a strip of coloured pills. */}
-                    <div role="group" aria-label="Tools" className={`hidden tall:flex ${GROUP_CLASS}`}>
-                        <button data-tour="tour-skills" onClick={onOpenSkillsModal} aria-label="My Skills" title="My Skills" className={`flex ${GROUP_BUTTON_CLASS}`}>
+                    {/* BoardUI Button Group. */}
+                    <ButtonGroup aria-label="Tools" className={`hidden tall:flex ${GROUP_SHELL}`}>
+                        <ButtonGroupItem data-tour="tour-skills" onClick={onOpenSkillsModal} aria-label="My Skills" title="My Skills" className={GROUP_BUTTON_CLASS}>
                             <IconZap size={14} className="text-cyan-400" /> <span className={TOOL_LABEL}>My Skills</span>
-                        </button>
-                        <button
+                        </ButtonGroupItem>
+                        <ButtonGroupItem
                             data-tour="tour-startup-ideas"
                             onClick={onOpenStartupIdeasModal}
                             title="Startup Ideas — personalized startup opportunities from your resume"
                             aria-label="Startup Ideas"
-                            className={`flex ${GROUP_BUTTON_CLASS}`}
+                            className={GROUP_BUTTON_CLASS}
                         >
                             <IconRocket size={14} className="text-violet-300" /> <span className={TOOL_LABEL}>Startup Ideas</span>
-                        </button>
+                        </ButtonGroupItem>
                         {/* The planning group: skills, startup ideas, then career paths. */}
                         {!compact && <CareerPathsButton grouped onClick={() => openCareerPaths()} />}
-                    </div>
+                    </ButtonGroup>
 
                     {/* One Help button on a desktop or tablet (the guide and the tour in a small menu);
                         on a phone the guide is in the More sheet and the tour keeps its icon. */}
@@ -216,14 +246,14 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                                 onClick={onStartTour}
                                 title="Take a guided tour"
                                 aria-label="Take a guided tour"
-                                className={`flex ${GROUP_BUTTON_CLASS}`}
+                                className={`flex items-center justify-center rounded-md ${GROUP_BUTTON_CLASS}`}
                             >
                                 <IconInfo size={14} />
                             </button>
                         </div>
                     ) : (
                         <div className={`hidden tall:flex ${GROUP_CLASS}`}>
-                            <HelpMenu onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex ${GROUP_BUTTON_CLASS}`} />
+                            <HelpMenu onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex items-center justify-center rounded-md ${GROUP_BUTTON_CLASS}`} />
                         </div>
                     )}
 
@@ -292,28 +322,38 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
     );
 };
 
-/** The header's Career Paths button: in the planning group (`grouped`), or on its own on a phone. */
-const CareerPathsButton: React.FC<{ onClick: () => void; grouped?: boolean }> = ({ onClick, grouped }) => (
-    <button
-        type="button"
-        onClick={onClick}
-        title="Career Paths: similar jobs you could move to (O*NET)"
-        aria-label="Career Paths"
-        data-testid="header-career-paths"
-        data-tour="tour-career-paths"
-        className={grouped
-            ? `flex ${GROUP_BUTTON_CLASS}`
-            : 'shrink-0 compact:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors'}
-    >
-        <IconCareerPaths size={14} className="text-cyan-300" aria-hidden="true" />
-        <span className="hidden lg:inline">Career Paths</span>
-    </button>
-);
+/** The header's Career Paths button: in the planning group (`grouped`, a Button Group item), or on its own on a phone. */
+const CareerPathsButton: React.FC<{ onClick: () => void; grouped?: boolean }> = ({ onClick, grouped }) => {
+    const props = {
+        type: 'button' as const,
+        onClick,
+        title: 'Career Paths: similar jobs you could move to (O*NET)',
+        'aria-label': 'Career Paths',
+        'data-testid': 'header-career-paths',
+        'data-tour': 'tour-career-paths',
+    };
+    const content = (
+        <>
+            <IconCareerPaths size={14} className="text-cyan-300" aria-hidden="true" />
+            <span className="hidden lg:inline">Career Paths</span>
+        </>
+    );
+    return grouped ? (
+        <ButtonGroupItem {...props} className={GROUP_BUTTON_CLASS}>{content}</ButtonGroupItem>
+    ) : (
+        <button {...props} className="shrink-0 compact:order-last flex items-center justify-center gap-2 h-11 min-w-[44px] px-3 rounded-lg border border-glass-edge bg-surface-tint hover:bg-surface-hover text-gray-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors">
+            {content}
+        </button>
+    );
+};
 
 /** My Skills and Startup Ideas show their words from 1400px; below it the icon stands alone (each has an aria-label). Career Paths keeps its own rule: its label shows from 1024px. */
 const TOOL_LABEL = 'hidden min-[1400px]:inline';
-const GROUP_CLASS = 'shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-white/[0.08] bg-white/[0.03]';
-const GROUP_BUTTON_CLASS = 'items-center justify-center gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 rounded-md text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-white/[0.06] transition-colors';
+/** The outline every header group shares (view switcher, tools, Help): one hairline, no fill. */
+const GROUP_SHELL = 'shrink-0 items-center rounded-lg border border-glass-edge overflow-hidden';
+const GROUP_CLASS = 'shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-glass-edge bg-surface-tint';
+/** Button Group items keep the header's sizes: 40px tall (44px on touch), caps labels. */
+const GROUP_BUTTON_CLASS = 'gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 bg-transparent text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-surface-hover [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
 
 type View = 'globe' | 'map' | 'tasks';
 
@@ -328,116 +368,97 @@ const VIEWS: { id: View; label: string; title: string; icon: React.ReactNode; to
  * highlighted and you leave it by picking another — never by hunting for a
  * "Close map" / "Globe" / click-Tasks-again button that moves between modes.
  * Labels collapse to icons below 640px so the row fits a 320px phone.
+ * BoardUI Segmented Control (one selection that cannot be emptied; arrow keys move between views).
  */
 const ViewSwitcher: React.FC<{ view: View; onChange: (v: View) => void }> = ({ view, onChange }) => (
-    <div
+    <SegmentedControl
         data-tour="tour-toggle"
-        role="group"
         aria-label="View"
-        className={`flex ${GROUP_CLASS}`}
+        selectedKeys={[view]}
+        onSelectionChange={(keys) => {
+            const next = [...keys][0] as View | undefined;
+            if (next && next !== view) onChange(next);
+        }}
+        className="shrink-0 flex items-center border border-glass-edge"
     >
-        {VIEWS.map((v) => {
-            const active = view === v.id;
-            return (
-                <button
-                    key={v.id}
-                    type="button"
-                    data-tour={v.tour}
-                    onClick={() => onChange(v.id)}
-                    title={v.title}
-                    aria-label={v.label}
-                    aria-pressed={active}
-                    className={`flex items-center justify-center gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors ${
-                        active
-                            ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-400/40'
-                            : 'text-gray-400 hover:text-white hover:bg-white/[0.06]'
-                    }`}
-                >
+        {VIEWS.map((v) => (
+            <SegmentedControlItem
+                key={v.id}
+                id={v.id}
+                data-tour={v.tour}
+                aria-label={v.label}
+                className={({ isSelected }) => `gap-1.5 h-9 min-w-[44px] px-2.5 sm:px-3 text-xs font-semibold uppercase tracking-wider ${isSelected ? '!text-accent-ink' : ''}`}
+            >
+                <span title={v.title} className="flex items-center gap-1.5">
                     {v.icon}
                     <span className="hidden sm:inline [@media(max-height:480px)]:!hidden">{v.label}</span>
-                </button>
-            );
-        })}
-    </div>
+                </span>
+            </SegmentedControlItem>
+        ))}
+    </SegmentedControl>
 );
 
+/**
+ * BoardUI Combobox over every role: the 50 Kelley titles plus every other BLS
+ * occupation. Same copy, same rows (Kelley tag, field) and Enter still opens
+ * the first match.
+ */
 const SearchBar: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSelectRole }) => {
+    const jobs = useStore((s) => s.jobs);
+    const entries = useMemo(() => getRoleEntries(jobs), [jobs]);
     const [query, setQuery] = useState('');
-    const [matches, setMatches] = useState<RoleEntry[]>([]);
-    const [isOpen, setIsOpen] = useState(false);
-    const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const matches = useMemo(() => (query.trim().length > 1 ? searchRoles(entries, query) : []), [entries, query]);
 
-    // Every role: the 50 Kelley titles plus every other BLS occupation.
-    const handleChange = useCallback((val: string) => {
-        setQuery(val);
-        clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => {
-            if (val.trim().length > 1) {
-                setMatches(searchRoles(getRoleEntries(useStore.getState().jobs), val));
-                setIsOpen(true);
-            } else {
-                setIsOpen(false);
-                setMatches([]);
-            }
-        }, UI.SEARCH_DEBOUNCE_MS);
-    }, []);
-
-    const handleSelect = useCallback((role: RoleEntry) => {
+    const select = (role: RoleEntry | undefined) => {
+        if (!role) return;
         onSelectRole(role);
         setQuery('');
-        setIsOpen(false);
-        setMatches([]);
-    }, [onSelectRole]);
+    };
 
     return (
-        <div className="relative w-full tall:w-[260px]">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <IconSearch size={14} className="text-gray-400" />
-            </div>
-            <input
-                type="text"
-                placeholder="Search 830 jobs..."
-                value={query}
-                onChange={(e) => handleChange(e.target.value)}
-                onFocus={() => { if (query.trim().length > 1) setIsOpen(true); }}
-                onBlur={() => setTimeout(() => setIsOpen(false), UI.SEARCH_DEBOUNCE_MS)}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter' && matches.length > 0) handleSelect(matches[0]);
-                }}
+        <div
+            className="relative w-full tall:w-[260px]"
+            onKeyDownCapture={(e) => {
+                // Enter with no row picked out opens the first match, as it always has.
+                const input = e.target as HTMLElement;
+                if (e.key === 'Enter' && matches.length > 0 && !input.getAttribute('aria-activedescendant')) {
+                    e.preventDefault();
+                    select(matches[0]);
+                }
+            }}
+        >
+            <ComboBox
                 aria-label="Search jobs"
-                className="block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg bg-white/[0.03] text-gray-300 placeholder-gray-400 focus:outline-none focus:bg-white/[0.06] focus:border-white/15 focus:ring-1 focus:ring-white/10 text-sm transition-all min-h-[44px] compact:min-w-[44px] compact:justify-center"
-            />
-            {isOpen && matches.length > 0 && (
-                <div role="listbox" aria-label="Matching jobs" className="absolute mt-2 w-full [@media(max-height:480px)]:!w-[320px] [@media(max-height:480px)]:!right-0 tall:w-[340px] tall:right-0 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl max-h-[340px] [@media(max-height:480px)]:!max-h-[calc(100vh-5rem)] overflow-y-auto text-sm custom-scrollbar" style={{ zIndex: Z.sidebar }}>
-                    {matches.map((r) => (
-                        <div
-                            key={r.key}
-                            role="option"
-                            aria-selected={false}
-                            className="px-3 py-2.5 hover:bg-white/[0.06] cursor-pointer flex justify-between items-center gap-3 transition-colors border-b border-white/[0.04] last:border-0"
-                            onMouseDown={() => handleSelect(r)}
-                        >
-                            <span className="min-w-0">
-                                <span className="block font-medium text-gray-200 text-sm leading-snug line-clamp-2">{r.title}</span>
-                                {r.kind === 'kelley' && r.blsTitle !== r.title && (
-                                    <span className="block text-[11px] text-gray-400 truncate">BLS: {r.blsTitle}</span>
-                                )}
-                            </span>
-                            <span className="flex items-center gap-1 shrink-0">
-                                {r.kind === 'kelley' && (
-                                    <span className="text-[11px] uppercase tracking-wider text-amber-300 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20" title="One of the 50 Kelley business roles. Every scored job has published AI scores and the same panel; this tag only marks the Kelley list.">Kelley</span>
-                                )}
-                                <span className="text-[11px] uppercase tracking-wider text-gray-400 px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] max-w-[7.5rem] text-right leading-tight">{CONTINENT_DISPLAY_NAMES[r.continent]}</span>
-                            </span>
-                        </div>
-                    ))}
-                </div>
-            )}
-            {isOpen && query.trim().length > 1 && matches.length === 0 && (
-                <div className="absolute mt-2 w-full bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-3 text-gray-400 text-xs text-center" style={{ zIndex: Z.sidebar }}>
-                    No jobs found
-                </div>
-            )}
+                placeholder="Search 830 jobs..."
+                items={matches}
+                inputValue={query}
+                onInputChange={setQuery}
+                selectedKey={null}
+                onSelectionChange={(key: Key | null) => select(matches.find((m) => m.key === key))}
+                menuTrigger="input"
+                allowsEmptyCollection={query.trim().length > 1}
+                leadingIcon={RiSearchLine}
+                emptyMessage="No jobs found"
+                className="[&_input]:text-sm [&_[data-slot=input-group]]:min-h-[44px]"
+                popoverClassName="z-[150] !w-[min(340px,calc(100vw-2rem))] max-h-[340px]"
+            >
+                {(r: RoleEntry) => (
+                    <ComboBoxItem id={r.key} textValue={r.title} className="!h-auto py-2">
+                        <span className="min-w-0 flex-1">
+                            <span className="block font-medium text-ink text-sm leading-snug line-clamp-2">{r.title}</span>
+                            {r.kind === 'kelley' && r.blsTitle !== r.title && (
+                                <span className="block text-[11px] text-ink-muted truncate">BLS: {r.blsTitle}</span>
+                            )}
+                        </span>
+                        <span className="flex items-center gap-1 shrink-0">
+                            {r.kind === 'kelley' && (
+                                <Chip color="yellow" variant="caption" className="text-[11px] uppercase tracking-wider" title="One of the 50 Kelley business roles. Every scored job has published AI scores and the same panel; this tag only marks the Kelley list.">Kelley</Chip>
+                            )}
+                            <Chip color="neutral" variant="caption" className="text-[11px] uppercase tracking-wider max-w-[7.5rem] whitespace-normal text-right leading-tight">{CONTINENT_DISPLAY_NAMES[r.continent]}</Chip>
+                        </span>
+                    </ComboBoxItem>
+                )}
+            </ComboBox>
         </div>
     );
 };
