@@ -1,0 +1,141 @@
+{
+  "steps": [
+    {
+      "step": "boot",
+      "calls": 0
+    },
+    {
+      "step": "Kelley job used: General Manager (11-1021)",
+      "calls": 0
+    },
+    {
+      "step": "open Career Paths",
+      "calls": 0
+    },
+    {
+      "step": "pick Kelley job",
+      "calls": 0,
+      "centre": "11-1021",
+      "cards": "11-3012,11-3013,11-3051,41-1012,11-3071,13-1082,11-9021,11-2022,11-1011,15-1299",
+      "trail": "General and Operations Managers"
+    },
+    {
+      "step": "pick scored BLS job",
+      "calls": 0,
+      "centre": "29-1141",
+      "cards": "29-2061,31-1131,29-2043,29-2042,29-1171,29-1161,29-1151,29-1071,29-1214,29-1215",
+      "trail": "Registered Nurses"
+    },
+    {
+      "step": "pick a job with no links",
+      "calls": 0,
+      "centre": "11-9039",
+      "cards": "",
+      "trail": "Education Administrators, All Other"
+    },
+    {
+      "step": "pick Kelley job again",
+      "calls": 0,
+      "centre": "11-1021",
+      "cards": "11-3012,11-3013,11-3051,41-1012,11-3071,13-1082,11-9021,11-2022,11-1011,15-1299",
+      "trail": "General and Operations Managers"
+    },
+    {
+      "step": "follow link 1",
+      "calls": 0,
+      "centre": "11-3012",
+      "cards": "43-1011,43-6011,11-3013,11-1021,13-1082,41-1012,13-1071,11-3121,15-1299,11-9199",
+      "trail": "General and Operations Managers > Administrative Services Managers"
+    },
+    {
+      "step": "follow link 2",
+      "calls": 0,
+      "centre": "43-1011",
+      "cards": "39-1014,37-1011,41-1011,49-1011,11-3012,51-1011,47-1011,41-1012,13-1111,53-1047",
+      "trail": "General and Operations Managers > Administrative Services Managers > First-Line Supervisors of Office and Administrative Support Workers"
+    },
+    {
+      "step": "Open job details",
+      "calls": 1
+    },
+    {
+      "step": "close panel",
+      "calls": 1
+    },
+    {
+      "step": "Career Paths: Registered Nurses",
+      "calls": 1,
+      "centre": "29-1141",
+      "cards": "29-2061,31-1131,29-2043,29-2042,29-1171,29-1161,29-1151,29-1071,29-1214,29-1215",
+      "trail": "Registered Nurses"
+    },
+    {
+      "step": "Paths mode",
+      "calls": 1
+    },
+    {
+      "step": "paths chips",
+      "chips": [
+        "true",
+        "false",
+        "true"
+      ]
+    },
+    {
+      "step": "leave Paths mode",
+      "calls": 1
+    },
+    {
+      "step": "Map view + hover",
+      "calls": 1
+    },
+    {
+      "step": "Tasks view",
+      "calls": 1
+    },
+    {
+      "step": "Saved page: Saved Roles",
+      "calls": 1
+    },
+    {
+      "step": "Saved page: Explored",
+      "calls": 1
+    },
+    {
+      "step": "Saved page: Training",
+      "calls": 1
+    },
+    {
+      "step": "Saved page: Reports",
+      "calls": 1
+    },
+    {
+      "step": "Saved page: Account",
+      "calls": 1
+    }
+  ],
+  "browserRequests": [
+    {
+      "feature": "analyze",
+      "input": {
+        "roleKey": "soc:43-1011",
+        "title": "First-Line Supervisors of Office and Administrative Support Workers",
+        "tasks": [
+          "Supervise the work of office, administrative, or customer service employees to ensure adherence to quality standards, deadlines, and proper procedures, correcting errors or problems.",
+          "Resolve customer complaints or answer customers' questions regarding policies and procedures.",
+          "Provide employees with guidance in handling difficult or complex problems or in resolving escalated complaints or disputes.",
+          "Review records or reports pertaining to activities such as production, payroll, or shipping to verify details, monitor work activities, or evaluate performance.",
+          "Discuss job performance problems with employees to identify causes and issues and to work on resolving problems."
+        ],
+        "employment": 1436680,
+        "projectedGrowth": 0.1
+      }
+    }
+  ],
+  "mockCalls": [
+    {
+      "feature": "analyze",
+      "stream": false
+    }
+  ]
+}
