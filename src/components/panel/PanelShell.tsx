@@ -3,6 +3,7 @@ import { Z } from '../../config/layers';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import GradualBlur from '../kit/GradualBlur';
 import { getKit, usePrefetchKit } from '../kitChunk';
+import { windowOpen } from '../ui/windowOpen';
 
 const GlassSurface = lazy(() => import('../kit/GlassSurface'));
 
@@ -52,7 +53,7 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
                 onOpenChange={(open) => {
                     // A window opened from the panel sits outside the drawer:
                     // its taps and its Escape are not the drawer's to act on.
-                    if (!open && !nestedRef.current) onClose();
+                    if (!open && !nestedRef.current && !windowOpen()) onClose();
                 }}
             >
                 <DrawerPopup

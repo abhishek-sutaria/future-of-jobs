@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Z } from '../../config/layers';
 import { CloseButton } from './CloseButton';
 import { getKit, usePrefetchKit, type KitModule } from '../kitChunk';
+import { WINDOW_ATTR } from './windowOpen';
 
 interface ModalProps {
     isOpen: boolean;
@@ -120,7 +121,7 @@ function MorphModal({ kit, origin, isOpen, onClose, title, children, chrome, foo
                 origin={origin}
                 zIndex={Z_MAP[layer]}
                 className={`${PANEL} ${SIZE_MAP[size]}`}
-                panelProps={{ 'aria-labelledby': titleId, ...(printable ? { 'data-print-modal': '' } : {}) }}
+                panelProps={{ 'aria-labelledby': titleId, ...(isOpen ? { [WINDOW_ATTR]: '' } : {}), ...(printable ? { 'data-print-modal': '' } : {}) }}
                 layerProps={printable ? { 'data-print-modal-overlay': '' } : undefined}
                 backdropProps={printable ? { 'data-print-backdrop': '' } : undefined}
             >
@@ -186,6 +187,7 @@ function PlainModal({ isOpen, onClose, title, children, chrome, footer, size = '
             style={{ zIndex: Z_MAP[layer] }}
             role="dialog"
             aria-modal="true"
+            data-foj-window=""
             aria-labelledby={titleId}
             {...(printable ? { 'data-print-modal-overlay': '' } : {})}
         >

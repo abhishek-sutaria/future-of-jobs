@@ -34,6 +34,7 @@ import { CONTINENT_DISPLAY_NAMES } from '../config/continents';
 import { continentOf, INDEX_OCCUPATION_BY_SOC, type OccupationEntry } from '../utils/occupationIndex';
 import type { SharedAnswerMeta } from '../utils/claude';
 import type { Job } from '../types';
+import { windowOpen } from './ui/windowOpen';
 
 /**
  * THE role panel, for every scored role: the 50 Kelley titles and every other
@@ -112,7 +113,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     React.useEffect(() => {
         if (hasNestedModalOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && !windowOpen()) onClose();
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);

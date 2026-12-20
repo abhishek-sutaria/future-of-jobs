@@ -190,6 +190,25 @@ describe('controls and their order', () => {
         await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
         expect(onClose).toHaveBeenCalled();
     });
+
+    it('Escape with a window open over the panel (Methodology) closes the window and keeps the panel', async () => {
+        await loadKit();
+        const onClose = vi.fn();
+        const closeWindow = vi.fn();
+        const esc = () => act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+        await mount(<>
+            {panel(kelley, null, { onClose })}
+            <Modal isOpen onClose={closeWindow} title="Methodology"><p>Body</p></Modal>
+        </>);
+        await esc();
+        expect(closeWindow).toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        // The window closed: the next Escape is the panel's again.
+        await act(async () => { root!.render(panel(kelley, null, { onClose })); });
+        await settle(400);
+        await esc();
+        expect(onClose).toHaveBeenCalled();
+    });
 });
 
 describe('AI answers', () => {

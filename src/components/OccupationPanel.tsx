@@ -14,6 +14,7 @@ import { CloseButton } from './ui/CloseButton';
 import { OpenCareerPathsButton } from './careerPaths/OpenCareerPathsButton';
 import { IconInfo, IconSparkles } from './ui/Icons';
 import { SCORE_COVERAGE } from '../utils/blsScores';
+import { windowOpen } from './ui/windowOpen';
 
 /**
  * Panel for a BLS occupation with NO published AI scores (the "All Other"
@@ -35,7 +36,7 @@ export const OccupationPanel: React.FC<{ soc: string; onClose: () => void }> = (
 
     React.useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && !windowOpen()) onClose();
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
