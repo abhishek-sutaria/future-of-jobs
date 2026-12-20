@@ -15,7 +15,7 @@
  * - Bare borders given the FOJ edge colour (border-glass-edge); backdrop bg-black/32 -> bg-ground/70 (the app's scrim).
  * - Swipe area, backdrop and viewport z-50 -> z-[200] (Z.detailPanel, the layer the job panel already uses), so windows
  *   opened from the panel (Z.modal 250) sit above it.
- * - `motion-reduce:transition-none` added after the backdrop and popup transitions (prefers-reduced-motion).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
  */
 /* ---- source file: registry/default/ui/drawer.tsx ---- */
 "use client";
@@ -581,7 +581,7 @@ export function DrawerMenuCheckboxItem({
         <>
           <span className="wrap-anywhere col-start-1 min-w-0">{children}</span>
           <CheckboxPrimitive.Indicator
-            className="inset-shadow-[0_1px_--theme(--color-black/4%)] col-start-2 inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px outline-none transition-[background-color,box-shadow] duration-200 [--thumb-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-1 focus-visible:ring-offset-ground-base data-checked:bg-accent data-unchecked:bg-surface-active data-disabled:opacity-64 sm:[--thumb-size:--spacing(3)]"
+            className="inset-shadow-[0_1px_--theme(--color-black/4%)] col-start-2 inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px outline-none transition-[background-color,box-shadow] duration-200 [--thumb-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-1 focus-visible:ring-offset-ground-base data-checked:bg-accent data-unchecked:bg-surface-active data-disabled:opacity-64 sm:[--thumb-size:--spacing(3)] motion-reduce:transition-none"
             keepMounted
           >
             <span className="pointer-events-none block aspect-square h-full in-[[data-slot=drawer-menu-checkbox-item][data-checked]]:origin-[var(--thumb-size)_50%] origin-left in-[[data-slot=drawer-menu-checkbox-item][data-checked]]:translate-x-[calc(var(--thumb-size)-4px)] in-[[data-slot=drawer-menu-checkbox-item]:active]:not-data-disabled:scale-x-110 in-[[data-slot=drawer-menu-checkbox-item]:active]:rounded-[var(--thumb-size)/calc(var(--thumb-size)*1.10)] rounded-(--thumb-size) bg-surface-raised shadow-sm/5 will-change-transform [transition:translate_.15s,border-radius_.15s,scale_.1s_.1s,transform-origin_.15s] rtl:in-[[data-slot=drawer-menu-checkbox-item][data-checked]]:origin-left rtl:origin-right rtl:in-[[data-slot=drawer-menu-checkbox-item][data-checked]]:-translate-x-[calc(var(--thumb-size)-4px)]" />

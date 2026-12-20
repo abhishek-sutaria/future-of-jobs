@@ -79,7 +79,7 @@ export const ImpactMatrixChart: React.FC<ImpactMatrixChartProps> = ({ tasks }) =
 
                     {/* Data Points */}
                     {points.map((p, i) => (
-                        <circle key={i} cx={p.cx} cy={p.cy} r={6} fill={p.color} stroke="#111827" strokeWidth={1.5} opacity={0.9}>
+                        <circle key={i} cx={p.cx} cy={p.cy} r={6} fill={p.color} stroke="var(--color-surface-panel)" strokeWidth={1.5} opacity={0.9}>
                             <title>{p.name}</title>
                         </circle>
                     ))}

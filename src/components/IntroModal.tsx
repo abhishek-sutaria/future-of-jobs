@@ -33,30 +33,30 @@ export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
     return (
         <Modal isOpen={isOpen} onClose={handleClose} title={INTRO_TITLE} size="md" layer="overlay">
-            <p className="text-gray-400 text-sm mb-6">{introSubtitle()}</p>
+            <p className="text-ink-muted text-sm mb-6">{introSubtitle()}</p>
 
             <div className="space-y-5 mb-8">
                 <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center border border-blue-500/20 shrink-0">
-                        <IconLayers size={18} className="text-blue-400" />
+                    <div className="w-10 h-10 rounded-lg bg-accent-ink/10 flex items-center justify-center border border-accent-ink/20 shrink-0">
+                        <IconLayers size={18} className="text-accent-ink" />
                     </div>
                     <div>
-                        <h3 className="text-white font-semibold mb-1 text-sm">Terrain Height = BLS Jobs</h3>
-                        <p className="text-gray-400 text-sm leading-relaxed">
+                        <h3 className="text-ink font-semibold mb-1 text-sm">Terrain Height = BLS Jobs</h3>
+                        <p className="text-ink-muted text-sm leading-relaxed">
                             Peak height is the number of jobs from BLS Employment Projections. Drag the year slider from 2025 to 2035 to follow the official path between those two levels.
                         </p>
                     </div>
                 </div>
 
                 <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center border border-red-500/20 shrink-0">
-                        <IconAlertTriangle size={18} className="text-red-400" />
+                    <div className="w-10 h-10 rounded-lg bg-exposure-high/10 flex items-center justify-center border border-exposure-high/20 shrink-0">
+                        <IconAlertTriangle size={18} className="text-exposure-high" />
                     </div>
                     <div>
-                        <h3 className="text-white font-semibold mb-1 text-sm">Color Indicates Relative AI Exposure</h3>
-                        <p className="text-gray-400 text-sm leading-relaxed">
-                            <span className="text-red-400">High AI exposure markers</span> are more exposed to AI than most of the {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored occupations.
-                            <span className="text-emerald-400"> Safer markers</span> rank lower on that same relative scale — not immune.{' '}
+                        <h3 className="text-ink font-semibold mb-1 text-sm">Color Indicates Relative AI Exposure</h3>
+                        <p className="text-ink-muted text-sm leading-relaxed">
+                            <span className="text-exposure-high">High AI exposure markers</span> are more exposed to AI than most of the {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored occupations.
+                            <span className="text-exposure-low"> Safer markers</span> rank lower on that same relative scale — not immune.{' '}
                             {SCORE_COVERAGE.sentence}
                             {SCORE_COVERAGE.slate && (
                                 <>
@@ -68,12 +68,12 @@ export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 </div>
 
                 <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center border border-purple-500/20 shrink-0">
-                        <IconSearch size={18} className="text-purple-400" />
+                    <div className="w-10 h-10 rounded-lg bg-accent-ink/10 flex items-center justify-center border border-accent-ink/20 shrink-0">
+                        <IconSearch size={18} className="text-accent-ink" />
                     </div>
                     <div>
-                        <h3 className="text-white font-semibold mb-1 text-sm">Role detail</h3>
-                        <p className="text-gray-400 text-sm leading-relaxed">
+                        <h3 className="text-ink font-semibold mb-1 text-sm">Role detail</h3>
+                        <p className="text-ink-muted text-sm leading-relaxed">
                             Click any marker to open the role panel and compare AI-capable tasks with ones that still need a person. Every scored role has the same panel: Strategic Insight, Roadmap, Scenario and Defend / Build. Claude writes each answer the first time it is asked for; when saving is on, it is saved so every visitor sees the same one.
                         </p>
                     </div>
@@ -82,7 +82,7 @@ export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
             <button
                 onClick={handleClose}
-                className="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-lg transition-colors"
+                className="w-full py-3 bg-accent hover:bg-accent-deep text-on-accent font-semibold rounded-lg transition-colors"
             >
                 Explore the Landscape
             </button>

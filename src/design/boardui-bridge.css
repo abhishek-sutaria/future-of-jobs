@@ -237,44 +237,6 @@
   }
 }
 
-/* ---- Keyframes copied verbatim from BoardUI styles/globals.css ----------- */
-
-@keyframes check-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Soft fade applied to an animated number each time its target changes */
-@keyframes number-fade {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* globals.css gives the check its dash setup on the class itself. */
-.animate-check-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-
-/* Changed from globals.css: reduced motion also covers the number fade. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-check-draw {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .animate-number-fade {
-    animation: none;
-  }
-}
-
 /* ---- Step 3: rules copied from BoardUI styles/globals.css (rules unchanged, comments shortened) --
  * (boardui.com/r/globals.json, MIT, fetched 2026-12-20). Only the blocks the
  * Step 3 kit components need: Agent Thinking's label shimmer, star and comet
@@ -423,5 +385,43 @@
 @media (prefers-reduced-motion: reduce) {
   .t-stagger-line {
     transition: none !important;
+  }
+}
+
+/* ---- Keyframes copied verbatim from BoardUI styles/globals.css ----------- */
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Soft fade applied to an animated number each time its target changes */
+@keyframes number-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* globals.css gives the check its dash setup on the class itself. */
+.animate-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Changed from globals.css: reduced motion also covers the number fade. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .animate-number-fade {
+    animation: none;
   }
 }

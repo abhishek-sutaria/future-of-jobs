@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal } from '../ui/Modal';
+import { Meter, type MeterTone } from '../kit/Meter';
 import { runAllChecks, makePendingResults, type CheckResult, type CheckStatus } from '../../utils/healthCheck';
 
 interface Props {
@@ -8,11 +9,14 @@ interface Props {
 }
 
 const STATUS_STYLE: Record<CheckStatus, { bg: string; ring: string; text: string; icon: string; label: string }> = {
-    pending: { bg: 'bg-gray-700/30',    ring: 'ring-gray-500/30',    text: 'text-gray-400',    icon: '…', label: 'Checking' },
-    pass:    { bg: 'bg-emerald-500/15', ring: 'ring-emerald-400/40', text: 'text-emerald-300', icon: '✓', label: 'All good' },
-    fail:    { bg: 'bg-red-500/15',     ring: 'ring-red-400/40',     text: 'text-red-300',     icon: '✕', label: 'Not working' },
-    warn:    { bg: 'bg-amber-500/15',   ring: 'ring-amber-400/40',   text: 'text-amber-300',   icon: '!', label: 'Heads up' },
+    pending: { bg: 'bg-surface-hover',        ring: 'ring-glass-edge-strong',   text: 'text-ink-muted',      icon: '…', label: 'Checking' },
+    pass:    { bg: 'bg-exposure-low/15',  ring: 'ring-exposure-low/40',  text: 'text-exposure-low',  icon: '✓', label: 'All good' },
+    fail:    { bg: 'bg-exposure-high/15', ring: 'ring-exposure-high/40', text: 'text-exposure-high', icon: '✕', label: 'Not working' },
+    warn:    { bg: 'bg-exposure-mid/15',  ring: 'ring-exposure-mid/40',  text: 'text-exposure-mid',  icon: '!', label: 'Heads up' },
 };
+
+/** The BoardUI Meter's fill in the window's own green / yellow / red. */
+const METER_TONE: Record<CheckStatus, MeterTone> = { pending: 'accent', pass: 'success', warn: 'warning', fail: 'error' };
 
 function deriveOverall(results: CheckResult[]): CheckStatus {
     if (results.length === 0 || results.some((r) => r.status === 'pending')) return 'pending';
@@ -70,8 +74,8 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             {overallStyle.icon}
                         </div>
                         <div className="flex-1">
-                            <div className="text-sm font-semibold text-white">{OVERALL_HEADLINE[overall]}</div>
-                            <div className="text-[11px] text-gray-400 mt-0.5">
+                            <div className="text-body-semibold text-ink">{OVERALL_HEADLINE[overall]}</div>
+                            <div className="text-caption-2-regular text-ink-muted mt-0.5">
                                 {counts.pass} of {results.length} things working
                                 {counts.warn > 0 && <> · {counts.warn} need{counts.warn === 1 ? 's' : ''} attention</>}
                                 {counts.fail > 0 && <> · {counts.fail} not working</>}
@@ -79,16 +83,27 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             </div>
                         </div>
                     </div>
+                    {/* The same count as the line above: checks working out of all checks. */}
+                    <Meter
+                        value={counts.pass}
+                        minValue={0}
+                        maxValue={Math.max(1, results.length)}
+                        tone={METER_TONE[overall]}
+                        showValueLabel={false}
+                        size="sm"
+                        aria-label={`${counts.pass} of ${results.length} things working`}
+                        className="mt-3"
+                    />
                 </div>
 
-                <p className="text-xs text-gray-400 leading-relaxed">
+                <p className="text-caption-1-regular text-ink-muted leading-relaxed">
                     This checks AI features, the live US unemployment rate, bundled job/map data, and your browser.{' '}
-                    <span className="text-white/80">“Live Unemployment”</span> is only the national CPS rate
+                    <span className="text-ink-secondary">“Live Unemployment”</span> is only the national CPS rate
                     (for example “June 2026”) — not individual BLS employment by occupation/SOC. Occupation
-                    headcounts on the 3D map come from the bundled OES extract under <span className="text-white/80">App Data</span>.{' '}
-                    <span className="text-emerald-300">Green</span> means good,{' '}
-                    <span className="text-amber-300">yellow</span> means a minor issue, and{' '}
-                    <span className="text-red-300">red</span> means something needs fixing.
+                    headcounts on the 3D map come from the bundled OES extract under <span className="text-ink-secondary">App Data</span>.{' '}
+                    <span className="text-exposure-low">Green</span> means good,{' '}
+                    <span className="text-exposure-mid">yellow</span> means a minor issue, and{' '}
+                    <span className="text-exposure-high">red</span> means something needs fixing.
                 </p>
 
                 {/* Per-check rows */}
@@ -98,24 +113,24 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         return (
                             <div
                                 key={r.id}
-                                className="flex items-start gap-3 p-3 rounded-lg bg-white/[0.02] border border-white/[0.06]"
+                                className="flex items-start gap-3 p-3 rounded-lg bg-surface-tint border border-glass-edge"
                             >
                                 <div
-                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${style.bg} ring-1 ${style.ring} ${style.text} ${r.status === 'pending' ? 'animate-pulse' : ''}`}
+                                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${style.bg} ring-1 ${style.ring} ${style.text} ${r.status === 'pending' ? 'animate-pulse motion-reduce:animate-none' : ''}`}
                                 >
                                     {style.icon}
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                                        <h3 className="text-sm font-semibold text-white">{r.name}</h3>
-                                        <span className={`text-[11px] uppercase tracking-wider font-semibold ${style.text}`}>
+                                        <h3 className="text-body-semibold text-ink">{r.name}</h3>
+                                        <span className={`text-caption-2-semibold uppercase tracking-wider ${style.text}`}>
                                             {style.label}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-0.5">{r.description}</p>
-                                    <p className="text-xs text-gray-200 mt-1.5">{r.message}</p>
+                                    <p className="text-caption-1-regular text-ink-muted mt-0.5">{r.description}</p>
+                                    <p className="text-caption-1-regular text-ink-secondary mt-1.5">{r.message}</p>
                                     {r.detail && (
-                                        <p className="text-[11px] text-gray-400 mt-1 italic break-words">{r.detail}</p>
+                                        <p className="text-caption-2-regular text-ink-muted mt-1 italic break-words">{r.detail}</p>
                                     )}
                                 </div>
                             </div>
@@ -126,7 +141,7 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <button
                     onClick={start}
                     disabled={isRunning}
-                    className="w-full py-2.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-50 disabled:cursor-not-allowed text-cyan-300 text-xs font-semibold uppercase tracking-wider border border-cyan-500/30 transition-colors"
+                    className="w-full py-2.5 rounded-lg bg-accent-soft hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed text-accent-ink text-xs font-semibold uppercase tracking-wider border border-glass-edge-accent transition-colors motion-reduce:transition-none"
                 >
                     {isRunning ? 'Checking…' : 'Check again'}
                 </button>

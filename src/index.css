@@ -395,6 +395,23 @@ canvas {
   [data-print-modal] .text-gray-600 {
     color: #4b5563 !important;
   }
+
+  /* The same flattening for the token classes the windows use since the
+     revamp (surfaces and tints, ink colours). */
+  [data-print-modal] [class*="bg-surface-"],
+  [data-print-modal] [class*="bg-accent-soft"],
+  [data-print-modal] [class*="bg-exposure-"] {
+    background: transparent !important;
+  }
+
+  [data-print-modal] .text-ink,
+  [data-print-modal] .text-ink-secondary {
+    color: #111827 !important;
+  }
+
+  [data-print-modal] .text-ink-muted {
+    color: #4b5563 !important;
+  }
 }
 
 /* drei <Html> labels — outer host z-index is rewritten from camera distance.

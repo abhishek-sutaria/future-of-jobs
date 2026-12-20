@@ -9,6 +9,8 @@ import { saveRoadmap } from '../../lib/userData';
 import { SharedAnswerNote } from '../SharedAnswerNote';
 import { RoadmapReport } from '../reports/RoadmapReport';
 import { percentOf } from '../../utils/scoreRounding';
+import { AgentThinking } from '../kit/AgentThinking';
+import { Reveal } from '../panel/PanelKit';
 
 interface RoadmapModalProps {
     job: Job;
@@ -54,67 +56,66 @@ export default function RoadmapModal({ job, riskTask, targetTask, onClose }: Roa
 
     return (
         <Modal isOpen={true} onClose={onClose} title="Defend & Build Roadmap" size="lg" layer="top">
-            <p className="text-gray-400 text-sm mb-6">
-                For: <span className="text-white font-medium">{job.title}</span>
+            <p className="text-ink-muted text-body-medium mb-6">
+                For: <span className="text-ink font-medium">{job.title}</span>
             </p>
 
             {/* Defend -> Build Flow */}
             <div className="flex flex-col md:flex-row gap-4 items-stretch mb-8">
-                <div className="flex-1 bg-red-500/[0.04] border border-red-500/15 rounded-xl p-5">
-                    <h3 className="text-red-400 font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+                <div className="flex-1 bg-exposure-high/[0.04] border border-exposure-high/15 rounded-xl p-5">
+                    <h3 className="text-exposure-high font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
                         <IconAlertTriangle size={14} /> Defend this task
                     </h3>
-                    <p className="text-white text-sm font-medium leading-relaxed mb-3">{riskTask.name}</p>
-                    <p className="text-[11px] text-gray-400 leading-relaxed mb-3">
+                    <p className="text-ink text-body-medium leading-relaxed mb-3">{riskTask.name}</p>
+                    <p className="text-caption-2-regular text-ink-muted leading-relaxed mb-3">
                         Own the judgment and oversight around this highly AI-exposed work — do not abandon it.
                     </p>
-                    <div className="flex justify-between items-end pt-3 border-t border-white/[0.04]">
-                        <span className="text-[11px] text-gray-400 uppercase">AI Exposure</span>
-                        <span className="text-xl font-bold text-red-400 tabular-nums">{percentOf(riskTask.aiCapabilityScore)}%</span>
+                    <div className="flex justify-between items-end pt-3 border-t border-glass-edge">
+                        <span className="text-caption-2-regular text-ink-muted uppercase">AI Exposure</span>
+                        <span className="text-title-2-semibold text-exposure-high tabular-nums">{percentOf(riskTask.aiCapabilityScore)}%</span>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-center text-white">
+                <div className="flex items-center justify-center text-ink-muted">
                     <IconArrowRight size={20} className="rotate-90 md:rotate-0" />
                 </div>
 
-                <div className="flex-1 bg-emerald-500/[0.04] border border-emerald-500/15 rounded-xl p-5">
-                    <h3 className="text-emerald-400 font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
+                <div className="flex-1 bg-exposure-low/[0.04] border border-exposure-low/15 rounded-xl p-5">
+                    <h3 className="text-exposure-low font-semibold text-xs uppercase tracking-wider mb-3 flex items-center gap-2">
                         <IconTarget size={14} /> Build on this task
                     </h3>
-                    <p className="text-[11px] text-gray-400 leading-relaxed mb-3">
+                    <p className="text-caption-2-regular text-ink-muted leading-relaxed mb-3">
                         Deepen the human-critical work that resists automation.
                     </p>
                     <div className="flex flex-wrap gap-1.5 mb-3">
                         {targetTask.name.split(' ').length > UI.LONG_TEXT_WORD_THRESHOLD ? (
-                            <p className="text-white text-sm font-medium leading-relaxed">{targetTask.name}</p>
+                            <p className="text-ink text-body-medium leading-relaxed">{targetTask.name}</p>
                         ) : (
                             targetTask.name.split(/,| and /).map((chunk, i) => (
-                                <span key={i} className="inline-block px-2.5 py-1 bg-emerald-500/10 text-emerald-300 rounded-md text-xs font-medium border border-emerald-500/20">
+                                <span key={i} className="inline-block px-2.5 py-1 bg-exposure-low/10 text-ink-secondary rounded-md text-caption-1-medium border border-exposure-low/20">
                                     {chunk.trim()}
                                 </span>
                             ))
                         )}
                     </div>
-                    <div className="flex justify-between items-end pt-3 border-t border-white/[0.04]">
-                        <span className="text-[11px] text-gray-400 uppercase">Human Criticality</span>
-                        <span className="text-xl font-bold text-emerald-400 tabular-nums">{percentOf(targetTask.humanCriticalityScore)}%</span>
+                    <div className="flex justify-between items-end pt-3 border-t border-glass-edge">
+                        <span className="text-caption-2-regular text-ink-muted uppercase">Human Criticality</span>
+                        <span className="text-title-2-semibold text-exposure-low tabular-nums">{percentOf(targetTask.humanCriticalityScore)}%</span>
                     </div>
                 </div>
             </div>
 
             {/* Learning Path */}
             <div className="mb-8">
-                <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
-                    <IconBook size={16} className="text-cyan-400" /> 6-Month Learning Path
+                <h3 className="text-ink text-body-semibold mb-4 flex items-center gap-2">
+                    <IconBook size={16} className="text-accent-ink" /> 6-Month Learning Path
                 </h3>
 
                 {isLoading ? (
-                    <div className="space-y-4 py-4" role="status" aria-busy="true">
+                    <div className="space-y-4 py-4" aria-busy="true">
                         <div className="flex justify-center mb-4">
-                            <div className="w-8 h-8 border-2 border-cyan-500/40 border-t-cyan-400 rounded-full animate-spin"></div>
+                            <AgentThinking label="Generating personalized curriculum..." showTimer={false} />
                         </div>
-                        <p className="text-center text-gray-400 text-xs mb-4">Generating personalized curriculum...</p>
                         {[1, 2, 3].map(i => (
                             <div key={i} className="space-y-2">
                                 <Skeleton className="h-5 w-40" />
@@ -123,19 +124,19 @@ export default function RoadmapModal({ job, riskTask, targetTask, onClose }: Roa
                         ))}
                     </div>
                 ) : roadmapError ? (
-                    <div className="py-6 px-2 text-center rounded-xl bg-red-500/[0.04] border border-red-500/15">
-                        <p className="text-red-400 text-sm leading-relaxed">{roadmapError}</p>
+                    <div className="py-6 px-2 text-center rounded-xl bg-exposure-high/[0.04] border border-exposure-high/15">
+                        <p className="text-exposure-high text-sm leading-relaxed">{roadmapError}</p>
                     </div>
                 ) : roadmapData ? (
-                    <div className="animate-in fade-in duration-300">
+                    <Reveal>
                         <RoadmapReport result={roadmapData} />
                         <SharedAnswerNote shared={shared} />
-                    </div>
+                    </Reveal>
                 ) : (
-                    <div className="flex flex-col items-center py-8 text-center bg-red-500/[0.04] border border-red-500/15 rounded-xl">
-                        <IconAlertTriangle size={28} className="text-red-400 mb-2" />
-                        <h4 className="text-red-400 font-semibold text-sm mb-1">Service Unavailable</h4>
-                        <p className="text-gray-400 text-xs max-w-sm">Could not generate a roadmap. Check your Claude setup or try again.</p>
+                    <div className="flex flex-col items-center py-8 text-center bg-exposure-high/[0.04] border border-exposure-high/15 rounded-xl">
+                        <IconAlertTriangle size={28} className="text-exposure-high mb-2" />
+                        <h4 className="text-exposure-high font-semibold text-sm mb-1">Service Unavailable</h4>
+                        <p className="text-ink-muted text-caption-1-regular max-w-sm">Could not generate a roadmap. Check your Claude setup or try again.</p>
                     </div>
                 )}
             </div>
