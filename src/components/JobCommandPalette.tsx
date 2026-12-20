@@ -5,6 +5,7 @@ import { CONTINENT_DISPLAY_NAMES } from '../config/continents';
 import { CommandPalette, type CommandItem } from './kit/CommandPalette';
 import { useWorldScene } from './world/worldScene';
 import { useLandingStore } from './landing/landingStore';
+import { PALETTE_TRIGGER_CLASS } from './JobPaletteLauncher';
 
 /** Rows the palette shows at once: the best matches, or the largest jobs before anything is typed. */
 const PALETTE_ROWS = 40;
@@ -14,8 +15,9 @@ const PALETTE_ROWS = 40;
  * same selection (worldStore.openRole) and the header search's own copy. Its
  * trigger is for screen readers only: the visible way in is the header search.
  * Cmd/Ctrl+S is untouched (the IU school filter, hooks/useSchoolShortcut).
+ * Loaded on first use by JobPaletteLauncher, which mounts it open.
  */
-export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSelectRole }) => {
+export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => void; defaultOpen?: boolean }> = ({ onSelectRole, defaultOpen = false }) => {
     const jobs = useStore((s) => s.jobs);
     const scene = useWorldScene();
     // The landing is a first screen of its own: Cmd/Ctrl+K waits for the landscape.
@@ -46,7 +48,8 @@ export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => vo
             limit={PALETTE_ROWS}
             hints={false}
             enabled={enabled}
-            className="[&>button]:sr-only [&>button:focus-visible]:not-sr-only [&>button:focus-visible]:fixed [&>button:focus-visible]:top-2 [&>button:focus-visible]:left-1/2 [&>button:focus-visible]:z-[250]"
+            defaultOpen={defaultOpen}
+            className={PALETTE_TRIGGER_CLASS}
         />
     );
 };

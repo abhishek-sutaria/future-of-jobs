@@ -17,7 +17,7 @@ import { useFieldOccupation, useOccupationRole } from '../hooks/useOccupationRol
 import { MAP_TITLE_TO_SOC } from '../utils/onet';
 import { Legend } from './Legend';
 import { Header } from './Header';
-import { JobCommandPalette } from './JobCommandPalette';
+import { JobPaletteLauncher } from './JobPaletteLauncher';
 import { YearSlider } from './YearSlider';
 import { JobDetailPanel } from './JobDetailPanel';
 import { OccupationPanel } from './OccupationPanel';
@@ -246,7 +246,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                 onOpenIntro={() => setShowIntro(true)}
             />
             {/* Cmd/Ctrl+K: the header's job search in the 21st command palette (Cmd/Ctrl+S stays the IU school filter). */}
-            <JobCommandPalette onSelectRole={openRole} />
+            <JobPaletteLauncher onSelectRole={openRole} />
 
             {mapView !== 'globe' && (
                 isMobile ? (
