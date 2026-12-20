@@ -11,6 +11,9 @@
  * - Colours default to FOJ tokens: accent color.accent.ink, surface color.surface.raised, highlight color.surface.active, text color.ink.primary (was #f5f5f5 / #1c1c1f / #303033 / #f5f5f5). Its easing is already the FOJ curve, cubic-bezier(0.23, 1, 0.32, 1).
  * - Icons: '@hugeicons/react' replaced by ./support/icons (Remix Icon arrow-down-s-line and check-line), as Step 1 did for Remix Icon; no icon pack is added.
  * - New optional props for the field and school pickers: triggerLabel (fixed trigger text), triggerProps (data-*, title and the long-press handlers on the trigger; a handler that calls preventDefault on pointerdown stops the list opening), onOpenChange, menuClassName (a max height, so 23 rows scroll), and option.text for typeahead when the label is not a string.
+ * - isOpen (FOJ): when given, the list follows it, so a parent can open it (a touch tap) or close it (Esc, the other picker opening); onOpenChange still reports every change.
+ * - triggerClassName (FOJ): classes added to the trigger (no callout under a long press, the school picker's shimmer clip).
+ * - A triggerProps onClick runs first, and one that calls preventDefault stops the list opening (the click that ends a long press).
  * - Long lists: the list box can scroll; the row under the pointer is measured from the list's current top, so scrubbing still lands on the right row after scrolling. On touch screens the list scrolls under a finger (touch-none only for fine pointers) and a tap picks the row on click instead of the press-drag-release scrub.
  * - It already honours prefers-reduced-motion.
  * - eslint-disable no-empty for its empty `catch {}` (as published).
@@ -61,6 +64,10 @@ export interface GlideSelectProps {
   onOpenChange?: (open: boolean) => void;
   /** FOJ: classes for the list's box (a max height so a long list scrolls). */
   menuClassName?: string;
+  /** FOJ: when given, the list opens and closes with it. */
+  isOpen?: boolean;
+  /** FOJ: classes added to the trigger button. */
+  triggerClassName?: string;
 }
 
 type Phase = 'closed' | 'open' | 'closing';
@@ -112,7 +119,9 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   triggerLabel,
   triggerProps,
   onOpenChange,
-  menuClassName = ''
+  menuClassName = '',
+  isOpen,
+  triggerClassName = ''
 }) => {
   const items = options.map(norm);
   const [inner, setInner] = useState(defaultValue ?? '');
@@ -257,6 +266,13 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
+  // FOJ: follow isOpen when the parent gives it.
+  useEffect(() => {
+    if (isOpen === undefined) return;
+    if (isOpen && phase !== 'open') open(false);
+    else if (!isOpen && phase === 'open') close('instant');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   const rowAt = (y: number) => {
     const s = scrub.current;
@@ -340,7 +356,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         aria-label={ariaLabel}
         disabled={disabled}
         {...triggerProps}
-        className="group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-2 border-0 justify-between pr-3 pl-3.5 min-w-[min(148px,var(--gs-menu-w))] [box-shadow:inset_0_0_0_1px_light-dark(color-mix(in_srgb,var(--gs-text)_8%,transparent),transparent),inset_0_2px_1px_-1px_light-dark(#ffffff12,transparent),0_1px_2px_#00000014,0_3px_8px_#0000000a] focus-visible:outline-offset-[3px] focus-visible:[outline:1.5px_solid_color-mix(in_srgb,var(--gs-text)_45%,transparent)] leading-none font-medium outline-none select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,scale_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] aria-expanded:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))]"
+        className={`group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-2 border-0 justify-between pr-3 pl-3.5 min-w-[min(148px,var(--gs-menu-w))] [box-shadow:inset_0_0_0_1px_light-dark(color-mix(in_srgb,var(--gs-text)_8%,transparent),transparent),inset_0_2px_1px_-1px_light-dark(#ffffff12,transparent),0_1px_2px_#00000014,0_3px_8px_#0000000a] focus-visible:outline-offset-[3px] focus-visible:[outline:1.5px_solid_color-mix(in_srgb,var(--gs-text)_45%,transparent)] leading-none font-medium outline-none select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,scale_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] aria-expanded:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] ${triggerClassName}`}
         onPointerDown={e => {
           triggerProps?.onPointerDown?.(e);
           if (e.defaultPrevented) return;
@@ -350,6 +366,8 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
           else open(false);
         }}
         onClick={e => {
+          triggerProps?.onClick?.(e);
+          if (e.defaultPrevented) return;
           if (e.detail !== 0) return;
           if (phase === 'open') close('instant');
           else open(true);

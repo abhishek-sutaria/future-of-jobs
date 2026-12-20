@@ -10,6 +10,7 @@
  * Changes from the published source:
  * - Icons: 'lucide-react' ChevronRight and Ellipsis replaced by ./support/icons (Remix Icon arrow-right-s-line and more-line); no icon pack is added.
  * - shadcn colour names pointed at FOJ token utilities: muted-foreground -> ink-muted, muted -> surface-hover, foreground -> ink, ring -> accent-ink (here and in support/beui/popover-morph.tsx: border -> glass-edge, background -> surface-raised).
+ * - BreadcrumbPage: aria-current can be overridden by the caller (the map trail says "location", not "page").
  * - It already honours prefers-reduced-motion (no layout or y motion); `motion-reduce:transition-none` added after its CSS colour transitions.
  */
 /* eslint-disable react-refresh/only-export-components */
@@ -182,8 +183,8 @@ export type BreadcrumbPageProps = ComponentPropsWithRef<"span">;
 export function BreadcrumbPage({ className, children, ...props }: BreadcrumbPageProps) {
   return (
     <span
-      {...props}
       aria-current="page"
+      {...props}
       className={cn(
         "relative isolate inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 font-medium text-ink [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink [&>svg]:size-3.5 [&>svg]:shrink-0",
         className,
