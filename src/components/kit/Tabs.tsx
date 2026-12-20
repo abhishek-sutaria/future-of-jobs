@@ -8,6 +8,8 @@
  * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
  *
  * Changes from the published source:
+ * - TabList (revamp Step 4): the underline subtracts the tab strip's sideways scroll and re-measures on scroll, and the
+ *   wrapper clips it, so in a strip that scrolls (the Saved page on a phone) it stays under the selected tab.
  * - The registry item has two files (tabs.tsx, pill-tab.tsx); joined into this one file: pill-tab's duplicate imports, `useIsomorphicLayoutEffect` and `IconComponent` declarations removed (identical to tabs.tsx's).
  * - Import paths: '@/...' made relative (the repo has no '@/' alias).
  * - Colours, surfaces, edges, radii and shadows: unchanged class names; they now resolve to FOJ tokens through src/design/boardui-bridge.css (no colour class edited here).
@@ -93,13 +95,16 @@ export function TabList<T extends object>({ className, ref, ...props }: TabListP
   useIsomorphicLayoutEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
+    const list = el.querySelector<HTMLElement>("[role='tablist']");
     const measure = () => {
       const selected = el.querySelector<HTMLElement>("[role='tab'][data-selected]");
       if (selected) {
-        setUnderline({ left: selected.offsetLeft, width: selected.offsetWidth });
+        // FOJ: minus the strip's own scroll, so the underline stays under its tab in a strip that scrolls sideways.
+        setUnderline({ left: selected.offsetLeft - (list?.scrollLeft ?? 0), width: selected.offsetWidth });
       }
     };
     measure();
+    list?.addEventListener("scroll", measure, { passive: true });
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     // Labels and fonts can change width without resizing the full tab strip.
@@ -108,13 +113,14 @@ export function TabList<T extends object>({ className, ref, ...props }: TabListP
     const mo = new MutationObserver(() => { observeTabs(); measure(); });
     mo.observe(el, { attributes: true, childList: true, characterData: true, subtree: true, attributeFilter: ["data-selected"] });
     return () => {
+      list?.removeEventListener("scroll", measure);
       mo.disconnect();
       ro.disconnect();
     };
   }, [direction]);
 
   return (
-    <div ref={wrapperRef} className="relative w-full">
+    <div ref={wrapperRef} className="relative w-full overflow-hidden">
       <AriaTabList
         ref={ref}
         {...props}
