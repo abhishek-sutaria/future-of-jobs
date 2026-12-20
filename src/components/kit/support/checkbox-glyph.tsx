@@ -3,6 +3,7 @@
  * (https://www.boardui.com/r/combobox.json, fetched 2026-12-19). License: MIT (BoardUI).
  * Changes: import paths only.
  * - eslint-disable react-refresh/only-export-components (it exports helpers beside components, as published).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
  */
 /* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/base/checkbox/checkbox-glyph.tsx ---- */
@@ -47,7 +48,7 @@ export function CheckboxGlyph({
       aria-hidden
       className={cx(
         "flex shrink-0 items-center justify-center rounded-sm",
-        "transition-[background-color,border-color,box-shadow] duration-150 ease",
+        "transition-[background-color,border-color,box-shadow] motion-reduce:transition-none duration-150 ease",
         s.box,
         isMarked
           ? cx(

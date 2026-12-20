@@ -10,7 +10,7 @@
  * Changes from the published source:
  * - Icons: 'lucide-react' ChevronRight and Ellipsis replaced by ./support/icons (Remix Icon arrow-right-s-line and more-line); no icon pack is added.
  * - shadcn colour names pointed at FOJ token utilities: muted-foreground -> ink-muted, muted -> surface-hover, foreground -> ink, ring -> accent-ink (here and in support/beui/popover-morph.tsx: border -> glass-edge, background -> surface-raised).
- * - It already honours prefers-reduced-motion (no layout or y motion).
+ * - It already honours prefers-reduced-motion (no layout or y motion); `motion-reduce:transition-none` added after its CSS colour transitions.
  */
 /* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/motion/breadcrumb.tsx ---- */
@@ -170,7 +170,7 @@ export function BreadcrumbLink({ className, render, ...props }: BreadcrumbLinkPr
   const linkProps = {
     ...props,
     className: cn(
-      "inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&>svg]:size-3.5 [&>svg]:shrink-0",
+      "inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 font-medium text-ink-muted transition-colors motion-reduce:transition-none duration-150 hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-2 focus-visible:ring-offset-ground [&>svg]:size-3.5 [&>svg]:shrink-0",
       className,
     ),
   };
@@ -185,7 +185,7 @@ export function BreadcrumbPage({ className, children, ...props }: BreadcrumbPage
       {...props}
       aria-current="page"
       className={cn(
-        "relative isolate inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 font-medium text-foreground [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-3.5 [&>svg]:shrink-0",
+        "relative isolate inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 font-medium text-ink [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink [&>svg]:size-3.5 [&>svg]:shrink-0",
         className,
       )}
     >
@@ -293,7 +293,7 @@ export function BreadcrumbEllipsis({ children, className, label }: BreadcrumbEll
             ref={trigger}
             type="button"
             aria-label={label ?? t("showHidden")}
-            className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
+            className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
             // Enter and Space open through MorphPopoverTrigger, which moves
             // focus to the first path itself. ArrowDown opens without a click.
             onKeyDown={(event) => {

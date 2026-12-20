@@ -11,6 +11,7 @@
  * - Icon: 'lucide-react' ChevronRightIcon replaced by ./support/icons (Remix Icon arrow-right-s-line).
  * - shadcn colour names pointed at FOJ token utilities: popover -> surface-raised with a glass-edge border, foreground -> ink, accent (row highlight) -> surface-hover, accent-foreground -> ink, muted-foreground -> ink-muted, border -> glass-edge, primary -> accent, input -> surface-active, background -> ground.
  * - Positioner layer z-50 -> z-[150] (Z.sidebar, where the old Help menu sat), so the menu opens above the header and the year slider.
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
  */
 /* ---- source file: components/ui/menu.tsx ---- */
 "use client";
@@ -98,7 +99,7 @@ export function MenuCheckboxItem({
         <>
           <span className="col-start-1">{children}</span>
           <MenuPrimitive.CheckboxItemIndicator
-            className="inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px transition-[background-color] duration-200 [--thumb-size:--spacing(4)] data-checked:bg-accent data-unchecked:bg-surface-active sm:[--thumb-size:--spacing(3)]"
+            className="inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px transition-[background-color] motion-reduce:transition-none duration-200 [--thumb-size:--spacing(4)] data-checked:bg-accent data-unchecked:bg-surface-active sm:[--thumb-size:--spacing(3)]"
             keepMounted
           >
             <span className="pointer-events-none block aspect-square h-full origin-left rounded-(--thumb-size) bg-ground shadow-sm/5 will-change-transform [transition:translate_.15s] in-[[data-slot=menu-checkbox-item][data-checked]]:translate-x-[calc(var(--thumb-size)-4px)]" />

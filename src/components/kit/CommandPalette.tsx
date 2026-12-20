@@ -14,6 +14,12 @@
  * - Overlay layer z-50 -> z-[250] (Z.modal), so it covers the header and year slider.
  * - The published demo list (DEMO, with its lucide icons) and the default-export Demo page are removed; the app passes its own items.
  * - It already honours prefers-reduced-motion.
+ * - New optional props for the header's job search (each defaults to the published behaviour):
+ *   `limit` (rows shown at most, so the 880 roles never render at once), `emptyText` (the app's own "No jobs found"
+ *   instead of the published "Nothing matches ... Try fewer letters."), `inputLabel` (the input's accessible name),
+ *   `hints` (false drops the footer's result count and its "move" / "open" words, which are not app copy) and
+ *   `enabled` (false: Cmd/Ctrl+K does nothing, while the landing is up).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
  */
 /* ---- source file: src/components/ui/command-palette.tsx ---- */
 "use client"
@@ -42,6 +48,16 @@ export interface CommandPaletteProps {
   defaultOpen?: boolean
   triggerLabel?: string
   className?: string
+  /** FOJ: show at most this many rows. */
+  limit?: number
+  /** FOJ: the empty state's text. */
+  emptyText?: string
+  /** FOJ: the search input's accessible name. */
+  inputLabel?: string
+  /** FOJ: false hides the footer's count and key words. */
+  hints?: boolean
+  /** FOJ: false leaves Cmd/Ctrl+K alone. */
+  enabled?: boolean
 }
 
 const AMBER = color.accent.ink
@@ -72,7 +88,7 @@ function KeyCap({ children, down, label }: { children: React.ReactNode; down: bo
   )
 }
 
-export function CommandPalette({ items, placeholder = "Type a command or search", defaultOpen = false, triggerLabel = "Search", className }: CommandPaletteProps) {
+export function CommandPalette({ items, placeholder = "Type a command or search", defaultOpen = false, triggerLabel = "Search", className, limit, emptyText, inputLabel = "Search commands", hints = true, enabled = true }: CommandPaletteProps) {
   const reduce = !!useReducedMotion()
   const uid = React.useId()
   const [open, setOpen] = React.useState(defaultOpen)
@@ -90,6 +106,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
       return { it, idx: a?.idx ?? [], score: a ? a.score : 60 + (b?.score ?? 0) }
     }).filter(Boolean) as { it: CommandItem; idx: number[]; score: number }[]
     if (q) scored.sort((x, y) => x.score - y.score)
+    if (limit != null) scored.length = Math.min(scored.length, limit)
     const groups: { name: string; rows: typeof scored }[] = []
     for (const r of scored) {
       let g = groups.find((x) => x.name === r.it.group)
@@ -97,15 +114,16 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
       g.rows.push(r)
     }
     return groups
-  }, [items, q])
+  }, [items, q, limit])
   const flat = results.flatMap((g) => g.rows)
   const cur = flat[Math.min(active, flat.length - 1)]
 
   const close = React.useCallback(() => { setOpen(false); setQ(""); setActive(0); setTimeout(() => trigger.current?.focus(), 0) }, [])
   React.useEffect(() => {
+    if (!enabled) return
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o) } }
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h)
-  }, [])
+  }, [enabled])
   React.useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 30) }, [open])
   React.useEffect(() => { setActive(0) }, [q])
   React.useEffect(() => { listRef.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" }) }, [active])
@@ -132,7 +150,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   return (
     <div className={className}>
       <button ref={trigger} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-        className="group inline-flex min-h-11 items-center gap-3 rounded-xl border border-glass-edge bg-surface-raised px-3.5 text-sm text-ink-muted shadow-sm outline-none transition-colors hover:border-accent/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink">
+        className="group inline-flex min-h-11 items-center gap-3 rounded-xl border border-glass-edge bg-surface-raised px-3.5 text-sm text-ink-muted shadow-sm outline-none transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink">
         <Search className="size-4" aria-hidden /> {triggerLabel}
         <span className="ml-6 flex gap-1" aria-hidden><KeyCap down={false}><Command className="size-3" /></KeyCap><KeyCap down={false}>K</KeyCap></span>
       </button>
@@ -149,7 +167,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
               {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: glow }} />}
               <div className="relative flex items-center gap-3 border-b border-glass-edge px-4">
                 <Search className="size-5 text-accent-ink" aria-hidden />
-                <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-activedescendant={cur ? `${uid}-o-${cur.it.id}` : undefined} aria-label="Search commands"
+                <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-activedescendant={cur ? `${uid}-o-${cur.it.id}` : undefined} aria-label={inputLabel}
                   value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" spellCheck={false}
                   className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
                 <kbd className="rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">Esc</kbd>
@@ -158,7 +176,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
 
               <div className="relative grid sm:grid-cols-[1.15fr_1fr]">
                 <ul ref={listRef} role="listbox" id={`${uid}-l`} aria-label="Results" className="max-h-[22rem] overflow-y-auto p-2">
-                  {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">Nothing matches “{q}”. Try fewer letters.</li>}
+                  {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">{emptyText ?? <>Nothing matches “{q}”. Try fewer letters.</>}</li>}
                   {results.map((g) => (
                     <li key={g.name} role="presentation">
                       <p className="sticky top-0 z-10 bg-surface-raised/90 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted backdrop-blur">{g.name}</p>
@@ -172,7 +190,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                               className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm">
                               {on && <motion.span layoutId={`${uid}-pill`} transition={{ type: "spring", stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-xl bg-surface-active ring-1 ring-accent/30" />}
                               {on && <motion.span layoutId={`${uid}-bar`} transition={{ type: "spring", stiffness: 500, damping: 36 }} className="absolute inset-y-2 left-0 w-1 rounded-full" style={{ background: GRADIENT }} />}
-                              <span className={cn("relative grid size-8 shrink-0 place-items-center rounded-lg border border-glass-edge bg-ground transition-colors", on && "border-transparent text-on-accent")} style={on ? { background: GRADIENT } : undefined}>{it.icon}</span>
+                              <span className={cn("relative grid size-8 shrink-0 place-items-center rounded-lg border border-glass-edge bg-ground transition-colors motion-reduce:transition-none", on && "border-transparent text-on-accent")} style={on ? { background: GRADIENT } : undefined}>{it.icon}</span>
                               <span className="relative min-w-0 flex-1"><span className="block truncate"><Lit text={it.title} idx={idx} /></span>{it.subtitle && <span className="block truncate text-xs text-ink-muted">{it.subtitle}</span>}</span>
                               {it.shortcut && <kbd className="relative rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">{it.shortcut}</kbd>}
                             </motion.li>
@@ -209,13 +227,13 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                 </div>
               </div>
 
-              <div className="relative flex items-center justify-between border-t border-glass-edge px-4 py-2.5 text-xs text-ink-muted">
+              {hints && <div className="relative flex items-center justify-between border-t border-glass-edge px-4 py-2.5 text-xs text-ink-muted">
                 <span aria-live="polite">{flat.length} {flat.length === 1 ? "result" : "results"}</span>
                 <span className="flex items-center gap-3" aria-hidden>
                   <span className="flex items-center gap-1"><KeyCap down={pressed === "up"}><ArrowUp className="size-3" /></KeyCap><KeyCap down={pressed === "down"}><ArrowDown className="size-3" /></KeyCap>move</span>
                   <span className="flex items-center gap-1"><KeyCap down={pressed === "enter"}><CornerDownLeft className="size-3" /></KeyCap>open</span>
                 </span>
-              </div>
+              </div>}
             </motion.div>
           </motion.div>
         )}

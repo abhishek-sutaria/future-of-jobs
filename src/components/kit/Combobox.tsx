@@ -10,6 +10,7 @@
  * Changes from the published source:
  * - Icons: '@remixicon/react' replaced by ./support/icons (same Remix Icon path data), as in Step 1.
  * - Colours, surfaces, edges and radii: unchanged class names; they resolve to FOJ tokens through src/design/boardui-bridge.css (dropdown-item-hover-background added there for its menu rows).
+ * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
  */
 /* ---- source file: components/base/combobox/combobox.tsx ---- */
 "use client";
@@ -192,7 +193,7 @@ export function ComboBox<T extends object, M extends ComboBoxSelectionMode = "si
                 )
               }
             >
-              <ChevronDownSmall className={cx("size-4 transition-transform duration-200 ease", isOpen && "rotate-180")} />
+              <ChevronDownSmall className={cx("size-4 transition-transform motion-reduce:transition-none duration-200 ease", isOpen && "rotate-180")} />
             </AriaButton>
           );
 
@@ -529,7 +530,7 @@ function SelectedTag({ tagKey, isLeaving, animatesIn, onExited, onRemove, remove
             // animate.
             onRemove && [
               "[mask-image:linear-gradient(to_left,transparent_14px,black_26px)] [mask-size:calc(100%+26px)_100%] [mask-repeat:no-repeat]",
-              "[mask-position:0_0] transition-[mask-position] duration-150 ease-out group-hover/tag:[mask-position:-26px_0]",
+              "[mask-position:0_0] transition-[mask-position] motion-reduce:transition-none duration-150 ease-out group-hover/tag:[mask-position:-26px_0]",
               "rtl:[mask-image:linear-gradient(to_right,transparent_14px,black_26px)] rtl:[mask-position:-26px_0] rtl:group-hover/tag:[mask-position:0_0]",
               "pointer-coarse:[mask-image:none]",
             ],
@@ -549,7 +550,7 @@ function SelectedTag({ tagKey, isLeaving, animatesIn, onExited, onRemove, remove
             onClick={() => onRemove(tagKey)}
             className={cx(
               "absolute inset-y-0 end-0 flex cursor-pointer items-center pe-1 text-current/60 opacity-0 outline-none",
-              "transition-[opacity,color] duration-150 ease-out group-hover/tag:opacity-100 hover:text-current",
+              "transition-[opacity,color] motion-reduce:transition-none duration-150 ease-out group-hover/tag:opacity-100 hover:text-current",
               // No hover on a touch screen: the button is always there, in the tag's own flow.
               "pointer-coarse:static pointer-coarse:ps-0.5 pointer-coarse:pe-0 pointer-coarse:opacity-100",
             )}
