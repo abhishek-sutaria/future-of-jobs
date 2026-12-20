@@ -1,52 +1,66 @@
 import React, { useEffect, useState } from 'react';
-import { IconBook, IconChevronDown, IconInfo } from './ui/Icons';
+import { IconBook, IconInfo, IconLayers } from './ui/Icons';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
+import { INTRO_TITLE, introSubtitle } from './introCopy';
+import { HELP_BUTTON, HelpButtonFace } from './helpButton';
 
-/** The header's one Help button: a small menu with the Student guide and the guided tour (desktop and tablet). */
+/**
+ * The header's one Help button: a small menu with what the map shows
+ * (IntroModal, under its own heading and first line), the Student guide and
+ * the guided tour (desktop and tablet).
+ */
 export const HELP_ITEMS = [
+    { id: 'intro', label: INTRO_TITLE, hint: introSubtitle() },
     { id: 'guide', label: 'Student guide', hint: 'Printable reference' },
     { id: 'tour', label: 'Take the tour', hint: 'A quick walk through the map' },
 ] as const;
 
-interface HelpMenuProps {
+type HelpItemId = (typeof HELP_ITEMS)[number]['id'];
+
+export interface HelpMenuProps {
+    onOpenIntro: () => void;
     onOpenStudentGuide: () => void;
     onStartTour: () => void;
     buttonClassName: string;
+    /** Start open: the header's light button (HelpMenuButton) mounts this on its first press. */
+    defaultOpen?: boolean;
 }
 
 /**
  * coss ui Menu (Base UI underneath): it handles focus, arrow keys, Home and
- * End, typeahead, Esc (focus back to the button) and outside clicks. Same two
- * items, same test ids and tour target as before.
+ * End, typeahead, Esc (focus back to the button) and outside clicks. The guide
+ * and tour items, test ids and tour target are as before; the intro item
+ * replaces the header title's hidden click.
  */
-export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartTour, buttonClassName }) => {
-    const [open, setOpen] = useState(false);
+export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGuide, onStartTour, buttonClassName, defaultOpen = false }) => {
+    const [open, setOpen] = useState(defaultOpen);
 
     // Open: the first item takes focus, however it was opened (a menu is a one-stop widget for a keyboard).
     useEffect(() => {
         if (!open) return;
-        const id = setTimeout(() => {
+        // A few frames: when the menu mounts already open (HelpMenuButton), Base UI
+        // focuses the popup itself a moment later; an item, not the popup, ends up with focus.
+        let tries = 0;
+        let raf = 0;
+        const step = () => {
             const menu = document.querySelector('[data-help-menu]');
-            if (menu && !menu.contains(document.activeElement)) menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-        }, 0);
-        return () => clearTimeout(id);
+            const onItem = menu && (document.activeElement as HTMLElement | null)?.closest('[role="menuitem"]') && menu.contains(document.activeElement);
+            if (menu && !onItem) menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+            if (++tries < 6) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
     }, [open]);
-    const choose = (id: (typeof HELP_ITEMS)[number]['id']) => {
-        if (id === 'guide') onOpenStudentGuide();
+    const choose = (id: HelpItemId) => {
+        if (id === 'intro') onOpenIntro();
+        else if (id === 'guide') onOpenStudentGuide();
         else onStartTour();
     };
 
     return (
         <Menu modal={false} open={open} onOpenChange={setOpen}>
-            <MenuTrigger
-                data-tour="tour-help"
-                data-testid="help-menu-button"
-                title="Help: the student guide and a guided tour"
-                className={buttonClassName}
-            >
-                <IconInfo size={14} className="text-amber-400" aria-hidden="true" />
-                <span>Help</span>
-                <IconChevronDown size={12} className="text-gray-400" aria-hidden="true" />
+            <MenuTrigger {...HELP_BUTTON.attrs} className={buttonClassName}>
+                <HelpButtonFace />
             </MenuTrigger>
             <MenuPopup
                 aria-label="Help"
@@ -58,7 +72,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
                 onKeyDown={(e) => {
                     if (e.key === 'Escape') e.stopPropagation();
                 }}
-                // The arrow keys always wrap and Home / End jump, over exactly these two
+                // The arrow keys always wrap and Home / End jump, over exactly these three
                 // items, and Tab leaves the menu closed (as the old menu did).
                 onKeyDownCapture={(e) => {
                     if (e.key === 'Tab') {
@@ -85,7 +99,9 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
                         onClick={() => choose(item.id)}
                         className="items-start gap-2.5 px-3 py-2.5 min-h-[44px] sm:min-h-[44px]"
                     >
-                        {item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" /> : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
+                        {item.id === 'intro' ? <IconLayers size={14} className="mt-0.5 text-blue-400 shrink-0" aria-hidden="true" />
+                            : item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" />
+                                : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
                         <span className="flex flex-col">
                             <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">{item.label}</span>
                             <span className="text-[11px] text-gray-400">{item.hint}</span>
@@ -96,3 +112,4 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
         </Menu>
     );
 };
+

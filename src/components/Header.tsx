@@ -8,7 +8,7 @@ import { ComboBox, ComboBoxItem } from './kit/Combobox';
 import { Chip } from './kit/Chip';
 import { RiSearchLine } from './kit/support/icons';
 import { MobileMoreSheet } from './MobileMoreSheet';
-import { HelpMenu } from './HelpMenu';
+import { HelpMenuButton } from './HelpMenuButton';
 import { useIsCompact } from '../hooks/useIsMobile';
 import { useUserStore } from '../userStore';
 import { Z } from '../config/layers';
@@ -32,8 +32,8 @@ interface HeaderProps {
     onOpenStudentGuide: () => void;
     onOpenHealthCheck: () => void;
     onShowMethodology: () => void;
-    /** Reopens IntroModal (what the map shows), from the title; the landing replaced it as the first screen. */
-    onOpenIntro?: () => void;
+    /** Opens IntroModal (what the map shows) from the Help menu and the More sheet; the landing replaced it as the first screen. */
+    onOpenIntro: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology, onOpenIntro }) => {
@@ -127,17 +127,9 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                 its badges wrap onto more lines instead. */}
             <div className="flex flex-col ml-0 min-w-0 tall:flex-1 tall:pt-[9px] tall:-mb-[9px]">
                 <h1 className="text-lg tall:text-xl font-semibold whitespace-nowrap text-white tracking-wide flex items-center gap-2.5">
-                    {/* The title reopens IntroModal (what height and colour mean), which no longer opens on its own. */}
-                    <button
-                        type="button"
-                        onClick={onOpenIntro}
-                        aria-haspopup="dialog"
-                        className="pointer-events-auto flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
-                    >
-                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
-                        <span className="text-white/80 font-light">&</span>
-                        <span>Future of Work</span>
-                    </button>
+                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-300 font-bold">AI</span>
+                    <span className="text-white/80 font-light">&</span>
+                    <span>Future of Work</span>
                 </h1>
                 <div className="hidden tall:flex items-center gap-3 mt-1.5 flex-wrap">
                     <div className="flex items-center gap-2">
@@ -257,7 +249,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
                         </div>
                     ) : (
                         <div className={`hidden tall:flex ${GROUP_CLASS}`}>
-                            <HelpMenu onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex items-center justify-center rounded-md ${GROUP_BUTTON_CLASS}`} />
+                            <HelpMenuButton onOpenIntro={onOpenIntro} onOpenStudentGuide={onOpenStudentGuide} onStartTour={onStartTour} buttonClassName={`flex items-center justify-center rounded-md ${GROUP_BUTTON_CLASS}`} />
                         </div>
                     )}
 
@@ -317,6 +309,7 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
             onOpenSkillsModal={onOpenSkillsModal}
             onOpenStartupIdeasModal={onOpenStartupIdeasModal}
             onOpenStudentGuide={onOpenStudentGuide}
+            onOpenIntro={onOpenIntro}
             onShowMethodology={onShowMethodology}
             onOpenHealthCheck={onOpenHealthCheck}
             onOpenRescore={() => openRescoreModal()}

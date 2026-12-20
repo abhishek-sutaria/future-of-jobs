@@ -14,6 +14,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot, type Root } from 'react-dom/client';
 import { PathsBarHost, PathsCardHost } from '../components/mapPaths/PathsHosts';
 import { HelpMenu, HELP_ITEMS } from '../components/HelpMenu';
+import { HelpMenuButton } from '../components/HelpMenuButton';
+import { INTRO_TITLE, introSubtitle } from '../components/introCopy';
 import { pathsScreen } from '../components/world/pathsScreen';
 import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
@@ -335,11 +337,19 @@ describe('the header: planning group and Help', () => {
 });
 
 describe('the Help menu', () => {
-    const calls = { guide: 0, tour: 0 };
-    beforeEach(() => { calls.guide = 0; calls.tour = 0; });
-    const mount = async () => {
-        await render(<HelpMenu onOpenStudentGuide={() => { calls.guide++; }} onStartTour={() => { calls.tour++; }} buttonClassName="b" />);
+    const calls = { intro: 0, guide: 0, tour: 0 };
+    beforeEach(() => { calls.intro = 0; calls.guide = 0; calls.tour = 0; });
+    const props = {
+        onOpenIntro: () => { calls.intro++; },
+        onOpenStudentGuide: () => { calls.guide++; },
+        onStartTour: () => { calls.tour++; },
+        buttonClassName: 'b',
     };
+    const mount = async () => {
+        await render(<HelpMenu {...props} />);
+    };
+    // The menu moves focus to its first item a frame or so after it opens.
+    const frames = () => act(async () => { await new Promise((r) => setTimeout(r, 120)); });
     const button = () => testid('help-menu-button')!;
 
     it('is closed to start, with the right aria on its button', async () => {
@@ -349,25 +359,36 @@ describe('the Help menu', () => {
         expect(q('[role="menu"]')).toBeNull();
     });
 
-    it('opens on click: a menu named Help with “Student guide” and “Take the tour”; the button points at it', async () => {
+    it('opens on click: a menu named Help with the intro, “Student guide” and “Take the tour”; the button points at it', async () => {
         await mount();
         await click(button());
+        await frames();
         const menu = q('[role="menu"]')!;
         expect(menu.getAttribute('aria-label')).toBe('Help');
         expect(button().getAttribute('aria-expanded')).toBe('true');
         expect(button().getAttribute('aria-controls')).toBe(menu.id);
         const items = qa('[role="menuitem"]');
-        expect(items.map((i) => i.querySelector('span span')!.textContent)).toEqual(['Student guide', 'Take the tour']);
-        expect(HELP_ITEMS.map((i) => i.label)).toEqual(['Student guide', 'Take the tour']);
+        expect(items.map((i) => i.querySelector('span span')!.textContent)).toEqual([INTRO_TITLE, 'Student guide', 'Take the tour']);
+        expect(HELP_ITEMS.map((i) => i.label)).toEqual([INTRO_TITLE, 'Student guide', 'Take the tour']);
         // The first item takes focus.
         expect(document.activeElement).toBe(items[0]);
+    });
+
+    it('the intro item is IntroModal’s own heading and first line, and opens it', async () => {
+        await mount();
+        await click(button());
+        const intro = testid('help-item-intro')!;
+        expect(intro.textContent).toBe(INTRO_TITLE + introSubtitle());
+        await click(intro);
+        expect(calls).toEqual({ intro: 1, guide: 0, tour: 0 });
+        expect(q('[role="menu"]')).toBeNull();
     });
 
     it('“Student guide” opens the guide and closes the menu', async () => {
         await mount();
         await click(button());
         await click(testid('help-item-guide'));
-        expect(calls).toEqual({ guide: 1, tour: 0 });
+        expect(calls).toEqual({ intro: 0, guide: 1, tour: 0 });
         expect(q('[role="menu"]')).toBeNull();
     });
 
@@ -375,7 +396,7 @@ describe('the Help menu', () => {
         await mount();
         await click(button());
         await click(testid('help-item-tour'));
-        expect(calls).toEqual({ guide: 0, tour: 1 });
+        expect(calls).toEqual({ intro: 0, guide: 0, tour: 1 });
         expect(q('[role="menu"]')).toBeNull();
         expect(button().getAttribute('aria-expanded')).toBe('false');
     });
@@ -402,18 +423,35 @@ describe('the Help menu', () => {
     it('arrow keys move between the items, Home and End jump, and ArrowDown on the button opens it', async () => {
         await mount();
         await key(button(), 'ArrowDown');
-        const [guide, tour] = qa('[role="menuitem"]');
+        await frames();
+        const [intro, guide, tour] = qa('[role="menuitem"]');
+        expect(document.activeElement).toBe(intro);
+        await key(intro, 'ArrowDown');
         expect(document.activeElement).toBe(guide);
         await key(guide, 'ArrowDown');
         expect(document.activeElement).toBe(tour);
         await key(tour, 'ArrowDown');
-        expect(document.activeElement).toBe(guide);
-        await key(guide, 'ArrowUp');
+        expect(document.activeElement).toBe(intro);
+        await key(intro, 'ArrowUp');
         expect(document.activeElement).toBe(tour);
         await key(tour, 'Home');
-        expect(document.activeElement).toBe(guide);
-        await key(guide, 'End');
+        expect(document.activeElement).toBe(intro);
+        await key(intro, 'End');
         expect(document.activeElement).toBe(tour);
+    });
+
+    it('loads on the first press: a light button until then, then the menu, already open, in its place', async () => {
+        await render(<HelpMenuButton {...props} />);
+        expect(q('[role="menu"]')).toBeNull();
+        expect(button().getAttribute('aria-haspopup')).toBe('menu');
+        expect(button().getAttribute('aria-expanded')).toBe('false');
+        expect(button().getAttribute('data-tour')).toBe('tour-help');
+        await click(button());
+        await act(async () => { await import('../components/HelpMenu'); });
+        await frames();
+        expect(qa('[role="menuitem"]').map((i) => i.querySelector('span span')!.textContent)).toEqual([INTRO_TITLE, 'Student guide', 'Take the tour']);
+        expect(button().getAttribute('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(qa('[role="menuitem"]')[0]);
     });
 
     it('Tab out of the menu closes it', async () => {

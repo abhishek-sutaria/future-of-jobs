@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from './ui/Modal';
-import { INDEX_CONTINENTS, OCCUPATION_INDEX } from '../utils/occupationIndex';
+import { INTRO_TITLE, introSubtitle } from './introCopy';
 import { IconLayers, IconAlertTriangle, IconSearch } from './ui/Icons';
 import { useStore } from '../store';
 
@@ -15,7 +15,8 @@ const STORAGE_KEY = UI.INTRO_STORAGE_KEY;
  * revamp Step 2 this opened by itself on a first visit; the landing
  * (components/landing) is now the first screen and does what closing this
  * did (remember the visit, fire INTRO_CLOSED_EVENT). This stays reachable
- * from the Help menu, with the same content.
+ * from the Help menu (its item reads this heading, INTRO_TITLE), with the
+ * same content.
  */
 export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen: requested, onClose }) => {
     const route = useStore((s) => s.route);
@@ -31,8 +32,8 @@ export const IntroModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
     };
 
     return (
-        <Modal isOpen={isOpen} onClose={handleClose} title="AI & Future of Work" size="md" layer="overlay">
-            <p className="text-gray-400 text-sm mb-6">All {OCCUPATION_INDEX._meta.counts.occupations} BLS occupations in {INDEX_CONTINENTS.length} fields · 2025–2035</p>
+        <Modal isOpen={isOpen} onClose={handleClose} title={INTRO_TITLE} size="md" layer="overlay">
+            <p className="text-gray-400 text-sm mb-6">{introSubtitle()}</p>
 
             <div className="space-y-5 mb-8">
                 <div className="flex gap-4">

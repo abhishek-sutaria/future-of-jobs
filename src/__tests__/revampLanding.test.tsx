@@ -172,7 +172,7 @@ describe('Cmd/Ctrl+K', () => {
 });
 
 describe('header actions', () => {
-    it('Skills, Startup Ideas, the three views and the title still do what they did', async () => {
+    it('Skills, Startup Ideas and the three views still do what they did; the title is plain text (the intro is in Help)', async () => {
         useLandingStore.setState({ phase: 'off' });
         const calls = { skills: 0, ideas: 0, intro: 0 };
         const { Header } = await import('../components/Header');
@@ -203,7 +203,8 @@ describe('header actions', () => {
         expect(useStore.getState().mapView).toBe('tasks');
         await act(async () => view('3D').click());
         expect(useStore.getState().mapView).toBe('globe');
-        await act(async () => el.querySelector<HTMLElement>('h1 button')!.click());
-        expect(calls.intro).toBe(1);
+        expect(el.querySelector('h1 button')).toBeNull();
+        expect(el.querySelector('h1')!.textContent).toBe('AI&Future of Work');
+        expect(calls.intro).toBe(0);
     });
 });
