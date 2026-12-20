@@ -21,7 +21,10 @@
  * - Bar width: the exact share (`value / max`), no 2% floor and no rounding, so a bar is as long as its number says.
  * - The stagger delay (35 ms a row) stops growing after 20 rows, so row 200 does not wait seven seconds.
  * - Easing: its cubic-bezier(0.2, 0.7, 0.3, 1) -> the FOJ easing (var(--ease-foj)).
+ * - The sub line's 10.5px text -> 11px (the app's smallest text size).
+ * - eslint-disable react-refresh/only-export-components: the file exports the hook beside the components.
  */
+/* eslint-disable react-refresh/only-export-components */
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
@@ -46,13 +49,11 @@ export type RankBarItem = {
 
 /** True once `ref` has scrolled a quarter into view (at once without IntersectionObserver). */
 export function useRankBarsEntered(ref: RefObject<HTMLElement | null>): boolean {
-  const [entered, setEntered] = useState(false)
+  // No observer (old browsers, tests): entered from the start, so no state is set inside the effect.
+  const [entered, setEntered] = useState(() => typeof IntersectionObserver === 'undefined')
   useEffect(() => {
     const node = ref.current
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setEntered(true)
-      return
-    }
+    if (!node || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -162,7 +163,7 @@ export function RankBarChart({
                 {item.label}
               </p>
               {item.sub ? (
-                <p className="truncate text-[10.5px] leading-4 text-ink-muted">
+                <p className="truncate text-[11px] leading-4 text-ink-muted">
                   {item.sub}
                 </p>
               ) : null}

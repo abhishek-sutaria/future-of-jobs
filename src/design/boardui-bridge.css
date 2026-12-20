@@ -422,7 +422,8 @@
 
 /* ---- BoardUI styles/globals.css (https://www.boardui.com/r/globals.json, MIT, fetched 2026-12-20): the Table primitive block
  * (revamp Step 4), copied unchanged in commit fcd9a6f. Changes since: its colours resolve to FOJ tokens through the names
- * above (two added: background-quaternary-*), and its transitions stop under prefers-reduced-motion (the last block of this file). ---- */
+ * above (two added: background-quaternary-*), its transitions stop under prefers-reduced-motion (the last block of this file), and the scroll fade's mask colour #000 is
+ * written black (the bridge holds no hex; a mask reads only alpha). ---- */
 
 /* ---------------------------------------------------------------------------
  * Table primitive (components/base/table)
@@ -484,8 +485,8 @@
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--bui-table-fade-left, 0px),
-    #000 calc(100% - var(--bui-table-fade-right, 0px)),
+    black var(--bui-table-fade-left, 0px),
+    black calc(100% - var(--bui-table-fade-right, 0px)),
     transparent
   );
 }
