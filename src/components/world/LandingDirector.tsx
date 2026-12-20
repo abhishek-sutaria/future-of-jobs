@@ -19,7 +19,7 @@ const FOCUS_RATE = 3;
  * landing's view (the look test's `landingPose`). A hair south of overhead so
  * north stays up on screen.
  */
-export function topDownFraming(fovDeg: number, aspect: number): Framing {
+function topDownFraming(fovDeg: number, aspect: number): Framing {
     const vHalf = ((fovDeg * Math.PI) / 180) / 2;
     const hHalf = Math.atan(Math.tan(vHalf) * aspect);
     const margin = 1.12;

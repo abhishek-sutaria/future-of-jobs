@@ -133,6 +133,9 @@ describe('one header in every view', () => {
             // React's generated ids (useId, in the kit's menu, combobox and glass) count up per render.
             return { names, html: doc.body.innerHTML.replace(/_r_[0-9a-z]+_/g, 'ID') };
         };
+        // The glass bar behind the header is lazy (decorative): one render first, so every header compared has it.
+        await import('../components/kit/GlassSurface');
+        await header('globe');
         const globe = strip(await header('globe'));
         expect(globe.names).toEqual(['3D', 'Map', 'Tasks']);
         expect(globe.html).toContain('data-tour="tour-toggle"');

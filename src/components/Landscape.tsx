@@ -143,9 +143,9 @@ export const Landscape: React.FC = () => {
     }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection, pathsCardKey]);
 
     // The landscape arriving after the landing is a moment too: labels mount and settle.
-    useEffect(() => {
-        if (!landingOn) bumpInteraction();
-    }, [landingOn, bumpInteraction]);
+    useEffect(() => useLandingStore.subscribe((s, prev) => {
+        if (prev.phase !== 'off' && s.phase === 'off') bumpInteraction();
+    }), [bumpInteraction]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover

@@ -1,8 +1,7 @@
-import React, { useState, useRef, useMemo, useLayoutEffect } from 'react';
+import React, { Suspense, lazy, useState, useRef, useMemo, useLayoutEffect } from 'react';
 import type { Key } from 'react-aria-components';
 import { useStore } from '../store';
 import { IconZap, IconGlobe, IconMap, IconInfo, IconRocket, IconUser, IconMenu, IconLayers, IconCareerPaths } from './ui/Icons';
-import GlassSurface from './kit/GlassSurface';
 import { SegmentedControl, SegmentedControlItem } from './kit/SegmentedControl';
 import { ButtonGroup, ButtonGroupItem } from './kit/ButtonGroup';
 import { ComboBox, ComboBoxItem } from './kit/Combobox';
@@ -20,6 +19,9 @@ import { getRoleEntries, searchRoles, type RoleEntry } from '../utils/roles';
 import { CONTINENT_DISPLAY_NAMES } from '../config/continents';
 import { SCORE_COUNTS } from '../utils/blsScores';
 import { SCORES_BADGE_MONTHS, SCORES_DATE_RANGE } from '../utils/scoreDates';
+
+/** Decorative, so it loads after the header itself (it is a large piece of the kit). */
+const GlassSurface = lazy(() => import('./kit/GlassSurface'));
 
 interface HeaderProps {
     economyData: { value: string; period: string; color: string } | null;
@@ -111,14 +113,16 @@ export const Header: React.FC<HeaderProps> = ({ economyData, loadingEconomy, onO
         <header ref={headerRef} data-header className="absolute top-[var(--safe-top)] left-[var(--safe-left)] right-[var(--safe-right)] px-5 tall:px-8 py-2.5 tall:py-5 [@media(max-height:480px)]:!py-1.5 flex flex-col tall:flex-row [@media(max-height:480px)]:!flex-row justify-between items-start [@media(max-height:480px)]:!items-center pointer-events-none gap-2 tall:gap-4 [@media(max-height:480px)]:!gap-2" style={{ zIndex: Z.header }}>
             {/* The glass bar behind the header (React Bits Glass Surface). It takes no
                 pointer: the map under the header's gaps stays reachable, as before. */}
-            <GlassSurface
-                width="auto"
-                height="auto"
-                borderRadius={16}
-                backgroundOpacity={0.1}
-                className="pointer-events-none"
-                style={{ position: 'absolute', inset: compact ? '4px 6px' : '8px 12px', zIndex: -1 }}
-            />
+            <Suspense fallback={null}>
+                <GlassSurface
+                    width="auto"
+                    height="auto"
+                    borderRadius={16}
+                    backgroundOpacity={0.1}
+                    className="pointer-events-none"
+                    style={{ position: 'absolute', inset: compact ? '4px 6px' : '8px 12px', zIndex: -1 }}
+                />
+            </Suspense>
             {/* The title column takes what the buttons leave and never pushes them:
                 its badges wrap onto more lines instead. */}
             <div className="flex flex-col ml-0 min-w-0 tall:flex-1 tall:pt-[9px] tall:-mb-[9px]">
