@@ -1,3 +1,19 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://www.boardui.com/components/meter
+ * Obtained: registry JSON https://www.boardui.com/r/meter.json (shadcn registry schema), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Colours: unchanged class names, pointed at FOJ tokens in src/design/boardui-bridge.css. Its tones keep
+ *   their published meaning (accent, success green, warning amber, error red); notification-success /
+ *   notification-error / chart-8-active are added to the bridge on the FOJ success / danger / warning tokens.
+ *   The app uses them only in System status, where green / yellow / red already mean good / minor / broken.
+ * - `motion-reduce:transition-none` added after the dashes' CSS transition (the bar's track already has it).
+ */
 /* ---- source file: components/base/meter/meter.tsx ---- */
 "use client";
 
@@ -188,7 +204,7 @@ function DashTrack({
         <span
           key={index}
           className={cx(
-            "absolute bottom-0 origin-bottom rounded-full transition-[scale,background-color] duration-200 ease-out",
+            "absolute bottom-0 origin-bottom rounded-full transition-[scale,background-color] motion-reduce:transition-none duration-200 ease-out",
             index < lit ? "bg-current" : "bg-border-button-default",
           )}
           style={{ left, width: DASH, height, scale: RISE, "--dash": left + DASH / 2 } as CSSProperties}

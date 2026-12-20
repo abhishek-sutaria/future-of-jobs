@@ -1,3 +1,15 @@
+/**
+ * Support file for the kit Drawer (revamp Step 3).
+ *
+ * Source:   https://coss.com/ui/r/scroll-area.json (coss ui registry, dependency of drawer), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  coss ui (https://coss.com/ui), Cal.com, Inc.
+ * License:  MIT (https://github.com/cosscom/ui)
+ *
+ * Changes from the published source:
+ * - shadcn colour names pointed at FOJ token utilities (same mapping as Drawer.tsx).
+ * - Import paths only otherwise.
+ */
 /* ---- source file: registry/default/ui/scroll-area.tsx ---- */
 "use client";
 
@@ -28,7 +40,7 @@ export function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         className={cn(
-          "h-full rounded-[inherit] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+          "h-full rounded-[inherit] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-1 focus-visible:ring-offset-ground-base",
           overscrollContain &&
             "data-has-overflow-y:overscroll-y-contain data-has-overflow-x:overscroll-x-contain",
           scrollFade &&
@@ -69,7 +81,7 @@ export function ScrollBar({
       {...props}
     >
       <ScrollAreaPrimitive.Thumb
-        className="relative flex-1 rounded-full bg-foreground/20"
+        className="relative flex-1 rounded-full bg-ink/20"
         data-slot="scroll-area-thumb"
       />
     </ScrollAreaPrimitive.Scrollbar>

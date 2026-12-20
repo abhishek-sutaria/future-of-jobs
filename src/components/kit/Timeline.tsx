@@ -1,3 +1,27 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://beui.dev/components/motion/timeline
+ * Obtained: registry JSON https://beui.dev/r/timeline.json (shadcn registry schema) with its lib files (support/beui/), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  beUI (https://beui.dev), by Saurabh Chauhan
+ * License:  MIT (https://github.com/starc007/ui-components/blob/main/LICENSE; beui.dev: "The public beUI library is MIT licensed")
+ *
+ * Changes from the published source (the track, its drag, flick, rubber band and glide spring,
+ * the wheel and arrow / Home / End keys, the scaled and veiled neighbours, the cables, the gap
+ * ticks and the playhead are unchanged):
+ * - Events without dates: `date` is optional and a new `label` is shown in its place on the card
+ *   (a Roadmap phase has a title, not a date). Year numerals are drawn only for events that have a date.
+ * - New event field `body`: text content drawn in the card in place of the 16:10 `media` box, at its
+ *   natural height, so a phase's steps read in full. The card title wraps instead of being cut to one line.
+ * - shadcn colour names pointed at FOJ token utilities: card -> surface-raised, border -> glass-edge,
+ *   foreground -> ink, muted-foreground -> ink-muted; the neighbours' veil is the window's own
+ *   surface-panel colour (it is meant to be the stage colour).
+ * - The app passes its own `aria-label` (the section's existing heading); the keyboard hint stays
+ *   screen-reader only, as published.
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/motion/timeline.tsx ---- */
 "use client";
 // beui.dev/components/motion/timeline
@@ -69,8 +93,12 @@ const TICK_TALL = 0.2;
 export type TimelineEvent = {
   /** Stable identity, used for `value` and React keys. */
   id: string;
-  /** ISO date string or Date. Read in UTC. */
-  date: string | Date;
+  /** ISO date string or Date. Read in UTC. FOJ: optional; give `label` instead. */
+  date?: string | Date;
+  /** FOJ: shown where the date would be, for events that have no date. */
+  label?: ReactNode;
+  /** FOJ: text drawn in the card in place of the 16:10 media box. */
+  body?: ReactNode;
   /** Card heading under the date, cut to 1 line. */
   title: string;
   /** Visual shown inside the card. Keep it non-interactive: the card itself
@@ -121,7 +149,8 @@ export interface TimelineProps {
 
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 
-function toDate(date: string | Date) {
+function toDate(date: string | Date | undefined) {
+  if (date === undefined) return null;
   return typeof date === "string" ? new Date(date) : date;
 }
 
@@ -174,7 +203,7 @@ function TimelineCard({
   index: number;
   geometry: Geometry;
   event: TimelineEvent;
-  dateLabel: string;
+  dateLabel: ReactNode;
   active: boolean;
   onSelect: (index: number) => void;
   onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>, index: number) => void;
@@ -212,28 +241,32 @@ function TimelineCard({
       {/* One solid surface holds the label, media and meta, so the cables
           and ruler stop at its edge instead of showing through any part. */}
       <div className="relative -translate-y-1/2">
-        <div className="relative overflow-hidden rounded-3xl border border-border bg-card">
+        <div className="relative overflow-hidden rounded-3xl border border-glass-edge bg-surface-raised">
           <div className="px-3.5 pt-3 pb-2">
             <p
               id={`${id}-date`}
-              className="text-muted-foreground text-xs tabular-nums"
+              className="text-ink-muted text-xs tabular-nums"
             >
               {dateLabel}
             </p>
             <h3
               id={`${id}-title`}
-              className="truncate font-medium text-base text-foreground tracking-tight"
+              className="font-medium text-base text-ink tracking-tight"
             >
               {event.title}
             </h3>
           </div>
-          <div className="px-2">
-            <div className="aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-background">
-              {event.media}
+          {event.body !== undefined ? (
+            <div className="px-3.5 pb-1">{event.body}</div>
+          ) : (
+            <div className="px-2">
+              <div className="aspect-[16/10] overflow-hidden rounded-2xl border border-glass-edge bg-surface-raised">
+                {event.media}
+              </div>
             </div>
-          </div>
+          )}
           {event.meta ? (
-            <div className="flex items-center gap-1.5 px-3.5 py-2.5 text-muted-foreground text-sm tabular-nums">
+            <div className="flex items-center gap-1.5 px-3.5 py-2.5 text-ink-muted text-sm tabular-nums">
               {event.meta}
             </div>
           ) : (
@@ -241,7 +274,7 @@ function TimelineCard({
           )}
           <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-background"
+            className="pointer-events-none absolute inset-0 bg-surface-panel"
             style={{ opacity: veilOpacity }}
           />
         </div>
@@ -255,7 +288,7 @@ function TimelineCard({
           aria-labelledby={`${id}-date ${id}-title`}
           onClick={() => onSelect(index)}
           onKeyDown={(e) => onKeyDown(e, index)}
-          className="absolute inset-0 cursor-pointer rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+          className="absolute inset-0 cursor-pointer rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ink"
         />
       </div>
     </motion.li>
@@ -337,7 +370,7 @@ function YearMark({
       style={{ x, top: fontSize * YEAR_INSET }}
     >
       <span
-        className="block -translate-x-1/2 font-medium text-foreground/[0.06] leading-none tracking-tighter tabular-nums"
+        className="block -translate-x-1/2 font-medium text-ink/[0.06] leading-none tracking-tighter tabular-nums"
         style={{ fontSize }}
       >
         {label}
@@ -383,7 +416,7 @@ function GapTicks({
           key={i}
           className={cn(
             "block w-px rounded-full",
-            i === middle ? "bg-foreground/45" : "bg-foreground/25",
+            i === middle ? "bg-ink/45" : "bg-ink/25",
           )}
           style={{
             height: cardWidth * (i === middle ? TICK_TALL : TICK_SHORT),
@@ -675,6 +708,7 @@ export function Timeline({
     const marks: { key: string; label: string; position: number }[] = [];
     let previous: number | null = null;
     dates.forEach((date, i) => {
+      if (!date) return;
       const year = date.getUTCFullYear();
       if (year === previous) return;
       previous = year;
@@ -725,7 +759,7 @@ export function Timeline({
       {cables ? (
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 size-full stroke-foreground/[0.14] [mask-image:linear-gradient(to_bottom,transparent,black_6%,black_94%,transparent)]"
+          className="pointer-events-none absolute inset-0 size-full stroke-ink/[0.14] [mask-image:linear-gradient(to_bottom,transparent,black_6%,black_94%,transparent)]"
           fill="none"
           strokeWidth={1}
         >
@@ -744,7 +778,7 @@ export function Timeline({
           from, bright from end to end and fading only at the stage edges. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 text-foreground/80"
+        className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 text-ink/80"
         style={{
           backgroundImage:
             "linear-gradient(to bottom, transparent, currentColor 6%, currentColor 94%, transparent)",
@@ -769,7 +803,7 @@ export function Timeline({
             index={i}
             geometry={geometry}
             event={event}
-            dateLabel={formatDateLabel(dates[i])}
+            dateLabel={dates[i] ? formatDateLabel(dates[i]!) : event.label}
             active={i === activeIndex}
             onSelect={select}
             onKeyDown={onKeyDown}

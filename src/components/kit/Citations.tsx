@@ -1,8 +1,32 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://beui.dev/components/agents/citations
+ * Obtained: registry JSON https://beui.dev/r/citations.json (shadcn registry schema) with its lib files (support/beui/), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  beUI (https://beui.dev), by Saurabh Chauhan
+ * License:  MIT (https://github.com/starc007/ui-components/blob/main/LICENSE; beui.dev: "The public beUI library is MIT licensed")
+ *
+ * Changes from the published source (the toggle, the clip-and-fade reveal, the rows, the marker
+ * links and the favicon logic are unchanged):
+ * - New props, all defaulting to the published look: `showCount` on Citations (the count beside the
+ *   title), `numbered` on Citations / CitationList (each row's index badge) and `wrap` (rows let the
+ *   title and the muted text wrap instead of cutting them to one line). The role panel turns the first
+ *   two off, because neither number is shown on the panel today, and turns `wrap` on so each source's
+ *   explanation reads in full.
+ * - Icons: 'lucide-react' replaced, no icon pack added: BookOpenText -> the app's IconBook, Globe2 -> IconGlobe,
+ *   ExternalLink -> IconExternalLink (ui/Icons); ChevronDown -> ./support/icons (Remix Icon arrow-down-s-line).
+ * - shadcn colour names pointed at FOJ token utilities: foreground -> ink, muted-foreground -> ink-muted,
+ *   background -> surface-raised, ring -> accent-ink (same mapping as Step 2's beUI Breadcrumb).
+ * - `motion-reduce:transition-none` added after its CSS colour transitions.
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ * - eslint-disable react-hooks/refs for this vendored file (it reads or writes refs during render, as published).
+ */
+/* eslint-disable react-refresh/only-export-components, react-hooks/refs */
 /* ---- source file: components/agents/citations.tsx ---- */
 "use client";
 // beui.dev/components/agents/citations
 
-import { BookOpenText, ChevronDown, ExternalLink, Globe2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   type ReactNode,
@@ -13,6 +37,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { IconBook, IconExternalLink, IconGlobe } from "../ui/Icons";
+import { RiArrowDownSLine as ChevronDown } from "./support/icons";
 import { AgentDisclosure } from "./support/beui/agent-disclosure";
 import { EASE_OUT, SPRING_LAYOUT, SPRING_SWAP } from "./support/beui/ease";
 import { useFavicon } from "./support/beui/use-favicon";
@@ -59,6 +85,12 @@ export interface CitationsProps {
   className?: string;
   /** Override any built-in string. */
   labels?: Partial<CitationsMessages>;
+  /** FOJ: show the number of sources beside the title. Default: true (as published). */
+  showCount?: boolean;
+  /** FOJ: show each row's index badge. Default: true (as published). */
+  numbered?: boolean;
+  /** FOJ: let titles and muted text wrap instead of cutting them to one line. Default: false (as published). */
+  wrap?: boolean;
 }
 
 export interface CitationProps {
@@ -86,6 +118,10 @@ export interface CitationListProps {
   highlightedId?: string;
   /** Classes merged onto the root element. */
   className?: string;
+  /** FOJ: show each row's index badge. Default: true (as published). */
+  numbered?: boolean;
+  /** FOJ: let titles and muted text wrap instead of cutting them to one line. Default: false (as published). */
+  wrap?: boolean;
 }
 
 export interface CitationStackProps {
@@ -114,9 +150,9 @@ export function Citation({
       href={`#${citationTargetId(idPrefix, citationId)}`}
       aria-label={label ?? t("viewCitation", { index })}
       className={cn(
-        // A foreground tint, not bg-muted: muted is the bubble colour, so a
+        // A foreground tint, not bg-surface-hover: muted is the bubble colour, so a
         // muted marker would vanish inside a soft bubble.
-        "mx-0.5 inline-flex min-w-4 -translate-y-0.5 items-center justify-center rounded-full bg-foreground/[0.07] px-1 py-0.5 text-[11px] font-medium leading-none text-muted-foreground no-underline outline-none transition-colors hover:bg-foreground/[0.12] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        "mx-0.5 inline-flex min-w-4 -translate-y-0.5 items-center justify-center rounded-full bg-ink/[0.07] px-1 py-0.5 text-[11px] font-medium leading-none text-ink-muted no-underline outline-none transition-colors motion-reduce:transition-none hover:bg-ink/[0.12] hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ink",
         className,
       )}
     >
@@ -142,7 +178,7 @@ export function CitationFavicon({
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-5 shrink-0 place-items-center text-muted-foreground [&>svg]:size-3.5",
+        "grid size-5 shrink-0 place-items-center text-ink-muted [&>svg]:size-3.5",
         className,
       )}
     >
@@ -159,7 +195,7 @@ export function CitationFavicon({
           className="size-4 rounded-sm object-contain"
         />
       ) : (
-        <Globe2 className="size-3.5" />
+        <IconGlobe size={14} className="size-3.5" />
       )}
     </span>
   );
@@ -180,7 +216,7 @@ export function CitationStack({
           key={citation.id}
           url={citation.url}
           icon={citation.icon}
-          className="size-6 rounded-full bg-background ring-2 ring-background"
+          className="size-6 rounded-full bg-surface-raised ring-2 ring-surface-raised"
         />
       ))}
     </span>
@@ -192,31 +228,37 @@ function CitationRow({
   index,
   idPrefix,
   highlighted,
+  numbered = true,
+  wrap = false,
 }: {
   citation: CitationItem;
   index: number;
   idPrefix: string;
   highlighted: boolean;
+  numbered?: boolean;
+  wrap?: boolean;
 }) {
   const content = (
     <>
       <CitationFavicon url={citation.url} icon={citation.icon} />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="truncate text-sm font-medium text-foreground/80 transition-colors group-hover/citation:text-foreground">
+        <span className={cn(wrap ? "min-w-0" : "truncate", "text-sm font-medium text-ink/80 transition-colors motion-reduce:transition-none group-hover/citation:text-ink")}>
           {citation.title}
         </span>
         {citation.domain ? (
-          <span className="min-w-0 truncate text-xs text-muted-foreground/60">
+          <span className={cn("min-w-0 text-xs text-ink-muted/60", wrap ? "basis-full leading-relaxed text-ink-muted" : "truncate")}>
             {citation.domain}
           </span>
         ) : null}
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
-        <span className="grid size-5 place-items-center rounded-full bg-foreground/[0.05] text-[11px] font-medium tabular-nums text-muted-foreground">
-          {index}
-        </span>
+        {numbered ? (
+          <span className="grid size-5 place-items-center rounded-full bg-ink/[0.05] text-[11px] font-medium tabular-nums text-ink-muted">
+            {index}
+          </span>
+        ) : null}
         {citation.url ? (
-          <ExternalLink className="size-3.5 text-muted-foreground/40 transition-colors group-hover/citation:text-muted-foreground" />
+          <IconExternalLink size={14} className="size-3.5 text-ink-muted/40 transition-colors motion-reduce:transition-none group-hover/citation:text-ink-muted" />
         ) : null}
       </span>
     </>
@@ -224,8 +266,9 @@ function CitationRow({
   // The row a marker just led to is lit, so the reader sees which source they
   // landed on: `highlighted` from Citations, or `:target` after a plain jump.
   const className = cn(
-    "group/citation flex scroll-my-3 items-center gap-2 rounded-lg px-1.5 py-1 outline-none transition-colors duration-200 hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring target:bg-foreground/[0.07]",
-    highlighted && "bg-foreground/[0.07] hover:bg-foreground/[0.07]",
+    "group/citation flex scroll-my-3 gap-2 rounded-lg px-1.5 py-1 outline-none transition-colors motion-reduce:transition-none duration-200 hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-accent-ink target:bg-ink/[0.07]",
+    highlighted && "bg-ink/[0.07] hover:bg-ink/[0.07]",
+    wrap ? "items-start" : "items-center",
   );
   const id = citationTargetId(idPrefix, citation.id);
 
@@ -251,6 +294,8 @@ export function CitationList({
   idPrefix,
   highlightedId,
   className,
+  numbered = true,
+  wrap = false,
 }: CitationListProps) {
   const reduce = useReducedMotion() ?? false;
   const baseId = useId();
@@ -282,6 +327,8 @@ export function CitationList({
               index={index + 1}
               idPrefix={resolvedPrefix}
               highlighted={citation.id === highlightedId}
+              numbered={numbered}
+              wrap={wrap}
             />
           </motion.div>
         ))}
@@ -299,6 +346,9 @@ export function Citations({
   idPrefix,
   className,
   labels,
+  showCount = true,
+  numbered = true,
+  wrap = false,
 }: CitationsProps) {
   const t = useMessages("citations", citationsMessages, labels);
   const reduce = useReducedMotion() ?? false;
@@ -370,18 +420,20 @@ export function Citations({
         aria-expanded={currentOpen}
         aria-controls={contentId}
         onClick={() => setOpen(!currentOpen)}
-        className="group -ml-1 flex min-h-8 items-center gap-2 rounded-full px-1 text-left text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="group -ml-1 flex min-h-8 items-center gap-2 rounded-full px-1 text-left text-ink-muted outline-none transition-colors motion-reduce:transition-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ink"
       >
-        <BookOpenText className="size-4" />
+        <IconBook size={16} className="size-4" />
         <span className="font-medium">{title ?? t("title")}</span>
-        <span className="rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
-          {citations.length}
-        </span>
+        {showCount ? (
+          <span className="rounded-full bg-ink/[0.06] px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
+            {citations.length}
+          </span>
+        ) : null}
         <motion.span
           aria-hidden="true"
           animate={{ rotate: currentOpen ? 180 : 0 }}
           transition={reduce ? { duration: 0 } : SPRING_SWAP}
-          className="text-muted-foreground/60"
+          className="text-ink-muted/60"
         >
           <ChevronDown className="size-3.5" />
         </motion.span>
@@ -396,6 +448,8 @@ export function Citations({
           idPrefix={resolvedPrefix}
           highlightedId={highlightedId}
           className="mt-1"
+          numbered={numbered}
+          wrap={wrap}
         />
       </AgentDisclosure>
     </div>

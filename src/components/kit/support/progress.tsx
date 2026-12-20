@@ -1,3 +1,17 @@
+/**
+ * Support file for kit/Meter.tsx (revamp Step 3).
+ *
+ * Source:   https://www.boardui.com/components/progress
+ * Obtained: registry JSON https://www.boardui.com/r/progress.json (shadcn registry schema), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - None. Meter draws on its ProgressTrack; its classes resolve through src/design/boardui-bridge.css and it
+ *   already honours prefers-reduced-motion. Its registry dependencies (label, spinner, direction, cx) are the
+ *   Step 1 copies in support/.
+ */
 /* ---- source file: components/base/progress/progress.tsx ---- */
 "use client";
 

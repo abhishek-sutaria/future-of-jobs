@@ -1,3 +1,18 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://www.reactbits.dev/animations/fade-content
+ * Obtained: registry JSON https://www.reactbits.dev/r/FadeContent-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. It has no colours of its own and already shows the content at once under prefers-reduced-motion.
+ *   It loads with the lazy kit chunk (components/kitChunk.ts), so gsap stays out of the main bundle.
+ * - eslint-disable react-hooks/refs for this vendored file (it reads or writes refs during render, as published).
+ */
+/* eslint-disable react-hooks/refs */
 /* ---- source file: FadeContent/FadeContent.tsx ---- */
 'use client';
 

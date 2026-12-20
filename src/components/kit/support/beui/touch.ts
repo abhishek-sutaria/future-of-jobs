@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/Timeline.tsx (revamp Step 3), from beUI's registry item
+ * https://beui.dev/r/timeline.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only.
+ */
 /* ---- source file: lib/touch.ts ---- */
 // Shared touch primitives. iOS and iPadOS run their own gestures on top of the
 // page - the long-press selection callout and the selection it drags in with

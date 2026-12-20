@@ -1,67 +1,59 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://www.boardui.com/components/file-upload
+ * Obtained: registry JSON https://www.boardui.com/r/file-upload.json (shadcn registry schema), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source (the drop box, its dashed edge that lights on hover and drag,
+ * the keyboard opening and the Transitions.dev text reveal are unchanged):
+ * - No simulated upload. The published box fakes progress (a timer filling a perimeter ring and a "%" badge)
+ *   and then reports "Uploaded successfully!". Here nothing is uploaded: a chosen or dropped file goes straight
+ *   to `onFile`, and the box is busy only while the caller says so (`busy`, the résumé reader's real
+ *   `isParsing`). The progress path, the "%" badge, the complete phase, the timers, `ringPath`,
+ *   `formatFileSize` and `DefaultFileIcon` are removed.
+ * - No validation of its own. The published box rejects by extension and by size (8 MB) with its own
+ *   messages; here every file goes to the caller, whose checks and messages stay the only ones
+ *   (hooks/useResumeInput). `allowedExtensions` / `maxBytes` / `renderFileIcon` / `onUploadComplete`
+ *   are replaced by `accept` (the input's accept list), `onFile` and `busy`.
+ * - Words: every visible string is passed in by the caller (`title`, `busyTitle`, `hint`, `badges`,
+ *   `ariaLabel`), so the box shows the app's own words; it has none of its own.
+ * - Icon: '@remixicon/react' RiUploadCloud2Line replaced by the app's IconUpload (ui/Icons); no icon pack is added.
+ * - Colours: unchanged class names, pointed at FOJ tokens in src/design/boardui-bridge.css
+ *   (file-upload-icon-* added there). With no progress to draw, the busy box keeps the published
+ *   solid edge as a plain solid border in the active colour (border-button-active) instead of the SVG ring.
+ * - Height: `h-[164px]` -> `min-h-[164px]` so the caller's badges never clip on a narrow phone.
+ * - `motion-reduce:transition-none` added after every CSS transition.
+ */
 /* ---- source file: components/base/file-upload/file-upload.tsx ---- */
 "use client";
 
-import { useTemplateCopy } from "./support/template-copy";
-
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  RiFileExcel2Line,
-  RiFileImageLine,
-  RiFileTextLine,
-  RiUploadCloud2Line,
-} from "@remixicon/react";
+import { IconUpload } from "../ui/Icons";
 import { cx } from "./support/cx";
 
-/**
- * Figma sources: Board UI → "Upload file" (node 4105:25269),
- * "Upload in progress" (node 4107:27192), and the complete state
- * (node 4107:30456).
- *
- * Interactive drag-and-drop file upload with validation, a perimeter progress
- * indicator, animated content transitions, and a completion callback. The
- * upload is simulated so the component is backend-agnostic; connect
- * `onUploadComplete` to the application's upload/storage layer.
- */
-
-const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
-const DEFAULT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "xlsx"] as const;
-
-type UploadPhase = "idle" | "uploading" | "complete";
 type StaggerState = "shown" | "hiding" | "hidden";
 
 export interface FileUploadProps {
-  /** Called after the progress and success states finish. */
-  onUploadComplete?: (file: File) => void;
-  /** Accepted filename extensions without dots. */
-  allowedExtensions?: readonly string[];
-  /** Maximum accepted file size in bytes. */
-  maxBytes?: number;
-  /** Overrides the icon shown while a file uploads. */
-  renderFileIcon?: (file: File) => ReactNode;
+  /** Called with the file the visitor chose or dropped. Nothing is checked here. */
+  onFile: (file: File) => void;
+  /** True while the caller is reading the file. */
+  busy?: boolean;
+  /** The input's accept list, e.g. ".txt,.md,.json,.pdf". */
+  accept?: string;
+  /** Main line while idle. */
+  title: ReactNode;
+  /** Main line while busy. */
+  busyTitle: ReactNode;
+  /** Second line while idle. */
+  hint?: ReactNode;
+  /** Small badges under the hint (the accepted kinds). */
+  badges?: ReactNode;
+  /** Accessible name of the box and its input. */
+  ariaLabel: string;
   className?: string;
-}
-
-export function formatFileSize(bytes: number) {
-  if (bytes >= 1024 * 1024) {
-    const mb = bytes / (1024 * 1024);
-    return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`;
-  }
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function extensionFor(fileName: string) {
-  return fileName.split(".").pop()?.toLowerCase() ?? "";
-}
-
-function DefaultFileIcon({ file }: { file: File }) {
-  const extension = extensionFor(file.name);
-  const Icon = extension === "xlsx"
-    ? RiFileExcel2Line
-    : ["jpg", "jpeg", "png"].includes(extension)
-      ? RiFileImageLine
-      : RiFileTextLine;
-
-  return <Icon className="size-6 shrink-0 text-foreground-icon-secondary" aria-hidden />;
 }
 
 /** Drives the Transitions.dev text-reveal states defined in globals.css. */
@@ -86,127 +78,30 @@ function useStaggerState(active: boolean): StaggerState {
 const staggerContainer = (state: StaggerState) =>
   cx("t-stagger", state === "shown" && "is-shown", state === "hiding" && "is-hiding");
 
-const staggerLine = (state: StaggerState) =>
-  cx(
-    state === "shown" &&
-      "translate-y-0 opacity-100 blur-0 [transition:opacity_var(--stagger-dur)_var(--stagger-ease),translate_var(--stagger-dur)_var(--stagger-ease),filter_var(--stagger-dur)_var(--stagger-ease)]",
-    state === "hiding" && "translate-y-0 opacity-0 blur-0 [transition:opacity_200ms_ease]",
-    state === "hidden" && "translate-y-3 opacity-0 blur-[3px] transition-none",
-  );
-
-/** Rounded-rect progress path beginning at top-center and running clockwise. */
-function ringPath(width: number, height: number, inset: number, radius: number) {
-  const x0 = inset;
-  const y0 = inset;
-  const x1 = width - inset;
-  const y1 = height - inset;
-  const arc = (endX: number, endY: number) =>
-    `A ${radius} ${radius} 0 0 1 ${endX} ${endY}`;
-
-  return [
-    `M ${width / 2} ${y0}`,
-    `H ${x1 - radius}`,
-    arc(x1, y0 + radius),
-    `V ${y1 - radius}`,
-    arc(x1 - radius, y1),
-    `H ${x0 + radius}`,
-    arc(x0, y1 - radius),
-    `V ${y0 + radius}`,
-    arc(x0 + radius, y0),
-    "Z",
-  ].join(" ");
-}
-
 export function FileUpload({
-  onUploadComplete,
-  allowedExtensions = DEFAULT_EXTENSIONS,
-  maxBytes = DEFAULT_MAX_BYTES,
-  renderFileIcon,
+  onFile,
+  busy = false,
+  accept,
+  title,
+  busyTitle,
+  hint,
+  badges,
+  ariaLabel,
   className,
 }: FileUploadProps) {
-  const localize = useTemplateCopy();
-  const [phase, setPhase] = useState<UploadPhase>("idle");
-  const [progress, setProgress] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [rejection, setRejection] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
-
   const inputRef = useRef<HTMLInputElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ width: 533, height: 164 });
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  useEffect(() => {
-    const element = boxRef.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width > 0) setBox({ width, height });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
-  }, []);
-
-  const startUpload = (nextFile: File) => {
-    const extension = extensionFor(nextFile.name);
-    if (!allowedExtensions.map((value) => value.toLowerCase()).includes(extension)) {
-      setRejection(`Only ${allowedExtensions.map((value) => value.toUpperCase()).join(", ")} files are supported`);
-      timers.current.push(setTimeout(() => setRejection(null), 2600));
-      return;
-    }
-    if (nextFile.size > maxBytes) {
-      setRejection(`That file is larger than ${formatFileSize(maxBytes)}`);
-      timers.current.push(setTimeout(() => setRejection(null), 2600));
-      return;
-    }
-
-    setFile(nextFile);
-    setProgress(0);
-    setPhase("uploading");
-
-    let value = 0;
-    const tick = () => {
-      value = Math.min(100, value + 2 + Math.random() * 5);
-      setProgress(Math.round(value));
-      if (value < 100) {
-        timers.current.push(setTimeout(tick, 90));
-        return;
-      }
-
-      setPhase("complete");
-      timers.current.push(
-        setTimeout(() => {
-          onUploadComplete?.(nextFile);
-          setPhase("idle");
-          setFile(null);
-        }, 1600),
-      );
-    };
-    timers.current.push(setTimeout(tick, 250));
-  };
-
-  const busy = phase !== "idle";
-  const progressPath = ringPath(box.width, box.height, 1, 15);
   const idleReveal = useStaggerState(!busy);
   const busyReveal = useStaggerState(busy);
-  const uploadingLine = useStaggerState(phase === "uploading");
-  const completeLine = useStaggerState(phase === "complete");
-  const allowedLabel = allowedExtensions
-    .filter((extension) => extension.toLowerCase() !== "jpeg")
-    .map((extension) => extension.toUpperCase())
-    .join(", ");
 
-  return localize(
+  return (
     <div
-      ref={boxRef}
       role="button"
       tabIndex={busy ? -1 : 0}
-      aria-label="Upload a file"
+      aria-label={ariaLabel}
+      aria-busy={busy || undefined}
+      data-testid="file-upload"
       onClick={() => !busy && inputRef.current?.click()}
       onKeyDown={(event) => {
         if (!busy && (event.key === "Enter" || event.key === " ")) {
@@ -223,114 +118,61 @@ export function FileUpload({
         event.preventDefault();
         setDragOver(false);
         const droppedFile = event.dataTransfer.files?.[0];
-        if (droppedFile && !busy) startUpload(droppedFile);
+        if (droppedFile && !busy) onFile(droppedFile);
       }}
       className={cx(
-        "group relative h-[164px] w-full shrink-0 rounded-2xl outline-none",
-        "transition-colors duration-300 ease-out",
+        "group relative min-h-[164px] w-full shrink-0 rounded-2xl outline-none",
+        "transition-colors motion-reduce:transition-none duration-300 ease-out",
         busy ? "bg-background-primary-default" : "cursor-pointer bg-background-secondary-default",
-        "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring",
+        "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ground-base focus-visible:ring-border-focus-ring",
         className,
       )}
     >
       <input
         ref={inputRef}
         type="file"
-        aria-label="Choose a file to upload"
-        accept={allowedExtensions.map((extension) => `.${extension}`).join(",")}
+        aria-label={ariaLabel}
+        accept={accept}
         className="sr-only"
         tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
         onChange={(event) => {
           const selectedFile = event.target.files?.[0];
           event.target.value = "";
-          if (selectedFile) startUpload(selectedFile);
+          if (selectedFile) onFile(selectedFile);
         }}
       />
 
       <div
         aria-hidden
         className={cx(
-          "pointer-events-none absolute inset-0 rounded-2xl border-2 border-dashed",
-          dragOver
+          "pointer-events-none absolute inset-0 rounded-2xl border-2",
+          busy ? "border-solid border-border-button-active" : "border-dashed",
+          !busy && (dragOver
             ? "border-border-button-active"
-            : "border-border-checkbox-default group-hover:border-border-button-active",
-          "transition-[opacity,border-color] duration-300 ease-out",
-          busy ? "opacity-0" : "opacity-100",
+            : "border-border-checkbox-default group-hover:border-border-button-active"),
+          "transition-[opacity,border-color] motion-reduce:transition-none duration-300 ease-out",
         )}
       />
 
-      <svg
-        aria-hidden
-        viewBox={`0 0 ${box.width} ${box.height}`}
-        preserveAspectRatio="none"
-        className={cx(
-          "pointer-events-none absolute inset-0 size-full transition-opacity duration-300 ease-out",
-          busy ? "opacity-100" : "opacity-0",
-        )}
-      >
-        <rect
-          x={1}
-          y={1}
-          width={box.width - 2}
-          height={box.height - 2}
-          rx={15}
-          fill="none"
-          stroke="var(--color-border-button-default)"
-          strokeWidth={2}
-        />
-        <path
-          d={progressPath}
-          fill="none"
-          stroke="var(--color-accent-400)"
-          strokeWidth={2}
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={`${busy ? (progress >= 100 ? 102 : progress) : 0} 200`}
-          className="transition-[stroke-dasharray] duration-200 ease-linear"
-        />
-      </svg>
-
-      <div
-        aria-hidden
-        className={cx(
-          "absolute -top-[9.5px] left-1/2 -translate-x-1/2 rounded-md bg-accent-400 px-1.5 py-0.5",
-          "text-caption-1-medium whitespace-nowrap text-white tabular-nums",
-          "[transition:opacity_160ms_ease-out,filter_160ms_ease-out,translate_300ms_ease-out]",
-          busy ? "translate-y-0 opacity-100 blur-0" : "-translate-y-2.5 opacity-0 blur-[2px]",
-        )}
-      >
-        {progress}%
-      </div>
-
       <div
         className={cx(
-          "absolute inset-0 flex flex-col items-center justify-center gap-3.5",
+          "absolute inset-0 flex flex-col items-center justify-center gap-3.5 px-4",
           staggerContainer(idleReveal),
           busy && "pointer-events-none",
         )}
       >
         <span className="t-stagger-line t-stagger-line--1 flex size-10 items-center justify-center rounded-full bg-file-upload-icon-background p-2.5">
-          <RiUploadCloud2Line
-            className="size-6 shrink-0 text-file-upload-icon-foreground transition-colors duration-150 ease group-hover:text-file-upload-icon-foreground-hover"
+          <IconUpload
+            size={22}
+            className="shrink-0 text-file-upload-icon-foreground transition-colors motion-reduce:transition-none duration-150 ease group-hover:text-file-upload-icon-foreground-hover"
             aria-hidden
           />
         </span>
         <div className="flex flex-col items-center gap-2 text-center">
-          <p
-            className={cx(
-              "t-stagger-line t-stagger-line--2 text-body-medium",
-              rejection ? "text-text-error-primary" : "text-text-secondary",
-            )}
-          >
-            {rejection ?? (
-              <>
-                Drag and drop to upload or <span className="text-accent-500">select</span>
-              </>
-            )}
-          </p>
-          <p className="t-stagger-line t-stagger-line--3 text-body-2-regular text-text-tertiary">
-            {allowedLabel} (max {formatFileSize(maxBytes)})
-          </p>
+          <p className="t-stagger-line t-stagger-line--2 text-body-medium text-text-primary">{title}</p>
+          {hint ? <p className="t-stagger-line t-stagger-line--3 text-body-2-regular text-text-tertiary">{hint}</p> : null}
+          {badges ? <div className="t-stagger-line t-stagger-line--3 flex items-center gap-2">{badges}</div> : null}
         </div>
       </div>
 
@@ -340,32 +182,14 @@ export function FileUpload({
           staggerContainer(busyReveal),
           !busy && "pointer-events-none",
         )}
+        role="status"
       >
         <span className="t-stagger-line t-stagger-line--1 flex size-10 items-center justify-center rounded-full border border-border-button-default bg-background-primary-default p-2">
-          {file && (renderFileIcon ? renderFileIcon(file) : <DefaultFileIcon file={file} />)}
+          <IconUpload size={22} className="shrink-0 text-accent-500" aria-hidden />
         </span>
         <p className="t-stagger-line t-stagger-line--2 mt-3.5 max-w-[90%] truncate text-body-medium text-text-primary">
-          {file?.name}
+          {busy ? busyTitle : null}
         </p>
-        <div className="t-stagger-line t-stagger-line--3 relative mt-1 h-[18px] w-full">
-          <p
-            className={cx(
-              "absolute inset-x-0 text-center text-body-2-regular text-text-secondary",
-              staggerLine(uploadingLine),
-            )}
-          >
-            Uploading {file ? formatFileSize(file.size) : ""}
-            ...
-          </p>
-          <p
-            className={cx(
-              "absolute inset-x-0 text-center text-body-2-regular text-text-secondary",
-              staggerLine(completeLine),
-            )}
-          >
-            Uploaded successfully!
-          </p>
-        </div>
       </div>
     </div>
   );

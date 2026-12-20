@@ -1,8 +1,39 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://beui.dev/components/motion/center-morph-modal
+ * Obtained: registry JSON https://beui.dev/r/center-morph-modal.json (shadcn registry schema) with its lib files (support/beui/), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  beUI (https://beui.dev), by Saurabh Chauhan
+ * License:  MIT (https://github.com/starc007/ui-components/blob/main/LICENSE; beui.dev: "The public beUI library is MIT licensed")
+ *
+ * Changes from the published source (the clip-path unfold and fold, their timings, the scrim, the
+ * focus trap with Escape and focus return, the scroll lock, PresenceGate and the reduced-motion
+ * fade are unchanged):
+ * - New prop `origin` on CenterMorphModalContent: a viewport point (the centre of the button that
+ *   opened the window). When given, the panel starts folded over that point and travels to the
+ *   centre while it unfolds, and folds back to it on close. Reduced motion ignores it (a fade, as published).
+ * - New prop `zIndex` on CenterMorphModalContent (default 100, the published z-[100]) for the scrim and
+ *   the layer, so a window sits on the app's own layers (config/layers.ts Z.modal / Z.modalTop), above the
+ *   year slider (Z.timeBar 110).
+ * - New props `panelProps` (data-* attributes for the print rules) and `layerClassName`.
+ * - Close button: the Tooltip wrapper ("Close modal") removed, so no new words appear; the app passes
+ *   `showCloseButton={false}` and keeps its own close button in its title bar. Icon 'lucide-react' X ->
+ *   ./support/icons (Remix Icon close-line).
+ * - Look: the panel is the FOJ glass panel (surface-panel fill, glass-edge-strong border, shadow-glass, panel
+ *   radius) instead of shadcn background / border; the scrim is the navy ground at 70% (the app's dialog dim)
+ *   with the same backdrop blur. Layer `inset-4` -> `inset-0 [--pad:1rem] safe-pad` (the same 16px, plus the
+ *   phone's safe areas when installed), `py-8` -> `py-4`. Other shadcn names: foreground -> ink,
+ *   muted-foreground -> ink-muted, ring -> accent-ink.
+ * - `motion-reduce:transition-none` added after its CSS colour transition.
+ * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ * - eslint-disable react-hooks/set-state-in-effect for this vendored file (it sets state in an effect, as published).
+ */
+/* eslint-disable react-refresh/only-export-components, react-hooks/set-state-in-effect */
 /* ---- source file: components/motion/center-morph-modal.tsx ---- */
 "use client";
 // beui.dev/components/motion/center-morph-modal
 
-import { X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   cloneElement,
@@ -19,7 +50,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Tooltip } from "./support/beui/tooltip";
+import { RiCloseLine as X } from "./support/icons";
 import { EASE_OUT } from "./support/beui/ease";
 import { useFocusTrap } from "./support/beui/use-focus-trap";
 import { useMessages } from "./support/beui/i18n";
@@ -182,6 +213,14 @@ export interface CenterMorphModalContentProps {
   className?: string;
   /** Classes merged onto the backdrop. */
   backdropClassName?: string;
+  /** FOJ: viewport point the panel unfolds from (the opener's centre). Default: the panel's own centre. */
+  origin?: { x: number; y: number } | null;
+  /** FOJ: stacking layer of the scrim and the panel's layer. Default: 100. */
+  zIndex?: number;
+  /** FOJ: extra attributes for the panel (data-* hooks). */
+  panelProps?: Record<string, string>;
+  /** FOJ: classes merged onto the centring layer. */
+  layerClassName?: string;
 }
 
 const CENTER_FOLDED_CLIP =
@@ -211,6 +250,10 @@ export function CenterMorphModalContent({
   closeButtonLabel,
   className,
   backdropClassName,
+  origin = null,
+  zIndex = 100,
+  panelProps,
+  layerClassName,
 }: CenterMorphModalContentProps) {
   const context = useCenterMorphModalContext("CenterMorphModalContent");
   const t = useMessages(
@@ -232,6 +275,13 @@ export function CenterMorphModalContent({
     onEscape: dismissible ? close : undefined,
   });
   useScrollLock(open);
+
+  // FOJ: how far the opener's centre sits from the viewport's centre; the
+  // folded panel starts there and travels home while it unfolds.
+  const travel =
+    origin && !reduce && typeof window !== "undefined"
+      ? { x: origin.x - window.innerWidth / 2, y: origin.y - window.innerHeight / 2 }
+      : { x: 0, y: 0 };
 
   if (!mounted) return null;
 
@@ -259,8 +309,9 @@ export function CenterMorphModalContent({
                   ease: EASE_OUT,
                 }}
                 onClick={() => context.setOpen(false)}
+                style={{ ...gate.style, zIndex }}
                 className={cn(
-                  "pointer-events-auto fixed inset-0 z-[100] h-full w-full cursor-default bg-background/10 backdrop-blur-sm",
+                  "pointer-events-auto fixed inset-0 h-full w-full cursor-default bg-ground/70 backdrop-blur-sm",
                   backdropClassName,
                 )}
               />
@@ -270,11 +321,12 @@ export function CenterMorphModalContent({
                   events, so it carries `inert` alone. */}
               <div
                 inert={!isPresent}
-                className="pointer-events-none fixed inset-4 z-[100] flex items-center justify-center overflow-y-auto drop-shadow-2xl"
+                style={{ zIndex }}
+                className={cn("pointer-events-none fixed inset-0 [--pad:1rem] safe-pad flex items-center justify-center overflow-y-auto drop-shadow-2xl", layerClassName)}
               >
                 {/* Drop-shadow reads the clipped child's alpha, so depth follows the
                     unfolding silhouette without introducing another panel layer. */}
-                <div className="flex w-full flex-col items-center py-8">
+                <div className="flex w-full flex-col items-center py-4">
                   <motion.div
                     ref={panelRef}
                     id={context.contentId}
@@ -283,14 +335,17 @@ export function CenterMorphModalContent({
                     aria-label={ariaLabel}
                     aria-describedby={ariaDescribedBy}
                     tabIndex={-1}
+                    {...panelProps}
                     initial={
                       reduce
                         ? { opacity: 0, clipPath: CENTER_OPEN_CLIP }
-                        : { opacity: 1, clipPath: CENTER_FOLDED_CLIP }
+                        : { opacity: 1, clipPath: CENTER_FOLDED_CLIP, x: travel.x, y: travel.y }
                     }
                     animate={{
                       opacity: 1,
                       clipPath: CENTER_OPEN_CLIP,
+                      x: 0,
+                      y: 0,
                     }}
                     exit={
                       reduce
@@ -301,6 +356,8 @@ export function CenterMorphModalContent({
                         : {
                             opacity: 1,
                             clipPath: CENTER_FOLDED_CLIP,
+                            x: travel.x,
+                            y: travel.y,
                             transition: CENTER_FOLD_TRANSITION,
                           }
                     }
@@ -311,14 +368,13 @@ export function CenterMorphModalContent({
                         : CENTER_UNFOLD_TRANSITION
                     }
                     className={cn(
-                      "pointer-events-auto relative w-full max-w-[26rem] origin-center overflow-hidden rounded-2xl border border-border bg-background will-change-[clip-path]",
+                      "pointer-events-auto relative w-full max-w-[26rem] origin-center overflow-hidden rounded-panel border border-glass-edge-strong bg-surface-panel shadow-glass will-change-[clip-path]",
                       className,
                     )}
                   >
                     {children}
 
                     {showCloseButton ? (
-                      <Tooltip content={closeButtonLabel ?? t("close")} side="left">
                       <motion.button
                         type="button"
                         aria-label={closeButtonLabel ?? t("close")}
@@ -340,11 +396,10 @@ export function CenterMorphModalContent({
                           duration: reduce ? 0.12 : 0.2,
                           ease: EASE_OUT,
                         }}
-                        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-foreground/[0.05] text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-ink/[0.05] text-ink-muted transition-colors motion-reduce:transition-none hover:bg-ink/[0.08] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </motion.button>
-                      </Tooltip>
                     ) : null}
                   </motion.div>
                 </div>

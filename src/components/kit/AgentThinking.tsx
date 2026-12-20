@@ -1,3 +1,20 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://www.boardui.com/components/agent-thinking
+ * Obtained: registry JSON https://www.boardui.com/r/agent-thinking.json (shadcn registry schema), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Tone `accent`: `var(--color-blue-500)` -> `var(--color-accent-ink)` (FOJ cyan). The other tones already read
+ *   BoardUI text names, which src/design/boardui-bridge.css points at FOJ ink tokens.
+ * - Its label shimmer, star and comet rules (BoardUI globals.css, "Agent Thinking" block, with the
+ *   ai-chat-text-shimmer keyframes) are copied into src/design/boardui-bridge.css, reduced-motion rules included.
+ * - The app always passes its own words as `label` and `showTimer={false}` (an elapsed-seconds count is not a
+ *   figure the app shows); the defaults are left as published.
+ */
 /* ---- source file: components/application/agent-thinking/agent-thinking.tsx ---- */
 "use client";
 
@@ -42,7 +59,7 @@ const TONE_COLORS: Record<AgentThinkingTone, string> = {
   subtle: "var(--color-text-tertiary)",
   default: "var(--color-text-secondary)",
   primary: "var(--color-text-primary)",
-  accent: "var(--color-blue-500)",
+  accent: "var(--color-accent-ink)",
 };
 
 const VARIANT_TONE: Record<AgentThinkingVariant, AgentThinkingTone> = {

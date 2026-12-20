@@ -1,3 +1,15 @@
+/**
+ * Kit component (revamp Step 3).
+ *
+ * Source:   https://www.reactbits.dev/animations/gradual-blur
+ * Obtained: registry JSON https://www.reactbits.dev/r/GradualBlur-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-20;
+ *           file content copied unchanged (commit fe2e22d), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. It has no colours of its own (tint defaults to transparent); the role panel passes its own zIndex and height.
+ */
 /* ---- source file: GradualBlur/GradualBlur.tsx ---- */
 'use client';
 
