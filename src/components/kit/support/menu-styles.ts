@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/Combobox.tsx (revamp Step 2), from BoardUI's registry
+ * (https://www.boardui.com/r/combobox.json, fetched 2026-12-19). License: MIT (BoardUI).
+ * Changes: import paths only.
+ */
 /* ---- source file: components/base/dropdown/menu-styles.ts ---- */
 /**
  * Shared visual recipe for BoardUI menu surfaces.

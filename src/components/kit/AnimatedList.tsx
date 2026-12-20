@@ -1,22 +1,22 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/components/animated-list
+ * Obtained: registry JSON https://www.reactbits.dev/r/AnimatedList-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - Dark theme from FOJ tokens: frame color.glass.fill / color.glass.edge, tiles color.surface.raised to color.ground.inner, well color.surface.active, ink color.ink.primary, muted color.ink.muted, selection ring color.glass.edgeAccent on color.accent.soft (was violet-grey rgba values). The light theme is left as published (unused).
+ * - The published demo items and their '@hugeicons' imports are removed (the default list is empty; callers pass items), so no icon pack is added.
+ * - It already honours prefers-reduced-motion.
+ */
 /* ---- source file: AnimatedList/AnimatedList.tsx ---- */
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import {
-  CodeIcon,
-  FigmaIcon,
-  File01Icon,
-  FileZipIcon,
-  Folder01Icon,
-  Image01Icon,
-  MusicNote01Icon,
-  Note01Icon,
-  Pdf01Icon,
-  Presentation01Icon,
-  Table01Icon,
-  Video01Icon
-} from '@hugeicons/core-free-icons';
+import { color } from '../../design/tokens';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -69,20 +69,20 @@ interface Engine {
 
 const THEMES: Record<'dark' | 'light', Record<string, string>> = {
   dark: {
-    '--al-frame': 'rgba(38, 35, 46, 0.66)',
-    '--al-frame-edge': 'rgba(255, 255, 255, 0.08)',
+    '--al-frame': color.glass.fill,
+    '--al-frame-edge': color.glass.edge,
     '--al-frame-highlight': 'rgba(255, 255, 255, 0.07)',
     '--al-frame-shadow': '0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
-    '--al-tile': 'linear-gradient(180deg, #3a3644 0%, #27242f 100%)',
-    '--al-tile-edge': 'rgba(255, 255, 255, 0.07)',
+    '--al-tile': `linear-gradient(180deg, ${color.surface.raised} 0%, ${color.ground.inner} 100%)`,
+    '--al-tile-edge': color.glass.edge,
     '--al-tile-highlight': 'rgba(255, 255, 255, 0.12)',
     '--al-tile-shadow': '0 4px 10px -4px rgba(0, 0, 0, 0.7)',
-    '--al-well': 'rgba(255, 255, 255, 0.08)',
-    '--al-ink': '#f4f4f5',
-    '--al-muted': 'rgba(244, 244, 245, 0.55)',
+    '--al-well': color.surface.active,
+    '--al-ink': color.ink.primary,
+    '--al-muted': color.ink.muted,
     '--al-thumb': 'rgba(255, 255, 255, 0.16)',
-    '--al-ring': 'rgba(244, 244, 245, 0.3)',
-    '--al-ring-fill': 'rgba(244, 244, 245, 0.05)',
+    '--al-ring': color.glass.edgeAccent,
+    '--al-ring-fill': color.accent.soft,
     '--al-hover': 'brightness(1.12)',
     '--al-press': 'brightness(0.85)',
     '--al-active': 'brightness(1.16)'
@@ -108,25 +108,8 @@ const THEMES: Record<'dark' | 'light', Record<string, string>> = {
   }
 };
 
-const glyph = (icon: IconSvgElement) => <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} />;
-
-const DEFAULT_ITEMS: AnimatedListEntry[] = [
-  { icon: glyph(Folder01Icon), title: 'Brand assets', description: '24 files', meta: '2m' },
-  { icon: glyph(Image01Icon), title: 'Launch hero.png', description: '2.4 MB', meta: '18m' },
-  { icon: glyph(Video01Icon), title: 'Product tour.mp4', description: '148 MB', meta: '1h' },
-  { icon: glyph(Note01Icon), title: 'Pricing notes', description: '1,240 words', meta: '3h' },
-  { icon: glyph(CodeIcon), title: 'landing-page.tsx', description: '12 KB', meta: '5h' },
-  { icon: glyph(FigmaIcon), title: 'Onboarding flow', description: '38 frames', meta: '8h' },
-  { icon: glyph(MusicNote01Icon), title: 'Ambient loop.wav', description: '9.1 MB', meta: '1d' },
-  { icon: glyph(Table01Icon), title: 'Q3 forecast', description: '4 sheets', meta: '1d' },
-  { icon: glyph(Pdf01Icon), title: 'Brand guidelines.pdf', description: '6.8 MB', meta: '2d' },
-  { icon: glyph(Presentation01Icon), title: 'Investor update', description: '22 slides', meta: '3d' },
-  { icon: glyph(FileZipIcon), title: 'Icon set.zip', description: '1.2 MB', meta: '4d' },
-  { icon: glyph(Image01Icon), title: 'Moodboard.jpg', description: '3.6 MB', meta: '5d' },
-  { icon: glyph(File01Icon), title: 'Release notes', description: 'Version 2.4', meta: '1w' },
-  { icon: glyph(Folder01Icon), title: 'Archive', description: '118 files', meta: '2w' },
-  { icon: glyph(Video01Icon), title: 'Teaser cut.mov', description: '86 MB', meta: '3w' }
-];
+// FOJ: the published demo items (and their Hugeicons glyphs) are removed; callers pass items.
+const DEFAULT_ITEMS: AnimatedListEntry[] = [];
 
 const HIDDEN: Record<Animation, Record<'above' | 'below', string>> = {
   pop: { above: 'translate3d(0, -12px, 0) scale(0.8)', below: 'translate3d(0, 12px, 0) scale(0.8)' },

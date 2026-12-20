@@ -1,8 +1,21 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/micro/status-mark
+ * Obtained: registry JSON https://www.reactbits.dev/r/StatusMark-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - Done colour defaults to the accent (color.accent.ink) and the failed colour to color.ink.muted, instead of green #22c55e and red #ef4444: in this app green, amber and red mean AI Exposure only.
+ */
 /* ---- source file: StatusMark/StatusMark.tsx ---- */
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { animate, useMotionValue, useReducedMotion } from 'motion/react';
+import { color as tokens } from '../../design/tokens';
 
 export type StatusMarkStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -49,8 +62,8 @@ const StatusMark: React.FC<StatusMarkProps> = ({
   progress,
   label,
   color = 'currentColor',
-  doneColor = '#22c55e',
-  errorColor = '#ef4444',
+  doneColor = tokens.accent.ink,
+  errorColor = tokens.ink.muted,
   size = 20,
   strokeWidth = 2,
   dashes = 8,

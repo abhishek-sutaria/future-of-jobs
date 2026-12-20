@@ -1,3 +1,17 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/components/counter
+ * Obtained: registry JSON https://www.reactbits.dev/r/Counter-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. Colour and weight inherit from the caller (FOJ tokens); it already honours prefers-reduced-motion.
+ * - eslint-disable react-hooks/refs for this vendored file (it reads refs during render, as published).
+ */
+/* eslint-disable react-hooks/refs */
 /* ---- source file: Counter/Counter.tsx ---- */
 'use client';
 

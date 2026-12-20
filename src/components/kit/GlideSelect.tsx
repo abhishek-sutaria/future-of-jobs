@@ -1,14 +1,34 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/micro/glide-select
+ * Obtained: registry JSON https://www.reactbits.dev/r/GlideSelect-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - Colours default to FOJ tokens: accent color.accent.ink, surface color.surface.raised, highlight color.surface.active, text color.ink.primary (was #f5f5f5 / #1c1c1f / #303033 / #f5f5f5). Its easing is already the FOJ curve, cubic-bezier(0.23, 1, 0.32, 1).
+ * - Icons: '@hugeicons/react' replaced by ./support/icons (Remix Icon arrow-down-s-line and check-line), as Step 1 did for Remix Icon; no icon pack is added.
+ * - New optional props for the field and school pickers: triggerLabel (fixed trigger text), triggerProps (data-*, title and the long-press handlers on the trigger; a handler that calls preventDefault on pointerdown stops the list opening), onOpenChange, menuClassName (a max height, so 23 rows scroll), and option.text for typeahead when the label is not a string.
+ * - Long lists: the list box can scroll; the row under the pointer is measured from the list's current top, so scrubbing still lands on the right row after scrolling. On touch screens the list scrolls under a finger (touch-none only for fine pointers) and a tap picks the row on click instead of the press-drag-release scrub.
+ * - It already honours prefers-reduced-motion.
+ * - eslint-disable no-empty for its empty `catch {}` (as published).
+ */
+/* eslint-disable no-empty */
 /* ---- source file: GlideSelect/GlideSelect.tsx ---- */
 'use client';
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { RiArrowDownSLine, RiCheckLine } from './support/icons';
+import { color } from '../../design/tokens';
 
 export interface GlideSelectOption {
   value: string;
   label: ReactNode;
   tag?: string;
+  /** FOJ: plain text for typeahead when `label` is not a string. */
+  text?: string;
 }
 
 export interface GlideSelectProps {
@@ -33,6 +53,14 @@ export interface GlideSelectProps {
   disabled?: boolean;
   ariaLabel?: string;
   className?: string;
+  /** FOJ: fixed trigger text (the field picker always reads "All 22 fields"); the list still checks `value`. */
+  triggerLabel?: ReactNode;
+  /** FOJ: extra attributes and handlers for the trigger button (data-*, title, the long press). */
+  triggerProps?: React.ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string | boolean | undefined>;
+  /** FOJ: told when the list opens and closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** FOJ: classes for the list's box (a max height so a long list scrolls). */
+  menuClassName?: string;
 }
 
 type Phase = 'closed' | 'open' | 'closing';
@@ -48,7 +76,7 @@ const DEFAULT_OPTIONS: (string | GlideSelectOption)[] = ['One', 'Two', 'Three'];
 const STYLE = '@keyframes gs-swap{from{opacity:.6;filter:blur(2px)}}';
 
 const norm = (o: string | GlideSelectOption): GlideSelectOption => (typeof o === 'string' ? { value: o, label: o } : o);
-const textOf = (it: GlideSelectOption) => (typeof it.label === 'string' ? it.label : it.value);
+const textOf = (it: GlideSelectOption) => (typeof it.label === 'string' ? it.label : it.text ?? it.value);
 const typeaheadIndex = (items: GlideSelectOption[], from: number, ch: string) => {
   const c = ch.toLowerCase();
   const n = items.length;
@@ -66,10 +94,10 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   onChange,
   placeholder = 'Select…',
   showTags = true,
-  accentColor = '#f5f5f5',
-  surfaceColor = '#1c1c1f',
-  highlightColor = '#303033',
-  textColor = '#f5f5f5',
+  accentColor = color.accent.ink,
+  surfaceColor = color.surface.raised,
+  highlightColor = color.surface.active,
+  textColor = color.ink.primary,
   size = 'md',
   radius = 12,
   menuWidth = 176,
@@ -80,7 +108,11 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   rememberPosition = true,
   disabled = false,
   ariaLabel = 'Select',
-  className = ''
+  className = '',
+  triggerLabel,
+  triggerProps,
+  onOpenChange,
+  menuClassName = ''
 }) => {
   const items = options.map(norm);
   const [inner, setInner] = useState(defaultValue ?? '');
@@ -100,6 +132,11 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   const S = SIZES[size] ?? SIZES.md;
   const step = S.row + GAP;
   const popOut = Math.round((popDuration * 2) / 3);
+  // FOJ: a touch tap picks on click (the list scrolls under a finger instead of scrubbing).
+  const touchTap = useRef(false);
+  const onOpenRef = useRef(onOpenChange);
+  useEffect(() => { onOpenRef.current = onOpenChange; });
+  useEffect(() => { onOpenRef.current?.(phase === 'open'); }, [phase]);
 
   useLayoutEffect(() => {
     if (phase !== 'open') return;
@@ -224,10 +261,15 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   const rowAt = (y: number) => {
     const s = scrub.current;
     if (!s) return null;
-    const i = Math.floor((y - s.top) / step);
+    // FOJ: measured from the list's top now, so a scrolled list still maps rows right.
+    const top = scrollList.current?.getBoundingClientRect().top ?? s.top;
+    const i = Math.floor((y - top) / step);
     return i >= 0 && i < items.length ? i : null;
   };
+  const scrollList = useRef<HTMLDivElement>(null);
   const onListDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    touchTap.current = e.pointerType === 'touch';
+    if (touchTap.current) return;
     if (scrub.current || e.button !== 0 || !e.isPrimary) return;
     e.preventDefault();
     try {
@@ -297,8 +339,11 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         aria-activedescendant={active !== null ? `${id}-${active}` : undefined}
         aria-label={ariaLabel}
         disabled={disabled}
+        {...triggerProps}
         className="group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-2 border-0 justify-between pr-3 pl-3.5 min-w-[min(148px,var(--gs-menu-w))] [box-shadow:inset_0_0_0_1px_light-dark(color-mix(in_srgb,var(--gs-text)_8%,transparent),transparent),inset_0_2px_1px_-1px_light-dark(#ffffff12,transparent),0_1px_2px_#00000014,0_3px_8px_#0000000a] focus-visible:outline-offset-[3px] focus-visible:[outline:1.5px_solid_color-mix(in_srgb,var(--gs-text)_45%,transparent)] leading-none font-medium outline-none select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,scale_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] aria-expanded:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))]"
         onPointerDown={e => {
+          triggerProps?.onPointerDown?.(e);
+          if (e.defaultPrevented) return;
           if (e.button !== 0 || disabled) return;
           e.currentTarget.focus({ preventScroll: true });
           if (phase === 'open') close('pop');
@@ -316,28 +361,29 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
           key={current}
           data-empty={selected < 0 ? '' : undefined}
         >
-          {selected >= 0 ? items[selected].label : placeholder}
+          {triggerLabel ?? (selected >= 0 ? items[selected].label : placeholder)}
         </span>
         <span
           className="inline-flex [color:color-mix(in_srgb,var(--gs-text)_68%,transparent)] [transition:transform_200ms_cubic-bezier(0.23,1,0.32,1)] group-aria-expanded/trigger:rotate-180 motion-reduce:transition-none"
           aria-hidden="true"
         >
-          <HugeiconsIcon icon={ArrowDown01Icon} size={15} strokeWidth={2} />
+          <RiArrowDownSLine size={15} />
         </span>
       </button>
       {phase !== 'closed' ? (
         <div
           ref={menuRef}
-          className="absolute z-20 min-w-full scale-95 p-1 opacity-0 [width:var(--gs-menu-w)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [box-shadow:inset_0_0_0_1px_light-dark(color-mix(in_srgb,var(--gs-text)_8%,transparent),transparent),inset_0_2px_1px_-1px_light-dark(#ffffff12,transparent),0_2px_4px_#0000000f,0_8px_24px_-6px_#00000030] [transform-origin:var(--gs-origin)] [transition:opacity_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1),scale_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100! data-[state=open]:scale-100 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:[transition-duration:var(--gs-pop-out)] data-[side=bottom]:top-[calc(100%+6px)] data-[side=top]:bottom-[calc(100%+6px)] data-[align=left]:left-0 data-[align=right]:right-0 motion-reduce:[transform:none]! motion-reduce:[transition:opacity_var(--gs-pop)_ease] motion-reduce:data-[state=closed]:[transition-duration:var(--gs-pop-out)]"
+          className="absolute z-20 min-w-full overflow-hidden scale-95 p-1 opacity-0 [width:var(--gs-menu-w)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] [box-shadow:inset_0_0_0_1px_light-dark(color-mix(in_srgb,var(--gs-text)_8%,transparent),transparent),inset_0_2px_1px_-1px_light-dark(#ffffff12,transparent),0_2px_4px_#0000000f,0_8px_24px_-6px_#00000030] [transform-origin:var(--gs-origin)] [transition:opacity_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1),scale_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100! data-[state=open]:scale-100 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:[transition-duration:var(--gs-pop-out)] data-[side=bottom]:top-[calc(100%+6px)] data-[side=top]:bottom-[calc(100%+6px)] data-[align=left]:left-0 data-[align=right]:right-0 motion-reduce:[transform:none]! motion-reduce:[transition:opacity_var(--gs-pop)_ease] motion-reduce:data-[state=closed]:[transition-duration:var(--gs-pop-out)]"
           data-state="open"
           data-side={side}
           data-align={align}
         >
+          <div ref={scrollList} className={menuClassName}>
           <div
             id={`${id}-list`}
             role="listbox"
             aria-label={ariaLabel}
-            className="group/list relative grid touch-none gap-px"
+            className="group/list relative grid gap-px [@media(pointer:fine)]:touch-none"
             data-live={active !== null ? '' : undefined}
             onPointerOver={onListOver}
             onPointerLeave={() => {
@@ -362,6 +408,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
                 aria-selected={i === selected}
                 onClick={e => {
                   if (e.detail === 0) pick(i, true);
+                  else if (touchTap.current) pick(i, false);
                 }}
                 data-index={i}
                 className="relative z-[1] flex cursor-pointer items-center gap-2 pr-2 pl-2.5 select-none [-webkit-tap-highlight-color:transparent] [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_150ms_ease] aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)] group-data-[live]/list:aria-selected:bg-transparent"
@@ -377,10 +424,11 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
                   data-on={i === selected ? '' : undefined}
                   aria-hidden="true"
                 >
-                  <HugeiconsIcon icon={Tick02Icon} size={15} strokeWidth={2.4} />
+                  <RiCheckLine size={15} />
                 </span>
               </div>
             ))}
+          </div>
           </div>
         </div>
       ) : null}

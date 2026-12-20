@@ -1,8 +1,23 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://beui.dev/components/motion/breadcrumb
+ * Obtained: registry JSON https://beui.dev/r/breadcrumb.json (shadcn registry schema) with its lib files (support/beui/, support/utils.ts), fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  beUI (https://beui.dev), by Saurabh Chauhan
+ * License:  MIT (https://github.com/starc007/ui-components/blob/main/LICENSE; beui.dev: "The public beUI library is MIT licensed")
+ *
+ * Changes from the published source:
+ * - Icons: 'lucide-react' ChevronRight and Ellipsis replaced by ./support/icons (Remix Icon arrow-right-s-line and more-line); no icon pack is added.
+ * - shadcn colour names pointed at FOJ token utilities: muted-foreground -> ink-muted, muted -> surface-hover, foreground -> ink, ring -> accent-ink (here and in support/beui/popover-morph.tsx: border -> glass-edge, background -> surface-raised).
+ * - It already honours prefers-reduced-motion (no layout or y motion).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/motion/breadcrumb.tsx ---- */
 "use client";
 // beui.dev/components/motion/breadcrumb
 
-import { ChevronRight, Ellipsis } from "lucide-react";
+import { RiArrowRightSLine as ChevronRight, RiMoreLine as Ellipsis } from "./support/icons";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -188,7 +203,7 @@ export function BreadcrumbSeparator({ className, children, ...props }: Breadcrum
       {...props}
       aria-hidden="true"
       data-breadcrumb-separator=""
-      className={cn("inline-flex shrink-0 items-center text-muted-foreground/50 [&>svg]:size-3.5 rtl:rotate-180", className)}
+      className={cn("inline-flex shrink-0 items-center text-ink-muted [&>svg]:size-3.5 rtl:rotate-180", className)}
     >
       {children ?? <ChevronRight />}
     </span>
@@ -278,7 +293,7 @@ export function BreadcrumbEllipsis({ children, className, label }: BreadcrumbEll
             ref={trigger}
             type="button"
             aria-label={label ?? t("showHidden")}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink"
             // Enter and Space open through MorphPopoverTrigger, which moves
             // focus to the first path itself. ArrowDown opens without a click.
             onKeyDown={(event) => {

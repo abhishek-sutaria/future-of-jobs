@@ -1,3 +1,10 @@
+/**
+ * Support file for kit/Breadcrumb.tsx (revamp Step 2), from beUI's registry item
+ * https://beui.dev/r/breadcrumb.json (fetched 2026-12-19). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only; border/background colour names point at FOJ token utilities (see Breadcrumb.tsx).
+ * - eslint-disable react-hooks/refs and react-hooks/set-state-in-effect (as published).
+ */
+/* eslint-disable react-hooks/refs, react-hooks/set-state-in-effect */
 /* ---- source file: components/motion/popover-morph.tsx ---- */
 "use client";
 
@@ -530,7 +537,7 @@ function MorphPopoverSurface({
         className={cn(
           // The panel holds focus when nothing inside it can. An inset ring
           // stays inside the clip that would cut off an outline.
-          "border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "border border-glass-edge bg-surface-raised outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-ink",
           className,
         )}
       >

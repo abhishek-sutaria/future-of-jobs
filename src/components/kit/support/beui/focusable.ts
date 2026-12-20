@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/Breadcrumb.tsx (revamp Step 2), from beUI's registry item
+ * https://beui.dev/r/breadcrumb.json (fetched 2026-12-19). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only.
+ */
 /* ---- source file: lib/focusable.ts ---- */
 /**
  * Elements that can usually take keyboard focus. The selector cannot see

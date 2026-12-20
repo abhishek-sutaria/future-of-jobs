@@ -1,8 +1,26 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://21st.dev/@vovalopuh13/components/command-palette
+ * Obtained: shadcn registry JSON https://21st.dev/r/vovalopuh13/command-palette (with the 21st API key; same code as the 21st MCP returns for component 46285), fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  21st.dev community component by vovalopuh13 ("Holo")
+ * License:  MIT, as shown on its 21st.dev page (21st.dev's own terms also ask for credit to the author; kept here)
+ *
+ * Changes from the published source:
+ * - framer-motion imports point at motion/react (the same library under its current name, already a dependency; nothing added).
+ * - Icons: 'lucide-react' replaced by ./support/icons (Remix Icon arrow-up/down, command, corner-down-left, search); no icon pack is added.
+ * - Amber accent and its gradient replaced by the FOJ accent (color.accent.ink to color.accent.base); shadcn colour names pointed at FOJ token utilities (card/background -> surface-raised/ground, border -> glass-edge, muted-foreground -> ink-muted, foreground -> ink, primary -> accent, muted -> surface-active, ring -> accent-ink; text on the accent -> on-accent).
+ * - Overlay layer z-50 -> z-[250] (Z.modal), so it covers the header and year slider.
+ * - The published demo list (DEMO, with its lucide icons) and the default-export Demo page are removed; the app passes its own items.
+ * - It already honours prefers-reduced-motion.
+ */
 /* ---- source file: src/components/ui/command-palette.tsx ---- */
 "use client"
 import * as React from "react"
-import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion"
-import { ArrowDown, ArrowUp, CalendarDays, Command, CornerDownLeft, FileDown, FilePlus, FolderKanban, Home, Inbox, Keyboard, LifeBuoy, Moon, Search, Sparkles, UserPlus } from "lucide-react"
+import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react"
+import { RiArrowDownLine as ArrowDown, RiArrowUpLine as ArrowUp, RiCommandLine as Command, RiCornerDownLeftLine as CornerDownLeft, RiSearchLine as Search } from "./support/icons"
+import { color } from "../../design/tokens"
 import { cn } from "./support/utils"
 
 export interface CommandItem {
@@ -26,8 +44,8 @@ export interface CommandPaletteProps {
   className?: string
 }
 
-const AMBER = "#ffb020"
-const GRADIENT = `linear-gradient(120deg,${AMBER},#ff7a45)`
+const AMBER = color.accent.ink
+const GRADIENT = `linear-gradient(120deg,${AMBER},${color.accent.base})`
 
 /** Subsequence match. Returns the matched indexes and a score (lower is better), or null. */
 function fuzzy(text: string, q: string): { idx: number[]; score: number } | null {
@@ -44,13 +62,13 @@ function fuzzy(text: string, q: string): { idx: number[]; score: number } | null
 function Lit({ text, idx }: { text: string; idx: number[] }) {
   if (!idx.length) return <>{text}</>
   const set = new Set(idx)
-  return <>{Array.from(text).map((c, i) => (set.has(i) ? <span key={i} className="font-semibold text-primary underline decoration-[#ffb020] decoration-2 underline-offset-[3px]">{c}</span> : c))}</>
+  return <>{Array.from(text).map((c, i) => (set.has(i) ? <span key={i} className="font-semibold text-accent-ink underline decoration-accent-ink decoration-2 underline-offset-[3px]">{c}</span> : c))}</>
 }
 
 function KeyCap({ children, down, label }: { children: React.ReactNode; down: boolean; label?: string }) {
   return (
-    <motion.kbd aria-label={label} animate={{ y: down ? 2 : 0, boxShadow: down ? "0 0 0 rgba(0,0,0,0)" : "0 2px 0 var(--border)" }} transition={{ duration: 0.08 }}
-      className="grid h-6 min-w-6 place-items-center rounded-md border border-border bg-background px-1.5 text-[11px] font-medium text-muted-foreground">{children}</motion.kbd>
+    <motion.kbd aria-label={label} animate={{ y: down ? 2 : 0, boxShadow: down ? "0 0 0 rgba(0,0,0,0)" : "0 2px 0 var(--color-glass-edge)" }} transition={{ duration: 0.08 }}
+      className="grid h-6 min-w-6 place-items-center rounded-md border border-glass-edge bg-ground px-1.5 text-[11px] font-medium text-ink-muted">{children}</motion.kbd>
   )
 }
 
@@ -114,36 +132,36 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   return (
     <div className={className}>
       <button ref={trigger} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
-        className="group inline-flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-3.5 text-sm text-muted-foreground shadow-sm outline-none transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        className="group inline-flex min-h-11 items-center gap-3 rounded-xl border border-glass-edge bg-surface-raised px-3.5 text-sm text-ink-muted shadow-sm outline-none transition-colors hover:border-accent/50 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink">
         <Search className="size-4" aria-hidden /> {triggerLabel}
         <span className="ml-6 flex gap-1" aria-hidden><KeyCap down={false}><Command className="size-3" /></KeyCap><KeyCap down={false}>K</KeyCap></span>
       </button>
 
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-50 grid place-items-start justify-items-center px-4 pt-[9vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-            <motion.div aria-hidden onClick={close} className="absolute inset-0 bg-background/70 backdrop-blur-md" />
+          <motion.div className="fixed inset-0 z-[250] grid place-items-start justify-items-center px-4 pt-[9vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+            <motion.div aria-hidden onClick={close} className="absolute inset-0 bg-ground/70 backdrop-blur-md" />
             <motion.div role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={onKey}
               onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); px.set(e.clientX - b.left); py.set(e.clientY - b.top) }}
               initial={{ opacity: 0, scale: reduce ? 1 : 0.9, y: reduce ? 0 : -24, rotateX: reduce ? 0 : 12 }} animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : -10 }}
               transition={reduce ? { duration: 0.1 } : { type: "spring", stiffness: 380, damping: 26 }} style={{ transformPerspective: 1000 }}
-              className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-[0_50px_100px_-30px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_oklab,var(--primary)_10%,transparent)]">
+              className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-glass-edge bg-surface-raised text-ink shadow-[0_50px_100px_-30px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_oklab,var(--color-accent)_10%,transparent)]">
               {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: glow }} />}
-              <div className="relative flex items-center gap-3 border-b border-border px-4">
-                <Search className="size-5 text-primary" aria-hidden />
+              <div className="relative flex items-center gap-3 border-b border-glass-edge px-4">
+                <Search className="size-5 text-accent-ink" aria-hidden />
                 <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-activedescendant={cur ? `${uid}-o-${cur.it.id}` : undefined} aria-label="Search commands"
                   value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" spellCheck={false}
-                  className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground" />
-                <kbd className="rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">Esc</kbd>
+                  className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
+                <kbd className="rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">Esc</kbd>
                 <motion.span aria-hidden className="absolute bottom-0 left-0 h-0.5" style={{ background: GRADIENT }} animate={{ width: q ? ["0%", "100%"] : "0%", opacity: q ? 1 : 0 }} transition={{ duration: 0.6 }} key={q.length} />
               </div>
 
               <div className="relative grid sm:grid-cols-[1.15fr_1fr]">
                 <ul ref={listRef} role="listbox" id={`${uid}-l`} aria-label="Results" className="max-h-[22rem] overflow-y-auto p-2">
-                  {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-muted-foreground">Nothing matches “{q}”. Try fewer letters.</li>}
+                  {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">Nothing matches “{q}”. Try fewer letters.</li>}
                   {results.map((g) => (
                     <li key={g.name} role="presentation">
-                      <p className="sticky top-0 z-10 bg-card/90 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur">{g.name}</p>
+                      <p className="sticky top-0 z-10 bg-surface-raised/90 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted backdrop-blur">{g.name}</p>
                       <ul role="group" aria-label={g.name}>
                         {g.rows.map(({ it, idx }) => {
                           counter++
@@ -152,11 +170,11 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                             <motion.li key={it.id} id={`${uid}-o-${it.id}`} data-i={i} role="option" aria-selected={on} onMouseMove={() => setActive(i)} onClick={() => run(it)}
                               initial={{ opacity: 0, x: reduce ? 0 : -14 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 400, damping: 28, delay: reduce ? 0 : Math.min(i, 8) * 0.02 }}
                               className="relative flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm">
-                              {on && <motion.span layoutId={`${uid}-pill`} transition={{ type: "spring", stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-xl bg-muted ring-1 ring-primary/30" />}
+                              {on && <motion.span layoutId={`${uid}-pill`} transition={{ type: "spring", stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-xl bg-surface-active ring-1 ring-accent/30" />}
                               {on && <motion.span layoutId={`${uid}-bar`} transition={{ type: "spring", stiffness: 500, damping: 36 }} className="absolute inset-y-2 left-0 w-1 rounded-full" style={{ background: GRADIENT }} />}
-                              <span className={cn("relative grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background transition-colors", on && "border-transparent text-[#1a1205]")} style={on ? { background: GRADIENT } : undefined}>{it.icon}</span>
-                              <span className="relative min-w-0 flex-1"><span className="block truncate"><Lit text={it.title} idx={idx} /></span>{it.subtitle && <span className="block truncate text-xs text-muted-foreground">{it.subtitle}</span>}</span>
-                              {it.shortcut && <kbd className="relative rounded-md border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">{it.shortcut}</kbd>}
+                              <span className={cn("relative grid size-8 shrink-0 place-items-center rounded-lg border border-glass-edge bg-ground transition-colors", on && "border-transparent text-on-accent")} style={on ? { background: GRADIENT } : undefined}>{it.icon}</span>
+                              <span className="relative min-w-0 flex-1"><span className="block truncate"><Lit text={it.title} idx={idx} /></span>{it.subtitle && <span className="block truncate text-xs text-ink-muted">{it.subtitle}</span>}</span>
+                              {it.shortcut && <kbd className="relative rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">{it.shortcut}</kbd>}
                             </motion.li>
                           )
                         })}
@@ -165,22 +183,22 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                   ))}
                 </ul>
 
-                <div className="relative hidden border-l border-border p-4 sm:block" onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); tx.set((e.clientX - b.left) / b.width); ty.set((e.clientY - b.top) / b.height) }} onPointerLeave={() => { tx.set(0.5); ty.set(0.5) }} style={{ perspective: 800 }}>
+                <div className="relative hidden border-l border-glass-edge p-4 sm:block" onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); tx.set((e.clientX - b.left) / b.width); ty.set((e.clientY - b.top) / b.height) }} onPointerLeave={() => { tx.set(0.5); ty.set(0.5) }} style={{ perspective: 800 }}>
                   <AnimatePresence mode="wait" initial={false}>
                     {cur && (
                       <motion.div key={cur.it.id} initial={{ opacity: 0, y: reduce ? 0 : 14, filter: reduce ? "none" : "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: reduce ? 0 : -8 }} transition={{ duration: 0.2 }}>
                         <motion.div style={{ rotateX: reduce ? 0 : rX, rotateY: reduce ? 0 : rY, transformStyle: "preserve-3d", background: GRADIENT }}
-                          className="relative grid h-28 place-items-center overflow-hidden rounded-2xl text-[#1a1205] shadow-[0_20px_40px_-18px_rgba(255,140,40,0.6)]">
+                          className="relative grid h-28 place-items-center overflow-hidden rounded-2xl text-on-accent shadow-[0_20px_40px_-18px_color-mix(in_srgb,var(--color-accent)_60%,transparent)]">
                           <span aria-hidden className="absolute -left-6 -top-8 size-28 rounded-full bg-white/30 blur-2xl" />
                           <span className="relative scale-[1.9]" style={{ transform: "translateZ(30px) scale(1.9)" }}>{cur.it.icon}</span>
                         </motion.div>
                         <h3 className="mt-3 text-base font-semibold">{cur.it.title}</h3>
-                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{cur.it.preview?.description ?? cur.it.subtitle ?? "Press Enter to run."}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{cur.it.preview?.description ?? cur.it.subtitle ?? "Press Enter to run."}</p>
                         {cur.it.preview?.details && (
                           <dl className="mt-3 space-y-1.5 text-xs">
                             {cur.it.preview.details.map(([k, v], i) => (
-                              <motion.div key={k} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 + i * 0.05 }} className="flex justify-between gap-3 border-b border-border/60 pb-1.5">
-                                <dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd>
+                              <motion.div key={k} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 + i * 0.05 }} className="flex justify-between gap-3 border-b border-glass-edge pb-1.5">
+                                <dt className="text-ink-muted">{k}</dt><dd className="font-medium">{v}</dd>
                               </motion.div>
                             ))}
                           </dl>
@@ -191,7 +209,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                 </div>
               </div>
 
-              <div className="relative flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+              <div className="relative flex items-center justify-between border-t border-glass-edge px-4 py-2.5 text-xs text-ink-muted">
                 <span aria-live="polite">{flat.length} {flat.length === 1 ? "result" : "results"}</span>
                 <span className="flex items-center gap-3" aria-hidden>
                   <span className="flex items-center gap-1"><KeyCap down={pressed === "up"}><ArrowUp className="size-3" /></KeyCap><KeyCap down={pressed === "down"}><ArrowDown className="size-3" /></KeyCap>move</span>
@@ -202,29 +220,6 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  )
-}
-
-const I = "size-4"
-const DEMO: CommandItem[] = [
-  { id: "home", group: "Go to", title: "Home", subtitle: "Your overview", icon: <Home className={I} />, shortcut: "G H", preview: { description: "A quick look at everything that changed since you were last here.", details: [["Updated", "2 hours ago"], ["Unread", "4"]] } },
-  { id: "projects", group: "Go to", title: "Projects", subtitle: "12 active", icon: <FolderKanban className={I} />, shortcut: "G P", keywords: "work boards", preview: { description: "All boards and documents, sorted by last activity.", details: [["Active", "12"], ["Archived", "31"], ["Shared with you", "5"]] } },
-  { id: "calendar", group: "Go to", title: "Calendar", subtitle: "Next: design review at 14:00", icon: <CalendarDays className={I} />, shortcut: "G C", keywords: "schedule meetings", preview: { description: "Meetings, deadlines and reminders in one week view.", details: [["Today", "3 events"], ["This week", "11 events"]] } },
-  { id: "inbox", group: "Go to", title: "Inbox", subtitle: "4 unread", icon: <Inbox className={I} />, shortcut: "G I", keywords: "messages mail", preview: { description: "Mentions, replies and invitations waiting for you.", details: [["Unread", "4"], ["Oldest", "Yesterday"]] } },
-  { id: "new", group: "Actions", title: "New document", subtitle: "Start from a blank page", icon: <FilePlus className={I} />, shortcut: "N", keywords: "create write", preview: { description: "Opens an empty document in the current project.", details: [["Template", "Blank"], ["Saved to", "Drafts"]] } },
-  { id: "invite", group: "Actions", title: "Invite a teammate", subtitle: "Send a link by email", icon: <UserPlus className={I} />, keywords: "add people share", preview: { description: "They can join as an editor or as a viewer. You choose when you send the invite.", details: [["Seats left", "3"], ["Link expires", "In 7 days"]] } },
-  { id: "export", group: "Actions", title: "Export as PDF", subtitle: "Current document", icon: <FileDown className={I} />, keywords: "download save", preview: { description: "Creates a print-ready PDF with page numbers.", details: [["Size", "A4"], ["Pages", "6"]] } },
-  { id: "dark", group: "Actions", title: "Switch to dark mode", subtitle: "Easier on the eyes at night", icon: <Moon className={I} />, shortcut: "D", keywords: "theme appearance", preview: { description: "Changes the look of the whole app. You can switch back at any time." } },
-  { id: "keys", group: "Help", title: "Keyboard shortcuts", subtitle: "See them all", icon: <Keyboard className={I} />, shortcut: "?", preview: { description: "Every shortcut in one list, grouped by area." } },
-  { id: "support", group: "Help", title: "Contact support", subtitle: "A person replies within a day", icon: <LifeBuoy className={I} />, keywords: "help question" },
-  { id: "news", group: "Help", title: "What's new", subtitle: "Release notes", icon: <Sparkles className={I} />, keywords: "changelog updates" },
-]
-
-export default function Demo() {
-  return (
-    <div data-theme="ink" className="fixed inset-0 grid place-items-center overflow-auto bg-background p-6 text-foreground">
-      <CommandPalette items={DEMO} />
     </div>
   )
 }

@@ -1,7 +1,24 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/text-animations/split-flap-text
+ * Obtained: registry JSON https://www.reactbits.dev/r/SplitFlapText-TS-TW.json (TypeScript + Tailwind variant), fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - Tile and text colours default to FOJ tokens (color.surface.raised, color.ink.primary) instead of #111827 / #f8fafc; the CSS fallbacks inside its stylesheet are left as published (never used, the variables are always set).
+ * - Font: var(--font-body) (Inter) instead of a monospace stack, so the hero uses the app's type.
+ * - New optional prop onIndexChange(index), fired when the shown phrase changes (the landing brightens that job's rings).
+ * - Type-only imports for CSSProperties and HTMLAttributes (the repo builds with verbatimModuleSyntax).
+ * - It already honours prefers-reduced-motion (no flips, the phrase is set at once).
+ */
 /* ---- source file: SplitFlapText/SplitFlapText.tsx ---- */
 'use client';
 
-import { CSSProperties, HTMLAttributes, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type HTMLAttributes, useEffect, useMemo, useRef, useState } from 'react';
+import { color } from '../../design/tokens';
 
 type TileState = {
   current: string;
@@ -63,6 +80,8 @@ export interface SplitFlapTextProps extends HTMLAttributes<HTMLDivElement> {
   depth?: number;
   order?: SplitFlapOrder;
   tileStyle?: SplitFlapTileStyle;
+  /** FOJ: called with the index of the phrase now showing (the landing lights that job's rings). */
+  onIndexChange?: (index: number) => void;
 }
 
 const DEFAULT_WORDS = ['LAUNCH READY', 'SYNC ONLINE', 'SIGNAL LIVE'];
@@ -74,7 +93,7 @@ const CHARSETS: Record<string, string> = {
 };
 
 const styles = `
-.split-flap-text{gap:var(--split-flap-gap,6px);font-family:'SFMono-Regular','Roboto Mono','Cascadia Code','Liberation Mono',Menlo,monospace;font-size:var(--split-flap-font-size,52px);font-weight:760;line-height:1;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+.split-flap-text{gap:var(--split-flap-gap,6px);font-family:var(--font-body);font-size:var(--split-flap-font-size,52px);font-weight:760;line-height:1;letter-spacing:.035em;font-variant-numeric:tabular-nums}
 .split-flap-text__tile{position:relative;flex:none;width:.78em;height:1.08em;overflow:hidden;border-radius:var(--split-flap-radius,8px);background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.16),transparent 44%),linear-gradient(180deg,color-mix(in srgb,var(--split-flap-tile-color,#111827) 82%,white),var(--split-flap-tile-color,#111827));box-shadow:0 .035em .08em rgba(255,255,255,.08) inset,0 -.05em .1em rgba(0,0,0,.38) inset,0 calc(.16em * var(--split-flap-lift,1)) calc(.38em * var(--split-flap-lift,1)) rgba(0,0,0,var(--split-flap-drop,.28));perspective:10em;transform-style:preserve-3d;isolation:isolate}
 .split-flap-text__tile::before{content:'';position:absolute;z-index:8;top:calc(50% - var(--split-flap-hinge,1px) / 2);left:0;width:100%;height:var(--split-flap-hinge,1px);background:linear-gradient(90deg,transparent,rgba(255,255,255,.18) 18%,rgba(0,0,0,var(--split-flap-hinge-shade,.64)) 50%,rgba(255,255,255,.14) 82%,transparent);box-shadow:0 -1px 0 rgba(255,255,255,.08),0 1px 0 rgba(0,0,0,.5);pointer-events:none}
 .split-flap-text__tile::after{content:'';position:absolute;inset:0;z-index:9;border:1px solid rgba(255,255,255,.08);border-radius:inherit;box-shadow:0 0 0 1px rgba(0,0,0,.2) inset;pointer-events:none}
@@ -196,8 +215,8 @@ const SplitFlapText = ({
   cycleDelay = 2400,
   charset = 'alphanumeric',
   flipsPerChar = 8,
-  tileColor = '#111827',
-  textColor = '#f8fafc',
+  tileColor = color.surface.raised,
+  textColor = color.ink.primary,
   tileRadius = 8,
   gap = 6,
   fontSize = 52,
@@ -211,6 +230,7 @@ const SplitFlapText = ({
   tileStyle = 'board',
   className = '',
   style = {},
+  onIndexChange,
   ...props
 }: SplitFlapTextProps) => {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -425,6 +445,11 @@ const SplitFlapText = ({
       stopFrame();
     };
   }, [normalizedPhrases, width, loop, intro, prefersReducedMotion]);
+
+  // FOJ: tell the caller which phrase is showing.
+  const onIndexRef = useRef(onIndexChange);
+  useEffect(() => { onIndexRef.current = onIndexChange; });
+  useEffect(() => { onIndexRef.current?.(activeIndex); }, [activeIndex]);
 
   const label = String(phrases[activeIndex] ?? phrases[0] ?? '').trim();
   const minimal = tileStyle === 'minimal';

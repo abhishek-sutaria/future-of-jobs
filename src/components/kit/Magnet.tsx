@@ -1,3 +1,17 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/animations/magnet
+ * Obtained: registry JSON https://www.reactbits.dev/r/Magnet-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. It has no colours and already stays still under prefers-reduced-motion.
+ * - eslint-disable react-hooks/refs for this vendored file (it reads refs during render, as published).
+ */
+/* eslint-disable react-hooks/refs */
 /* ---- source file: Magnet/Magnet.tsx ---- */
 'use client';
 

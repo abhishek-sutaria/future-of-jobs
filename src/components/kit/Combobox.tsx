@@ -1,3 +1,16 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.boardui.com/components/combobox
+ * Obtained: registry JSON https://www.boardui.com/r/combobox.json (shadcn registry schema), with its registry dependencies chevrons and scroll-fade (support/), fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Icons: '@remixicon/react' replaced by ./support/icons (same Remix Icon path data), as in Step 1.
+ * - Colours, surfaces, edges and radii: unchanged class names; they resolve to FOJ tokens through src/design/boardui-bridge.css (dropdown-item-hover-background added there for its menu rows).
+ */
 /* ---- source file: components/base/combobox/combobox.tsx ---- */
 "use client";
 
@@ -22,7 +35,7 @@ import type {
   ListBoxItemProps as AriaListBoxItemProps,
   ListBoxSectionProps as AriaListBoxSectionProps,
 } from "react-aria-components";
-import { RiCheckLine, RiCloseLine } from "@remixicon/react";
+import { RiCheckLine, RiCloseLine } from "./support/icons";
 import { CHIP_COLORS } from "./Chip";
 import type { ChipColor } from "./Chip";
 import { CheckboxGlyph } from "./support/checkbox-glyph";

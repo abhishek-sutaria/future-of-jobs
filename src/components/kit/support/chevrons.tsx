@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/Combobox.tsx (revamp Step 2), from BoardUI's registry
+ * (https://www.boardui.com/r/chevrons.json, fetched 2026-12-19). License: MIT (BoardUI).
+ * Changes: import paths only.
+ */
 /* ---- source file: components/foundations/icons/chevrons.tsx ---- */
 import type { SVGProps } from "react";
 import { cx } from "./cx";

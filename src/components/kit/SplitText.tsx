@@ -1,3 +1,15 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://www.reactbits.dev/text-animations/split-text
+ * Obtained: registry JSON https://www.reactbits.dev/r/SplitText-TS-TW.json, fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  React Bits (https://www.reactbits.dev), by David Haz
+ * License:  MIT + Commons Clause (React Bits; https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). Use inside an app is allowed; selling or redistributing the component itself is not.
+ *
+ * Changes from the published source:
+ * - None. It takes its colour from the page (FOJ tokens through the caller's classes) and already skips the animation under prefers-reduced-motion. Needs gsap (already a dependency; SplitText and ScrollTrigger ship in gsap 3.13+) and @gsap/react.
+ */
 /* ---- source file: SplitText/SplitText.tsx ---- */
 'use client';
 

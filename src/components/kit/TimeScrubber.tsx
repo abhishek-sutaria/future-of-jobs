@@ -1,9 +1,34 @@
+/**
+ * Kit component (revamp Step 2).
+ *
+ * Source:   https://bencho.dev/blocks/time-scrubber
+ * Obtained: registry JSON https://bencho.dev/r/time-scrubber.json (shadcn registry schema) and its
+ *           registry dependency https://bencho.dev/r/bencho-tokens.json (support/bencho-tokens.css), fetched 2026-12-19;
+ *           file content copied unchanged (commit 66e1905), then the edits below.
+ * Library:  Bencho (https://bencho.dev)
+ * License:  MIT ("Free under MIT", https://bencho.dev/blocks/time-scrubber; https://bencho.dev/licence)
+ *
+ * Changes from the published source (the drag, the one spring, the throw and the dial
+ * of fading ticks are unchanged):
+ * - Units: it scrubs any number range instead of minutes of a day. New props min / max
+ *   (the value is clamped there, where the day used to wrap), value + onChange (controlled:
+ *   the year slider reads and writes the store's year), pxPerUnit (was the constant PX),
+ *   tickEvery / majorEvery (which ticks stand tall and carry a label), formatTick,
+ *   ariaLabel / ariaValueText, readout (what stands above the ruler; the year slider
+ *   passes React Bits Counter) and className. `step` is a number (was a string of minutes).
+ *   The 12h/24h time label code and the `format` / `start` props are removed.
+ * - Width: the ruler's half-width is measured (ResizeObserver) instead of the fixed 300px card.
+ * - Keys: Home / End go to min / max beside the published arrow keys.
+ * - Look (TimeScrubber.css): FOJ tokens instead of the Bencho palette (support/bencho-tokens.css is
+ *   no longer imported and is removed); the centre mark is
+ *   the accent cyan (was red #e5484d: red means High AI Exposure in this app); the card's
+ *   own width, padding and fill are removed (the slider's glass card holds it).
+ */
 /* ---- source file: registry/bencho/time-scrubber/Scrub.tsx ---- */
 "use client";
 
 import "./TimeScrubber.css";
-import "./support/bencho-tokens.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /* ══ Time scrubber ════════════════════════════════════════
    A time over a ruler. Drag the ruler under the centre mark and
@@ -57,76 +82,83 @@ const stillness = () =>
   typeof window !== "undefined" &&
   !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+/* FOJ: the ruler's half-width is measured; this is the published card's until it is. */
 const W = 300;
-/* px per minute along the ruler */
-const PX = 2;
-const HALF = (W - 36) / 2;
-const DAY = 1440;
+const HALF0 = (W - 36) / 2;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const wrap = (m: number) => ((m % DAY) + DAY) % DAY;
 
-/* ── a digit that rolls, through a window that fades ────────
-   A strip of 0–9 slides to the digit, as it did first — but the
-   window it slides through is taller than the line and fades to
-   nothing at its top and bottom instead of clipping. Each digit
-   sits in a cell with room above and below it, so at rest the
-   neighbours are wholly outside the window, and on the move a
-   digit leaves and arrives through the fade rather than being
-   sliced by an edge. It smears a little while it rolls: a short
-   blur restarted on every change, two names taken in turn
-   because re-applying the same one does not replay. */
-function Digit({ d }: { d: string }) {
-  const prev = useRef(d);
-  const flip = useRef<boolean | null>(null);
-  if (prev.current !== d) {
-    prev.current = d;
-    flip.current = !flip.current;
-  }
-  return (
-    <span className="tms-col">
-      <span
-        className="tms-strip"
-        data-flip={flip.current === null ? undefined : flip.current ? "a" : "b"}
-        style={{ transform: `translateY(${-Number(d) * 1.5}em)` }}
-      >
-        {"0123456789".split("").map((n) => <span key={n}>{n}</span>)}
-      </span>
-    </span>
-  );
-}
-
-function label(m: number, h24: boolean) {
-  const t = wrap(Math.round(m));
-  const h = Math.floor(t / 60);
-  const mm = String(t % 60).padStart(2, "0");
-  if (h24) return { time: `${String(h).padStart(2, "0")}:${mm}`, mer: "" };
-  return { time: `${h % 12 || 12}:${mm}`, mer: h < 12 ? "AM" : "PM" };
+export interface ScrubProps {
+  /* FOJ: the value, in the ruler's units (controlled) */
+  value: number;
+  onChange?: (value: number) => void;
+  min: number;
+  max: number;
+  /* what it settles on, in units */
+  step?: number;
+  /* how far a fling carries, 0..100 */
+  momentum?: number;
+  corner?: number;
+  /* px per unit along the ruler (was the constant PX) */
+  pxPerUnit?: number;
+  /* a tick every this many units; every majorEvery stands tall and carries a label */
+  tickEvery?: number;
+  majorEvery?: number;
+  formatTick?: (unit: number) => string;
+  ariaLabel?: string;
+  ariaValueText?: (value: number) => string;
+  readout?: ReactNode;
+  className?: string;
 }
 
 export function Scrub({
-  /* what it settles on, minutes */
-  step = "15",
-  /* how far a fling carries, 0..100 */
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
   momentum = 50,
-  format = "12h",
   corner = 20,
-  start = 570,
-}: {
-  step?: string;
-  momentum?: number;
-  format?: string;
-  corner?: number;
-  start?: number;
-} = {}) {
+  pxPerUnit = 2,
+  tickEvery = 5,
+  majorEvery = 10,
+  formatTick = (u) => String(u),
+  ariaLabel = "Value",
+  ariaValueText = (v) => String(v),
+  readout,
+  className = "",
+}: ScrubProps) {
   const still = stillness();
+  /* ── the drag ──────────────────────────────────────────── */
+  const drag = useRef<null | { x: number; t: number; v: number; k: number }>(null);
+  const PX = pxPerUnit;
+  const start = clamp(value, min, max);
   const [pos, setPos] = useState(start);
   const p = useRef({ x: start, v: 0, to: start });
   const raf = useRef(0);
-  const knobs = useRef({ step: Number(step) || 15, momentum });
-  knobs.current = { step: Number(step) || 15, momentum };
+  const knobs = useRef({ step: step || 1, momentum, min, max });
+  knobs.current = { step: step || 1, momentum, min, max };
   const ruler = useRef<HTMLDivElement>(null);
-  const lastStep = useRef(Math.floor(start / (Number(step) || 15)));
+  const lastStep = useRef(Math.floor(start / (step || 1)));
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  /* FOJ: measured half-width of the ruler */
+  const [HALF, setHalf] = useState(HALF0);
+  useEffect(() => {
+    const el = ruler.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => { if (el.clientWidth > 0) setHalf(el.clientWidth / 2); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  /* FOJ: follow the value from outside while the hand and the spring are idle */
+  useEffect(() => {
+    if (drag.current || raf.current) return;
+    const v = clamp(value, min, max);
+    if (Math.abs(v - p.current.x) < 1e-6) return;
+    p.current = { x: v, v: 0, to: v };
+    setPos(v);
+  }, [value, min, max]);
 
   /* a tick under the thumb for every step crossed, a firmer one
      on the hour */
@@ -137,10 +169,12 @@ export function Scrub({
     lastStep.current = k;
   };
 
-  const set = (x: number) => {
+  const set = (x0: number) => {
+    const x = clamp(x0, knobs.current.min, knobs.current.max);
     p.current.x = x;
     hear(x);
     setPos(x);
+    onChangeRef.current?.(x);
   };
 
   const run = () => {
@@ -168,15 +202,14 @@ export function Scrub({
   useEffect(() => () => { cancelAnimationFrame(raf.current); raf.current = 0; }, []);
 
   /* go to a time, by the spring */
-  const goTo = (to: number, v = p.current.v) => {
+  const goTo = (to0: number, v = p.current.v) => {
+    const to = clamp(to0, knobs.current.min, knobs.current.max);
     p.current.to = to;
     p.current.v = v;
     if (still) { p.current.v = 0; set(to); return; }
     run();
   };
 
-  /* ── the drag ──────────────────────────────────────────── */
-  const drag = useRef<null | { x: number; t: number; v: number; k: number }>(null);
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a scripted pointer */ }
@@ -243,43 +276,38 @@ export function Scrub({
   /* ── the ticks in the window ───────────────────────────── */
   const ticks: { m: number; x: number; f: number; kind: "hour" | "quarter" | "five" }[] = [];
   const span = HALF / PX + 10;
-  for (let m = Math.ceil((pos - span) / 5) * 5; m <= pos + span; m += 5) {
+  /* FOJ: only inside min..max (the day wrapped; a range ends) */
+  for (let m = Math.max(min, Math.ceil((pos - span) / tickEvery) * tickEvery); m <= Math.min(max, pos + span); m += tickEvery) {
     const x = (m - pos) * PX;
     const f = clamp(1 - Math.pow(Math.abs(x) / HALF, 2), 0, 1);
-    const w = wrap(m);
-    ticks.push({ m, x, f, kind: w % 60 === 0 ? "hour" : w % 15 === 0 ? "quarter" : "five" });
+    const r = Math.round(m - min);
+    ticks.push({ m, x, f, kind: r % majorEvery === 0 ? "hour" : r % (majorEvery / 2) === 0 ? "quarter" : "five" });
   }
 
-  const h24 = format === "24h";
-  const { time, mer } = label(pos, h24);
-  const s = Number(step) || 15;
+  const s = step || 1;
+  const text = ariaValueText(pos);
 
   return (
-    <div className="tms" style={{ "--tms-r": `${Math.max(0, corner)}px` } as React.CSSProperties}>
-      <div className="tms-read" aria-live="polite" aria-label={`${time} ${mer}`}>
-        <span className="tms-time">
-          {time.split("").map((c, i) =>
-            c === ":" ? <span key={`c${i}`} className="tms-colon">:</span> : <Digit key={time.length - i} d={c} />,
-          )}
-        </span>
-        {mer && <span className="tms-mer">{mer}</span>}
-      </div>
+    <div className={`tms ${className}`} style={{ "--tms-r": `${Math.max(0, corner)}px` } as React.CSSProperties}>
+      {readout !== undefined && <div className="tms-read">{readout}</div>}
       <div
         ref={ruler}
         className="tms-ruler"
         role="slider"
         tabIndex={0}
-        aria-label="Time"
-        aria-valuetext={`${time} ${mer}`}
-        aria-valuenow={wrap(Math.round(pos))}
-        aria-valuemin={0}
-        aria-valuemax={DAY - 1}
+        aria-label={ariaLabel}
+        aria-valuetext={text}
+        aria-valuenow={Math.round(pos)}
+        aria-valuemin={min}
+        aria-valuemax={max}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onKeyDown={(e) => {
-          const d = e.key === "ArrowRight" ? s : e.key === "ArrowLeft" ? -s : 0;
+          /* FOJ: Home and End as well */
+          if (e.key === "Home" || e.key === "End") { e.preventDefault(); goTo(e.key === "Home" ? min : max, 0); return; }
+          const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? s : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -s : 0;
           if (!d) return;
           e.preventDefault();
           goTo(Math.round(p.current.to / s) * s + d, 0);
@@ -298,14 +326,13 @@ export function Scrub({
             />
           ))}
           {ticks.filter((t) => t.kind === "hour").map((t) => {
-            const h = Math.floor(wrap(t.m) / 60);
             return (
               <span
                 key={`l${t.m}`}
                 className="tms-hour"
                 style={{ transform: `translateX(${t.x.toFixed(2)}px) translateX(-50%)`, opacity: 0.15 + 0.85 * t.f }}
               >
-                {h24 ? String(h).padStart(2, "0") : `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`}
+                {formatTick(t.m)}
               </span>
             );
           })}

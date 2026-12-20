@@ -1,3 +1,10 @@
+/**
+ * Support file for kit/Combobox.tsx (revamp Step 2), from BoardUI's registry
+ * (https://www.boardui.com/r/scroll-fade.json, fetched 2026-12-19). License: MIT (BoardUI).
+ * Changes: import paths only.
+ * - eslint-disable react-refresh/only-export-components (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/foundations/scroll-fade/scroll-fade.tsx ---- */
 "use client";
 

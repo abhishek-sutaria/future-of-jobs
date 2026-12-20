@@ -1,3 +1,10 @@
+/**
+ * Support file for kit/Breadcrumb.tsx (revamp Step 2), from beUI's registry item
+ * https://beui.dev/r/breadcrumb.json (fetched 2026-12-19). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only.
+ * - eslint-disable react-refresh/only-export-components (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: lib/i18n.tsx ---- */
 "use client";
 
