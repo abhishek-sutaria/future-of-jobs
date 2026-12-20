@@ -1,3 +1,18 @@
+/**
+ * Kit support (revamp Step 4): BoardUI's Table primitive, used by ../DataTable.tsx.
+ *
+ * Source:   https://www.boardui.com/components/table
+ * Obtained: registry JSON https://www.boardui.com/r/table.json (a registry dependency of data-table), fetched 2026-12-20;
+ *           file content copied unchanged (commit fcd9a6f), then the edits below.
+ * Library:  BoardUI (https://www.boardui.com)
+ * License:  MIT (BoardUI free source; terms at https://www.boardui.com/license)
+ *
+ * Changes from the published source:
+ * - Import path: '@/utils/cx' made relative.
+ * - `motion-reduce:transition-none` added after its CSS transitions (prefers-reduced-motion).
+ * - Its styles (BoardUI globals.css, the `.bui-table` block) live in src/design/boardui-bridge.css; their colours
+ *   resolve to FOJ tokens there.
+ */
 /* ---- source file: components/base/table/table.tsx ---- */
 "use client";
 
@@ -192,7 +207,7 @@ export function Table({ size = "md", className, containerClassName, ref, ...prop
         ref={trackRef}
         aria-hidden
         className={cx(
-          "pointer-events-none absolute inset-x-1 -bottom-px z-10 hidden h-3 opacity-0 transition-opacity duration-500",
+          "pointer-events-none absolute inset-x-1 -bottom-px z-10 hidden h-3 opacity-0 transition-opacity duration-500 motion-reduce:transition-none",
           "group-data-[overflow]/table-scroll:block",
           "has-[>div:hover]:opacity-100 has-[>div:hover]:duration-150",
           "group-data-[scrolling]/table-scroll:opacity-100 group-data-[scrolling]/table-scroll:duration-150",
@@ -208,7 +223,7 @@ export function Table({ size = "md", className, containerClassName, ref, ...prop
         >
           <div
             className={cx(
-              "h-1 w-full rounded-full bg-background-quaternary-default transition-[height,background-color] duration-150",
+              "h-1 w-full rounded-full bg-background-quaternary-default transition-[height,background-color] duration-150 motion-reduce:transition-none",
               "group-hover/thumb:h-1.5 group-hover/thumb:bg-background-quaternary-hover",
               "group-data-[dragging]/table-scroll:h-1.5 group-data-[dragging]/table-scroll:bg-background-quaternary-hover",
             )}
