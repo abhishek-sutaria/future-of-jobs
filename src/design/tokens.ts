@@ -244,6 +244,14 @@ export const shader = {
   EXPOSURE_MID: glslVec3(hexToRgb01(RISK_BAND_COLORS.hybrid)),
   EXPOSURE_HIGH: glslVec3(hexToRgb01(RISK_BAND_COLORS.high)),
   EXPOSURE_UNSCORED: glslVec3(RISK_UNSCORED_RGB),
+  /** Revamp Step 2 look. The cool rim on every peak: the UI accent. */
+  RIM_ACCENT: glslVec3(hexToRgb01(color.accent.base)),
+  /** The landing's contour lines (the look test's line colour, foj-look-test/index.html). */
+  LANDING_LINE: glslVec3(hexToRgb01('#a9c3dc')),
+  /** The scan band that sweeps the terrain as the colours come in: accent ink. */
+  SCAN: glslVec3(hexToRgb01(color.accent.ink)),
+  /** What fog and the landing fade into: the page ground behind the canvas. */
+  GROUND: glslVec3(hexToRgb01(color.ground.deep)),
 } as const;
 
 // ── CSS mirror ──────────────────────────────────────────────────────────────
