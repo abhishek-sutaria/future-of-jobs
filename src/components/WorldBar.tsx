@@ -13,10 +13,13 @@ import { SchoolJobs } from './SchoolJobs';
 import { PathsBarHost } from './mapPaths/PathsHosts';
 import { highlightedRoles } from '../utils/iuSchools';
 import { getRoleEntries } from '../utils/roles';
-import { useIsMobile, useIsShort } from '../hooks/useIsMobile';
+import { useIsMobile, useIsShort, useMedia } from '../hooks/useIsMobile';
 import { formatCount, formatGrowth, formatWorkersShort, growthColor } from '../utils/roleFormat';
 import { breadcrumbs, escapeGoesUp, familySummary, levelAnnouncement, levelKind, type Crumb, type WorldLevel } from '../utils/worldLevel';
-import { IconChevronDown, IconLayers } from './ui/Icons';
+import { IconLayers } from './ui/Icons';
+import GlideSelect, { type GlideSelectOption } from './kit/GlideSelect';
+import { Breadcrumb as KitBreadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './kit/Breadcrumb';
+
 
 /**
  * The right edge the bar may run to across a band of rows: the frame's own,
@@ -53,7 +56,10 @@ function underTitle(left: number): { top: number; width: number } | null {
     return bottom > 0 ? { top: Math.round(bottom) + 4, width: Math.floor(right - left) } : null;
 }
 
-const CHROME_BUTTON = 'h-9 [@media(pointer:coarse)]:h-11 rounded-lg border bg-gray-900/70 backdrop-blur-sm text-xs font-semibold transition-colors';
+const CHROME_BUTTON = 'h-9 [@media(pointer:coarse)]:h-11 rounded-lg border bg-glass-fill backdrop-blur-sm text-xs font-semibold transition-colors motion-reduce:transition-none';
+
+/** The field picker's "whole map" row (no field code is empty). */
+const WHOLE_MAP = 'world';
 
 /**
  * Where you are and the way back up: Back, then each level above this one as a
@@ -104,13 +110,13 @@ export const Breadcrumb: React.FC<{
 
     const current = crumbs[crumbs.length - 1];
     return (
-        <nav ref={navRef} data-breadcrumb aria-label="Map level" className="relative pointer-events-auto flex items-center gap-2 min-w-0">
+        <KitBreadcrumb ref={navRef} data-breadcrumb aria-label="Map level" className="relative pointer-events-auto flex items-center gap-2 min-w-0">
             <button
                 ref={backRef}
                 type="button"
                 data-world-back
                 onClick={onBack}
-                className={`${CHROME_BUTTON} shrink-0 px-3 border-white/[0.1] text-gray-200 hover:text-white hover:bg-white/[0.08]`}
+                className={`${CHROME_BUTTON} shrink-0 px-3 border-glass-edge text-ink hover:bg-surface-hover`}
             >
                 ← Back
             </button>
@@ -118,34 +124,35 @@ export const Breadcrumb: React.FC<{
             <span ref={fullRef} aria-hidden="true" className="absolute invisible flex whitespace-nowrap text-xs">
                 {crumbs.map((c, i) => (
                     <span key={c.key} className="flex">
-                        {i > 0 && <span className="px-0.5">›</span>}
-                        <span className={`px-1 ${c.current ? 'font-semibold' : ''}`}>{c.label}</span>
+                        {i > 0 && <span className="px-1">›</span>}
+                        <span className={`px-2 ${c.current ? 'font-semibold' : 'font-medium'}`}>{c.label}</span>
                     </span>
                 ))}
             </span>
             {compact ? (
-                <span aria-current="location" className="min-w-0 text-xs font-semibold leading-tight text-cyan-100">{current.label}</span>
+                <BreadcrumbPage aria-current="location" className="min-h-0 px-1 text-xs font-semibold leading-tight text-accent-ink">{current.label}</BreadcrumbPage>
             ) : (
-                <ol className="flex items-center min-w-0 whitespace-nowrap text-xs">
+                <BreadcrumbList maxItems={Infinity} className="flex-nowrap gap-x-0 min-w-0 whitespace-nowrap text-xs">
                     {crumbs.map((c, i) => (
-                        <li key={c.key} className="flex items-center">
-                            {i > 0 && <span aria-hidden="true" className="px-0.5 text-gray-400">›</span>}
+                        <BreadcrumbItem key={c.key} className="flex items-center">
+                            {i > 0 && <BreadcrumbSeparator />}
                             {c.current ? (
-                                <span aria-current="location" className="px-1 font-semibold text-cyan-100">{c.label}</span>
+                                <BreadcrumbPage aria-current="location" className="min-h-8 px-2 font-semibold text-accent-ink">{c.label}</BreadcrumbPage>
                             ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => onGo(c.level)}
-                                    className="px-1 [@media(pointer:coarse)]:min-h-11 rounded text-gray-300 hover:text-white underline-offset-2 hover:underline transition-colors"
-                                >
-                                    {c.label}
-                                </button>
+                                <BreadcrumbLink
+                                    className="px-2 [@media(pointer:coarse)]:min-h-11"
+                                    render={(p) => (
+                                        <button {...(p as unknown as React.ButtonHTMLAttributes<HTMLButtonElement>)} type="button" onClick={() => onGo(c.level)}>
+                                            {c.label}
+                                        </button>
+                                    )}
+                                />
                             )}
-                        </li>
+                        </BreadcrumbItem>
                     ))}
-                </ol>
+                </BreadcrumbList>
             )}
-        </nav>
+        </KitBreadcrumb>
     );
 };
 
@@ -176,6 +183,9 @@ export const WorldBar: React.FC = () => {
     const setFieldPickerMounted = useWorldStore((s) => s.setFieldPickerMounted);
     const [open, setOpen] = useState(false);
     const [schoolOpen, setSchoolOpen] = useState(false);
+    // The last press on the field picker was a finger (its tap opens the list on click).
+    const touchTap = useRef(false);
+    const coarse = useMedia('(pointer: coarse)');
     // Beside the field picker, or on a narrow screen on its own row right under
     // it, so the Back button and trail keep their place beside the field picker.
     const narrow = useIsMobile();
@@ -333,6 +343,7 @@ export const WorldBar: React.FC = () => {
         focusContinent(code);
     };
 
+
     // With a school picked: the roles it lights, one per peak on the map, in
     // each field and in the scope on screen (so every count is what is drawn).
     const schoolRoles = useMemo(() => (school ? highlightedRoles(getRoleEntries(jobs), { kelleyOnly, school }) : null), [jobs, kelleyOnly, school]);
@@ -342,6 +353,26 @@ export const WorldBar: React.FC = () => {
         for (const r of schoolRoles) counts.set(r.continent, (counts.get(r.continent) ?? 0) + 1);
         return counts;
     }, [schoolRoles]);
+    // Every field by name, with its workers and, with a school picked, how many of its jobs light up.
+    const fieldOptions: GlideSelectOption[] = [
+        { value: WHOLE_MAP, text: 'All families', label: <>All families <span className="text-ink-muted">· whole map</span></> },
+        ...INDEX_CONTINENTS.map((c) => ({
+            value: c.code,
+            text: CONTINENT_DISPLAY_NAMES[c.code],
+            tag: `${formatWorkersShort(c.ep.employment2025)} workers`,
+            label: (
+                <span className="flex items-center justify-between gap-2 min-w-0" title={c.title}>
+                    <span className="truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
+                    {schoolByField && (
+                        <span data-testid="field-school-count" className={`shrink-0 text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-ink-muted'}`}>
+                            {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
+                        </span>
+                    )}
+                </span>
+            ),
+        })),
+    ];
+
     const scopeRoles = useMemo(() => schoolRoles?.filter((r) => (focused ? r.continent === focused : focusedFamily != null ? familyOf(r.continent).id === focusedFamily : true)) ?? [],
         [schoolRoles, focused, focusedFamily]);
     const scopeName = region ? CONTINENT_DISPLAY_NAMES[region.code] : family ? family.shortName : null;
@@ -363,72 +394,55 @@ export const WorldBar: React.FC = () => {
                     <>
                     <div data-testid="world-bar-nav" className="flex items-center gap-1.5 min-w-0">
                         <div className="relative shrink-0 pointer-events-auto" style={open ? { zIndex: 1 } : undefined}>
-                            <button
-                                type="button"
-                                data-field-picker
-                                onClick={() => {
-                                    if (longPress.consumeClick()) return;
-                                    setOpen((o) => !o);
+                            <GlideSelect
+                                ariaLabel="Fields"
+                                options={fieldOptions}
+                                value={kind === 'world' ? WHOLE_MAP : focused ?? ''}
+                                onChange={(v) => pick(v === WHOLE_MAP ? null : v)}
+                                isOpen={open}
+                                onOpenChange={setOpen}
+                                size={coarse ? 'lg' : 'md'}
+                                radius={10}
+                                menuWidth={320}
+                                menuClassName="max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar"
+                                triggerLabel={
+                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-accent-ink">
+                                        <IconLayers size={13} className="text-accent-ink" />
+                                        All 22 fields
+                                    </span>
+                                }
+                                triggerClassName="whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
+                                triggerProps={{
+                                    'data-field-picker': true,
+                                    title: 'Pick one of the 22 fields (BLS major occupation groups)',
+                                    onPointerDown: (e) => {
+                                        longPress.down(e);
+                                        // A finger opens the list on its tap (below), so a long press never shows it.
+                                        if (e.pointerType !== 'mouse') e.preventDefault();
+                                    },
+                                    onClick: (e) => {
+                                        if (longPress.consumeClick()) {
+                                            e.preventDefault();
+                                            return;
+                                        }
+                                        if (e.detail !== 0 && touchTap.current) {
+                                            e.preventDefault();
+                                            setOpen((o) => !o);
+                                        }
+                                    },
+                                    onPointerMove: (e) => longPress.move(e),
+                                    onPointerUp: (e) => {
+                                        touchTap.current = e.pointerType !== 'mouse';
+                                        longPress.up();
+                                    },
+                                    onPointerCancel: () => longPress.cancel(),
+                                    onPointerLeave: () => longPress.cancel(),
+                                    // No callout, text selection or context menu while a finger rests on it.
+                                    onContextMenu: (e) => {
+                                        if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
+                                    },
                                 }}
-                                onPointerDown={(e) => longPress.down(e)}
-                                onPointerMove={(e) => longPress.move(e)}
-                                onPointerUp={() => longPress.up()}
-                                onPointerCancel={() => longPress.cancel()}
-                                onPointerLeave={() => longPress.cancel()}
-                                // No callout, text selection or context menu while a finger rests on it.
-                                onContextMenu={(e) => {
-                                    if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
-                                }}
-                                aria-expanded={open}
-                                aria-haspopup="listbox"
-                                title="Pick one of the 22 fields (BLS major occupation groups)"
-                                className="h-9 [@media(pointer:coarse)]:h-11 pl-3 pr-2.5 rounded-lg border border-cyan-400/30 bg-gray-900/70 backdrop-blur-sm text-xs font-semibold text-cyan-100 hover:bg-cyan-500/10 transition-colors flex items-center gap-1.5 whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
-                            >
-                                <IconLayers size={13} className="text-cyan-400" />
-                                All 22 fields
-                                <IconChevronDown size={13} className="text-gray-400" />
-                            </button>
-                            {open && (
-                                <ul
-                                    role="listbox"
-                                    aria-label="Fields"
-                                    className="absolute left-0 mt-1.5 w-[min(20rem,calc(100vw-2rem))] max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1"
-                                >
-                                    <li>
-                                        <button
-                                            type="button"
-                                            role="option"
-                                            aria-selected={kind === 'world'}
-                                            onClick={() => pick(null)}
-                                            className="w-full text-left px-3 py-2.5 text-xs text-gray-300 hover:bg-white/[0.06]"
-                                        >
-                                            All families <span className="text-gray-400">· whole map</span>
-                                        </button>
-                                    </li>
-                                    {INDEX_CONTINENTS.map((c) => (
-                                        <li key={c.code}>
-                                            <button
-                                                type="button"
-                                                role="option"
-                                                aria-selected={focused === c.code}
-                                                onClick={() => pick(c.code)}
-                                                title={c.title}
-                                                className={`w-full text-left px-3 py-2 min-h-[40px] flex items-center justify-between gap-3 hover:bg-white/[0.06] ${focused === c.code ? 'bg-cyan-500/10' : ''}`}
-                                            >
-                                                <span className="text-[13px] text-gray-200 truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
-                                                <span className="flex items-center gap-2 shrink-0">
-                                                    {schoolByField && (
-                                                        <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-400'}`}>
-                                                            {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
-                                                        </span>
-                                                    )}
-                                                    <span className="text-[11px] text-gray-400 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
-                                                </span>
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
+                            />
                         </div>
                         {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
                         {!narrow && schoolJobs}
