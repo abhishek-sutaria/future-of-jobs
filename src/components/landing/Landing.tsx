@@ -106,13 +106,15 @@ const Landing: React.FC = () => {
                     />
                 </div>
 
-                <div style={fade(1)}>
+                {/* One line from 1024px (wider than the column, so it may reach past it); below that a
+                    balanced wrap, with "of Work" held together so "Work" never stands alone. */}
+                <div style={fade(1)} className="max-w-[92vw]">
                     <SplitText
-                        text={TITLE}
+                        text={TITLE.replace(' of Work', ' of\u00a0Work')}
                         tag="h1"
                         trigger="load"
                         splitType="chars"
-                        className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.02em] text-ink"
+                        className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.02em] text-ink [text-wrap:balance] lg:whitespace-nowrap"
                         textAlign="center"
                     />
                 </div>

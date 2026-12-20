@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -6,31 +6,15 @@ import { landingFrame, useLandingStore } from '../landing/landingStore';
 import { landingFocus, lookUniforms, SCAN_OFF } from './sceneLook';
 import { prefersReducedMotion } from './worldCamera';
 import type { Framing } from './framing';
-import { rectDepth, rectWidth, WORLD_BOUNDS } from '../../utils/worldLayout';
-import { GROUND_Y } from './worldScene';
+import { WORLD_BOUNDS } from '../../utils/worldLayout';
+import { topDownFraming } from './landingFraming';
+import { peakHeightAt, type WorldScene } from './worldScene';
+import { useStore } from '../../store';
 
 /** Frames the scene must draw before the landing calls it ready. */
 const READY_FRAMES = 3;
 /** How fast a newly shown job's rings come up, per second. */
 const FOCUS_RATE = 3;
-
-/**
- * Straight down over the whole map, far enough that every field fits, the
- * landing's view (the look test's `landingPose`). A hair south of overhead so
- * north stays up on screen.
- */
-function topDownFraming(fovDeg: number, aspect: number): Framing {
-    const vHalf = ((fovDeg * Math.PI) / 180) / 2;
-    const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-    const margin = 1.12;
-    const dist = Math.max(
-        ((rectDepth(WORLD_BOUNDS) / 2) * margin) / Math.tan(vHalf),
-        ((rectWidth(WORLD_BOUNDS) / 2) * margin) / Math.tan(hHalf),
-    );
-    const cx = (WORLD_BOUNDS.x0 + WORLD_BOUNDS.x1) / 2;
-    const cz = (WORLD_BOUNDS.z0 + WORLD_BOUNDS.z1) / 2;
-    return { target: [cx, GROUND_Y, cz], position: [cx, GROUND_Y + dist, cz + 0.01] };
-}
 
 /**
  * Drives the scene while the landing is up: holds the camera top-down in the
@@ -43,9 +27,17 @@ function topDownFraming(fovDeg: number, aspect: number): Framing {
 export const LandingDirector: React.FC<{
     controlsRef: React.RefObject<OrbitControlsImpl | null>;
     home: Framing;
-}> = ({ controlsRef, home }) => {
+    scene: WorldScene;
+}> = ({ controlsRef, home, scene }) => {
     const camera = useThree((s) => s.camera) as PerspectiveCamera;
     const size = useThree((s) => s.size);
+    const year = useStore((s) => s.year);
+    // Every peak's place and height at the slider's year, for the top-down fit.
+    const peaks = useMemo(
+        () => scene.peaks.map((p) => ({ x: p.x, z: p.z, radius: p.radius, h: peakHeightAt(p.entry, year) })),
+        [scene, year],
+    );
+    const top = useMemo(() => topDownFraming(camera.fov, size.width, size.height, peaks), [camera.fov, size.width, size.height, peaks]);
     const frames = useRef(0);
     const elapsed = useRef(0);
     const lastKey = useRef<string | null>(null);
@@ -74,7 +66,6 @@ export const LandingDirector: React.FC<{
 
         if (landing.phase === 'intro') {
             leaving.current = false;
-            const top = topDownFraming(camera.fov, size.width / Math.max(1, size.height));
             controls.enabled = false;
             controls.target.set(...top.target);
             camera.position.set(...top.position);

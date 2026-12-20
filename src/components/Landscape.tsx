@@ -306,7 +306,7 @@ export const Landscape: React.FC = () => {
 
             {/* First, so everything after it draws this frame's camera and view. */}
             <CameraRig controlsRef={controlsRef} homeDistance={framingDistance(initialFraming)} scene={scene} />
-            {landingOn && <LandingDirector controlsRef={controlsRef} home={initialFraming} />}
+            {landingOn && <LandingDirector controlsRef={controlsRef} home={initialFraming} scene={scene} />}
             <WorldTerrain scene={scene} isMobile={isMobile} />
             <StageTerrain scene={scene} isMobile={isMobile} />
             {/* Peak labels and pins wait for the landscape: the landing's map is lines only. */}
