@@ -418,20 +418,11 @@
   stroke-dashoffset: 1;
 }
 
-/* Changed from globals.css: reduced motion also covers the number fade. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-check-draw {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-  .animate-number-fade {
-    animation: none;
-  }
-}
+/* Reduced motion for the check and the number fade: the one block at the end of this file. */
 
 /* ---- BoardUI styles/globals.css (https://www.boardui.com/r/globals.json, MIT, fetched 2026-12-20): the Table primitive block
  * (revamp Step 4), copied unchanged in commit fcd9a6f. Changes since: its colours resolve to FOJ tokens through the names
- * above (two added: background-quaternary-*), and its transitions stop under prefers-reduced-motion (the block at its end). ---- */
+ * above (two added: background-quaternary-*), and its transitions stop under prefers-reduced-motion (the last block of this file). ---- */
 
 /* ---------------------------------------------------------------------------
  * Table primitive (components/base/table)
@@ -498,7 +489,16 @@
     transparent
   );
 }
+/* The one reduced-motion block for the rules above. Changed from globals.css: it also covers the number fade,
+ * and (revamp Step 4) the Table's transitions. */
 @media (prefers-reduced-motion: reduce) {
+  .animate-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .animate-number-fade {
+    animation: none;
+  }
   .bui-table th,
   .bui-table td,
   .bui-table tbody tr {
