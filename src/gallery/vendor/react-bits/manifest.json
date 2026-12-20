@@ -1,0 +1,98 @@
+[
+  {
+    "source": "reactbits.dev",
+    "name": "Magnet",
+    "dependencies": [],
+    "files": [
+      "Magnet.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/Magnet-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "SpotlightCard",
+    "dependencies": [],
+    "files": [
+      "SpotlightCard.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/SpotlightCard-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "GlassSurface",
+    "dependencies": [],
+    "files": [
+      "GlassSurface.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/GlassSurface-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "Topography",
+    "dependencies": [],
+    "files": [
+      "Topography.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/Topography-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "AnimatedContent",
+    "dependencies": [
+      "gsap@^3.13.0"
+    ],
+    "files": [
+      "AnimatedContent.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/AnimatedContent-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "GradientText",
+    "dependencies": [],
+    "files": [
+      "GradientText.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/GradientText-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "StarBorder",
+    "dependencies": [],
+    "files": [
+      "StarBorder.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/StarBorder-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "ShinyText",
+    "dependencies": [],
+    "files": [
+      "ShinyText.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/ShinyText-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "FadeContent",
+    "dependencies": [
+      "gsap@^3.13.0"
+    ],
+    "files": [
+      "FadeContent.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/FadeContent-TS-TW.json"
+  },
+  {
+    "source": "reactbits.dev",
+    "name": "CountUp",
+    "dependencies": [
+      "motion@^12.23.12"
+    ],
+    "files": [
+      "CountUp.tsx"
+    ],
+    "registry": "https://www.reactbits.dev/r/CountUp-TS-TW.json"
+  }
+]

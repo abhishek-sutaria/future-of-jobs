@@ -1,0 +1,202 @@
+[
+  {
+    "source": "21st.dev",
+    "user": "ln-dev7",
+    "slug": "animated-navigation-tabs",
+    "name": "Animated Navigation Tabs",
+    "license": null,
+    "dependencies": [
+      "motion"
+    ],
+    "files": [
+      "components/ui/animated-navigation-tabs.tsx"
+    ],
+    "page": "https://21st.dev/@ln-dev7/components/animated-navigation-tabs"
+  },
+  {
+    "source": "21st.dev",
+    "user": "eugeneshilow",
+    "slug": "rank-bars",
+    "name": "Rank Bars",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "src/components/ui/rank-bars.tsx"
+    ],
+    "page": "https://21st.dev/@eugeneshilow/components/rank-bars"
+  },
+  {
+    "source": "21st.dev",
+    "user": "diceui",
+    "slug": "status",
+    "name": "Status",
+    "license": null,
+    "dependencies": [
+      "radix-ui",
+      "class-variance-authority"
+    ],
+    "files": [
+      "src/components/ui/status.tsx"
+    ],
+    "page": "https://21st.dev/@diceui/components/status"
+  },
+  {
+    "source": "21st.dev",
+    "user": "dillionverma",
+    "slug": "shimmer-button",
+    "name": "Shimmer Button",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "components/ui/shimmer-button.tsx"
+    ],
+    "page": "https://21st.dev/@dillionverma/components/shimmer-button"
+  },
+  {
+    "source": "21st.dev",
+    "user": "coss.com",
+    "slug": "menu",
+    "name": "Menu",
+    "license": null,
+    "dependencies": [
+      "lucide-react",
+      "@base-ui/react",
+      "class-variance-authority"
+    ],
+    "files": [
+      "components/ui/menu.tsx"
+    ],
+    "page": "https://21st.dev/@coss.com/components/menu"
+  },
+  {
+    "source": "21st.dev",
+    "user": "coss.com",
+    "slug": "drawer",
+    "name": "Drawer",
+    "license": null,
+    "dependencies": [
+      "lucide-react",
+      "@base-ui/react",
+      "class-variance-authority"
+    ],
+    "files": [
+      "src/components/ui/drawer.tsx"
+    ],
+    "page": "https://21st.dev/@coss.com/components/drawer"
+  },
+  {
+    "source": "21st.dev",
+    "user": "vovalopuh13",
+    "slug": "command-palette",
+    "name": "Command Palette",
+    "license": null,
+    "dependencies": [
+      "lucide-react",
+      "framer-motion"
+    ],
+    "files": [
+      "src/components/ui/command-palette.tsx"
+    ],
+    "page": "https://21st.dev/@vovalopuh13/components/command-palette"
+  },
+  {
+    "source": "21st.dev",
+    "user": "adit-firdaus",
+    "slug": "sheet",
+    "name": "Adaptive Sheet",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "src/components/ui/sheet.tsx",
+      "src/components/ui/sheet-utils/cx.ts",
+      "src/components/ui/sheet-utils/useId.ts",
+      "src/components/ui/sheet-utils/types.ts",
+      "src/components/ui/sheet-utils/useKeyboardInset.ts",
+      "src/components/ui/sheet-utils/platform.ts",
+      "src/components/ui/sheet-utils/useIsDesktop.ts",
+      "src/components/ui/sheet-utils/useReducedMotion.ts",
+      "src/components/ui/sheet-utils/gesture.ts",
+      "src/components/ui/sheet-utils/overlay.tsx"
+    ],
+    "page": "https://21st.dev/@adit-firdaus/components/sheet"
+  },
+  {
+    "source": "21st.dev",
+    "user": "laziekiki",
+    "slug": "product-tour",
+    "name": "Product Tour",
+    "license": null,
+    "dependencies": [
+      "framer-motion"
+    ],
+    "files": [
+      "src/components/ui/product-tour.tsx"
+    ],
+    "page": "https://21st.dev/@laziekiki/components/product-tour"
+  },
+  {
+    "source": "21st.dev",
+    "user": "jahed",
+    "slug": "spotlight-card",
+    "name": "Spotlight Card",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "src/components/ui/spotlight-card.tsx"
+    ],
+    "page": "https://21st.dev/@jahed/components/spotlight-card"
+  },
+  {
+    "source": "21st.dev",
+    "user": "ham7a311",
+    "slug": "magnetic-button",
+    "name": "Magnetic Button",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "src/components/ui/magnetic-button.tsx",
+      "src/components/ui/magnetic-button-utils/magnetic-button.css"
+    ],
+    "page": "https://21st.dev/@ham7a311/components/magnetic-button"
+  },
+  {
+    "source": "21st.dev",
+    "user": "mengto",
+    "slug": "glassmorphism-cta",
+    "name": "Glassmorphism CTA",
+    "license": null,
+    "dependencies": [
+      "lucide-react"
+    ],
+    "files": [
+      "src/components/ui/glassmorphism-cta.tsx"
+    ],
+    "page": "https://21st.dev/@mengto/components/glassmorphism-cta"
+  },
+  {
+    "source": "21st.dev",
+    "user": "manuarora700",
+    "slug": "aurora-background",
+    "name": "Aurora Background",
+    "license": null,
+    "dependencies": [
+      "framer-motion"
+    ],
+    "files": [
+      "components/ui/aurora-background.tsx"
+    ],
+    "page": "https://21st.dev/@manuarora700/components/aurora-background"
+  },
+  {
+    "source": "21st.dev",
+    "user": "ravikatiyar162",
+    "slug": "glowing-card",
+    "name": "Glowing Card",
+    "license": null,
+    "dependencies": [],
+    "files": [
+      "src/components/ui/glowing-card.tsx"
+    ],
+    "page": "https://21st.dev/@ravikatiyar162/components/glowing-card"
+  }
+]
