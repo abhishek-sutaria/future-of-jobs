@@ -13,6 +13,11 @@
  * - `motion-reduce:transition-none` added to its opacity transition.
  * - The rim's `WebkitMaskComposite` / `maskComposite` keys written as quoted strings (same object), because
  *   courseLinksDirectOnly.test.ts flags the letters s-i-t-e plus a colon anywhere under src/components.
+ * - Safari / WebKit (revamp Step 5): the automatic choice no longer picks the "mirror" renderer there; it takes the
+ *   frosted glass (blur with -webkit-backdrop-filter). Behind the job drawer and the header, the mirror copied the
+ *   panel's own text into the glass, so every line showed twice, a few pixels apart (seen in WebKit 27.2; Chrome
+ *   uses the SVG renderer and is unchanged). An explicit renderer="mirror" still gets it. There the frosted glass
+ *   takes the SVG glass's fill (black at backgroundOpacity) instead of the lighter frost, so the drawer reads as in Chrome.
  * - Everything else (SVG / WebGL / mirror renderers, defaults) unchanged. Its `light-dark()` colours resolve to their dark side because the page is `color-scheme: dark`.
  */
 'use client';
@@ -1462,7 +1467,7 @@ const GlassSurface = ({
           ? 'mirror'
           : engine.backdrop && renderer !== 'mirror'
             ? 'svg'
-            : canMirror
+            : canMirror && !engine.webkit
               ? 'mirror'
               : 'frosted';
   const webgl = mode === 'webgl';
@@ -1824,7 +1829,10 @@ const GlassSurface = ({
             boxShadow: SVG_SHADOW
           }
         : {
-            background: frost,
+            // FOJ: in WebKit the frosted glass keeps the SVG glass's own fill, so panels read as dark as in Chrome.
+            background: engine?.webkit && blurSupported
+              ? `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), hsl(0 0% 0% / ${backgroundOpacity}))`
+              : frost,
             WebkitBackdropFilter: fallbackFilter,
             backdropFilter: fallbackFilter,
             boxShadow: FALLBACK_SHADOW
