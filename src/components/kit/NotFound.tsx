@@ -20,6 +20,7 @@
  *   lifts 6px), only for hover-capable pointers and off with reduced motion, as the source's `interactive` gate did.
  *   These screens sit in the main bundle, which carries no motion (kitChunk.ts), and an error screen must not wait
  *   for a chunk. SPRING_PANEL's feel is approximated with the FOJ ease (--ease-foj) over 400ms.
+ * - On a short screen (max-height 480px, a phone on its side) the card stack is hidden so the title, text and button fit.
  */
 /* ---- source file: components/motion/not-found/stacked.tsx ---- */
 "use client";
@@ -53,7 +54,7 @@ export function NotFoundStacked({
   return (
     <NotFoundStage className={className}>
       {visual !== undefined && (
-        <div aria-hidden className="group relative h-32 w-48 tall:h-44 tall:w-64">
+        <div aria-hidden className="group relative h-32 w-48 tall:h-44 tall:w-64 [@media(max-height:480px)]:hidden">
           <div className={`${CARD} ${FAN} [@media(hover:hover)]:group-hover:-translate-x-7 [@media(hover:hover)]:group-hover:translate-y-2 [@media(hover:hover)]:group-hover:-rotate-9 motion-reduce:!transform-none`} />
           <div className={`${CARD} ${FAN} [@media(hover:hover)]:group-hover:translate-x-7 [@media(hover:hover)]:group-hover:translate-y-2 [@media(hover:hover)]:group-hover:rotate-9 motion-reduce:!transform-none`} />
           <div

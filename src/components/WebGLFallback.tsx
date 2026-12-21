@@ -16,8 +16,10 @@ import { RiBox3Line } from './kit/support/icons';
 export function WebGLFallback() {
     return (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900 overflow-y-auto [--pad:1rem] safe-pad">
+            {/* Under the phone header and year card there is little room: below 800px of height the card picture
+                hides so the title, text and Switch to Map View button stay clear of both. */}
             <NotFoundStacked
-                className="max-w-md"
+                className="max-w-md [@media(max-height:800px)]:[&>[aria-hidden]]:hidden"
                 headingLevel={2}
                 visual={<RiBox3Line className="size-10 text-ink-muted tall:size-12" aria-hidden="true" />}
                 title="3D View Unavailable"
