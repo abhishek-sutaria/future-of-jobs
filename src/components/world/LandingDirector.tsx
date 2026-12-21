@@ -1,6 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Vector3, type PerspectiveCamera } from 'three';
+import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Vector3, type PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { exploreTimeScale, landingFrame, useLandingStore } from '../landing/landingStore';
 import { landingFocus, lookUniforms, SCAN_OFF } from './sceneLook';
@@ -10,6 +10,23 @@ import { WORLD_BOUNDS } from '../../utils/worldLayout';
 import { topDownFraming } from './landingFraming';
 import { peakHeightAt, type WorldScene } from './worldScene';
 import { useStore } from '../../store';
+
+/**
+ * A stand-in for WorldMarkers' label leader lines, which mount only when the landing
+ * ends (the landing is lines only): the same material, so compiling it while the landing
+ * waits leaves that shader program ready. Never disposed, so three keeps the program
+ * (a program is freed when its last material goes); one tiny line, never drawn.
+ */
+let leaderStandIn: LineSegments | null = null;
+function leaderLines(): LineSegments {
+    if (!leaderStandIn) {
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0, 1, 0], 3));
+        leaderStandIn = new LineSegments(geometry, new LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
+        leaderStandIn.frustumCulled = false;
+    }
+    return leaderStandIn;
+}
 
 /** Frames the scene must draw before the landing calls it ready. */
 const READY_FRAMES = 3;
@@ -33,6 +50,10 @@ export const LandingDirector: React.FC<{
 }> = ({ controlsRef, home, scene }) => {
     const camera = useThree((s) => s.camera) as PerspectiveCamera;
     const size = useThree((s) => s.size);
+    const gl = useThree((s) => s.gl);
+    const threeScene = useThree((s) => s.scene);
+    // Shaders warmed once, while the landing waits (see below).
+    const warmed = useRef(false);
     const year = useStore((s) => s.year);
     // Every peak's place and height at the slider's year, for the top-down fit.
     const peaks = useMemo(
@@ -58,6 +79,19 @@ export const LandingDirector: React.FC<{
         if (!controls) return;
         frames.current += 1;
         if (!landing.ready && frames.current >= READY_FRAMES) landing.setReady();
+        // The landing looks straight down, so whatever lies outside that view is first
+        // drawn as the Explore move swings the camera round, and three compiled its
+        // shaders on that frame (a 35 ms task, 86 ms at 4x CPU slowdown, right after
+        // Explore). Compile every material in the scene now instead, once the landing has
+        // drawn (so its first paint never waits), with the browser's parallel compile where
+        // it has one (KHR_parallel_shader_compile), so the landing does not stall either.
+        if (!warmed.current && frames.current >= READY_FRAMES && landing.phase === 'intro') {
+            warmed.current = true;
+            const later = () => { /* the first draw compiles them, as before */ };
+            gl.compileAsync(threeScene, camera).catch(later);
+            // The leader lines, compiled against the scene (its fog) without being added to it.
+            gl.compileAsync(leaderLines(), camera, threeScene).catch(later);
+        }
         const reduced = prefersReducedMotion();
         lookUniforms.uTime.value = reduced ? 0 : state.clock.elapsedTime;
 

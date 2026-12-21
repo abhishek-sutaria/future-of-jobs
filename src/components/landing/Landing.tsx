@@ -43,9 +43,45 @@ const Landing: React.FC = () => {
     const exit = useLandingStore((s) => s.exit);
     const jobs = useStore((s) => s.jobs);
     const titles = useMemo(() => landingTitles(jobs), [jobs]);
-    const stats = landingStats();
     const [reduced] = useState(prefersReducedMotion);
     const leaving = phase === 'leaving';
+
+    // The hero's moving parts are built once per title list, so the Explore press (a phase
+    // change: only the fades below) does not render the split-flap board, the split title
+    // and the counters again on the frame the camera starts to move.
+    const hero = useMemo(() => {
+        const stats = landingStats();
+        return {
+            flap: (
+                <SplitFlapText
+                    words={titles.map((t) => t.title)}
+                    padTo={Math.max(...titles.map((t) => t.title.length), 12)}
+                    align="center"
+                    fontSize="clamp(10px, 2.6vw, 26px)"
+                    cycleDelay={2600}
+                    onIndexChange={(i) => {
+                        landingFocus.key = titles[i]?.key ?? null;
+                    }}
+                />
+            ),
+            title: (
+                <SplitText
+                    text={TITLE.replace(' of Work', ' of\u00a0Work')}
+                    tag="h1"
+                    trigger="load"
+                    splitType="chars"
+                    className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.02em] text-ink [text-wrap:balance] lg:whitespace-nowrap"
+                    textAlign="center"
+                />
+            ),
+            stats: (
+                <>
+                    <CountUp to={stats.jobs} trigger="load" duration={1.6} delay={0.4} /> jobs ·{' '}
+                    <CountUp to={stats.fields} trigger="load" duration={1.6} delay={0.4} /> fields · {stats.from}–{stats.to}
+                </>
+            ),
+        };
+    }, [titles]);
 
     // The job the hero shows lights up on the map.
     useEffect(() => {
@@ -94,34 +130,17 @@ const Landing: React.FC = () => {
         >
             <div className="flex w-full max-w-[min(92vw,640px)] flex-col items-center gap-4" style={{ pointerEvents: leaving ? 'none' : 'auto' }}>
                 <div style={fade(0)} data-landing-flap>
-                    <SplitFlapText
-                        words={titles.map((t) => t.title)}
-                        padTo={Math.max(...titles.map((t) => t.title.length), 12)}
-                        align="center"
-                        fontSize="clamp(10px, 2.6vw, 26px)"
-                        cycleDelay={2600}
-                        onIndexChange={(i) => {
-                            landingFocus.key = titles[i]?.key ?? null;
-                        }}
-                    />
+                    {hero.flap}
                 </div>
 
                 {/* One line from 1024px (wider than the column, so it may reach past it); below that a
                     balanced wrap, with "of Work" held together so "Work" never stands alone. */}
                 <div style={fade(1)} className="max-w-[92vw]">
-                    <SplitText
-                        text={TITLE.replace(' of Work', ' of\u00a0Work')}
-                        tag="h1"
-                        trigger="load"
-                        splitType="chars"
-                        className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.02em] text-ink [text-wrap:balance] lg:whitespace-nowrap"
-                        textAlign="center"
-                    />
+                    {hero.title}
                 </div>
 
                 <p className="m-0 text-[17px] text-ink-muted tabular-nums" style={fade(2)} data-landing-stats>
-                    <CountUp to={stats.jobs} trigger="load" duration={1.6} delay={0.4} /> jobs ·{' '}
-                    <CountUp to={stats.fields} trigger="load" duration={1.6} delay={0.4} /> fields · {stats.from}–{stats.to}
+                    {hero.stats}
                 </p>
 
                 <div className="w-full max-w-[360px]" style={fade(3)}>
