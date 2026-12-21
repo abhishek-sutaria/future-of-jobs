@@ -44,6 +44,17 @@ const PEAK_HIT_RADIUS_PX = 28;
 const FAMILY_HIT_HALF_HEIGHT_PX = 22;
 
 const projected = new Vector3();
+const leaderEnd = new Vector3();
+/** The hovered job card's scale-105, so its line still meets its lower edge. */
+const FRONT_CARD_SCALE = 1.05;
+/** A line meets a label's lower edge at least this far in from its corners (rounded-md). */
+const LEADER_EDGE_INSET_PX = 6;
+/**
+ * With a mouse, job labels rest faded (index.css .foj-job-label--resting), so
+ * their lines rest dimmer too; the hovered label's line is drawn bright. Touch
+ * screens keep their labels lit and their lines as before.
+ */
+const LEADER_OPACITY = typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches ? 0.35 : 0.55;
 const ndc = new Vector2();
 const raycaster = new Raycaster();
 const groundPlane = new Plane(new Vector3(0, 1, 0), -GROUND_Y);
@@ -161,6 +172,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     // Read by the canvas listeners, which must not rebind mid-gesture.
     const tappedKeyRef = useRef<string | null>(null);
     const labelledKeysRef = useRef<Set<string>>(new Set());
+    // The hovered or tapped label, whose line is drawn bright (Iteration 2, Step 4d).
+    const frontIdRef = useRef<string | null>(null);
     const familyNodes = useRef<Map<string, HTMLElement>>(new Map());
 
     // The family buttons are about to go: a keyboard user on one carries on
@@ -311,6 +324,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         tappablePeaksRef.current = tappablePeaks;
         tappedKeyRef.current = tappedKey;
         labelledKeysRef.current = labelledPeakKeys;
+        frontIdRef.current = hoveredId ?? tappedKey;
         stageRef.current = stage;
         pathsSelectionRef.current = pathsSelection;
     }, [items, tappablePeaks, tappedKey, labelledPeakKeys, viewKey, hoveredId, stage, pathsSelection]);
@@ -559,13 +573,19 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         if (world.pathsCard && !world.pathsCard.pinned) world.setPathsCard(null);
     }, [isOrbiting]);
 
-    // Leader lines for every peak label in one draw call.
+    // Leader lines for every peak label in one draw call, and the hovered one's again, bright.
     const leaderGeometry = useMemo(() => {
         const g = new BufferGeometry();
         g.setAttribute('position', new BufferAttribute(new Float32Array(Math.max(1, items.length) * 6), 3));
         return g;
     }, [items.length]);
     useEffect(() => () => leaderGeometry.dispose(), [leaderGeometry]);
+    const frontLeaderGeometry = useMemo(() => {
+        const g = new BufferGeometry();
+        g.setAttribute('position', new BufferAttribute(new Float32Array(6), 3));
+        return g;
+    }, []);
+    useEffect(() => () => frontLeaderGeometry.dispose(), [frontLeaderGeometry]);
 
     // One declutter pass per frame, plus the screen-space tips used for hover/tap.
     useFrame((state) => {
@@ -607,23 +627,51 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             node.style.visibility = !pos || isHiddenLabelPosition(pos) ? 'hidden' : '';
         }
 
+        // Each line rises from its peak and stops where it meets its label's lower
+        // edge, where the declutter actually put the label, so no line runs on
+        // through a label's text (Iteration 2, Step 4d). The declutter keeps the
+        // stalk's tip inside the label, so the stalk always reaches that edge.
+        // The end is that screen point taken back into the scene at the tip's depth.
         const pos = leaderGeometry.getAttribute('position') as BufferAttribute;
         const arr = pos.array as Float32Array;
+        const frontPos = frontLeaderGeometry.getAttribute('position') as BufferAttribute;
         let n = 0;
+        let front = 0;
         for (const item of itemsRef.current) {
             if (item.kind !== 'peak') continue;
             const placed = placements.current.get(item.id);
-            if (!placed || isHiddenLabelPosition(placed)) continue;
+            const half = labelHalfSize.current.get(item.id);
+            if (!placed || isHiddenLabelPosition(placed) || !half) continue;
             // A label lowered onto the peak itself has no stalk left to draw.
             const tip = tipHeights.current.get(item.id) ?? item.tipY;
             if (tip <= item.baseY) continue;
             const x = toDisplayX(item.x);
             const z = toDisplayZ(item.z);
-            arr.set([x, item.baseY, z, x, tip, z], n * 6);
+            const isFront = item.id === frontIdRef.current;
+            const grow = isFront ? FRONT_CARD_SCALE : 1;
+            const endY = placed[1] + half.y * grow;
+            projected.set(x, item.baseY, z).project(camera);
+            // The label covers its own peak: no line to show.
+            if (endY >= -((projected.y * size.height) / 2) + size.height / 2 - 1) continue;
+            leaderEnd.set(x, tip, z).project(camera);
+            const depth = leaderEnd.z;
+            const inset = Math.min(LEADER_EDGE_INSET_PX, half.x * grow);
+            const tipX = (leaderEnd.x * size.width) / 2 + size.width / 2;
+            const endX = Math.min(Math.max(tipX, placed[0] - half.x * grow + inset), placed[0] + half.x * grow - inset);
+            leaderEnd.set((endX / size.width) * 2 - 1, -(endY / size.height) * 2 + 1, depth).unproject(camera);
+            const segment = [x, item.baseY, z, leaderEnd.x, leaderEnd.y, leaderEnd.z];
+            if (isFront) {
+                (frontPos.array as Float32Array).set(segment);
+                front = 1;
+                continue;
+            }
+            arr.set(segment, n * 6);
             n++;
         }
         leaderGeometry.setDrawRange(0, n * 2);
         pos.needsUpdate = true;
+        frontLeaderGeometry.setDrawRange(0, front * 2);
+        frontPos.needsUpdate = true;
     });
 
     if (mapView !== 'globe') return null;
@@ -637,12 +685,18 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     return (
         <group>
             <lineSegments geometry={leaderGeometry} frustumCulled={false}>
-                <lineBasicMaterial color="#ffffff" transparent opacity={0.55} />
+                <lineBasicMaterial color="#ffffff" transparent opacity={LEADER_OPACITY} />
+            </lineSegments>
+            <lineSegments geometry={frontLeaderGeometry} frustumCulled={false}>
+                <lineBasicMaterial color="#ffffff" transparent opacity={0.95} />
             </lineSegments>
             {mounted.map((item) => {
                 const isHovered = item.id === hoveredId || item.id === tappedKey;
                 const pathMark = pathsSelection && item.kind === 'peak' && item.id === pathsSelection.originKey ? 'origin' : undefined;
                 const expanded = labelExpanded(isHovered, pathMark, pathsCardOpen);
+                // With a mouse, job labels rest faded and only the hovered one lights
+                // up (Iteration 2, Step 4d; index.css). Paths mode's lone origin label stays lit.
+                const resting = item.kind === 'peak' && !pathsSelection;
                 return (
                     <Html
                         key={lit ? `${pathsKey}|${item.id}` : item.id}
@@ -650,7 +704,13 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                         center
                         calculatePosition={() => placements.current.get(item.id) ?? HIDDEN_LABEL_POSITION}
                         wrapperClass={
-                            isHovered ? 'foj-job-label foj-job-label--front' : anyHover ? 'foj-job-label foj-job-label--recessed' : 'foj-job-label'
+                            isHovered
+                                ? 'foj-job-label foj-job-label--front'
+                                : anyHover
+                                  ? 'foj-job-label foj-job-label--recessed'
+                                  : resting
+                                    ? 'foj-job-label foj-job-label--resting'
+                                    : 'foj-job-label'
                         }
                         zIndexRange={isHovered ? [16777271, 16777000] : [100, 0]}
                     >
@@ -684,8 +744,9 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
  * Revamp Step 2: a resting label is a glass chip (the glass tokens, a hairline
  * edge, a light blur); the hover card takes React Bits Warm Tooltip's surface
  * (raised fill, its radius and its layered shadow). Content is unchanged.
+ * On phones the chip is the ground navy at 88% (Iteration 2, Step 4d).
  */
-const GLASS_CHIP = 'bg-glass-fill max-md:bg-[rgba(17,24,39,0.88)] md:backdrop-blur-[6px] border-glass-edge shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
+const GLASS_CHIP = 'bg-glass-fill max-md:bg-ground/88 md:backdrop-blur-[6px] border-glass-edge shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]';
 const WARM_CARD = 'bg-surface-raised border-transparent rounded-[10px] shadow-[inset_0_1px_0_#ffffff20,0_2px_3px_#00000014,0_6px_16px_-4px_#00000036]';
 
 const RegionLabel: React.FC<{ code: string; expanded: boolean }> = ({ code, expanded }) => {

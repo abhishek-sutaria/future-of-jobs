@@ -3,15 +3,16 @@
  * one map stageMapFor gives it. Every job stands where that map sends its world
  * position, and the field tiles (on a family) or minor-group blocks (on a field)
  * are the images of their world rectangles. So a stage is never a new layout:
- * it keeps the world map's borders, proportions and neighbours, and position
- * never depends on the year or on any score.
+ * it keeps the world map's borders, area shares and neighbours (stretched along
+ * one axis to the stage's shape, stageStretch), and position never depends on
+ * the year or on any score.
  *
  * Pure, like worldLayout, so it can be tested without a camera.
  */
 
 import { familyOf } from '../config/socFamilies';
 import { INDEX_CONTINENT_BY_CODE } from './occupationIndex';
-import { mapRect, mapScale, mapX, mapZ, stageMapFor, type PlaneMap } from './stageMap';
+import { mapRect, mapX, mapZ, stageMapFor, type PlaneMap } from './stageMap';
 import { REGION_INSET, type FamilyLayout, type MinorGroupLayout, type Rect, type RegionLayout } from './worldLayout';
 import type { WorldLevel } from './worldLevel';
 
@@ -95,9 +96,14 @@ export function stageKey(level: WorldLevel): string | null {
     return level.focusedFamily != null ? `family:${level.focusedFamily}` : null;
 }
 
-/** A job's hill spread on a stage: its world footprint, magnified with everything else. */
+/**
+ * A job's hill spread on a stage: its world footprint, magnified with everything
+ * else by the stage's unstretched axis (Iteration 2, Step 4d). A stretch then
+ * only spreads hills apart; were they widened with it, neighbours on the other
+ * axis would run together and some hills would move against their BLS numbers.
+ */
 export const stageSigma = (worldRadius: number, map: PlaneMap): number =>
-    Math.min(STAGE_SIGMA_MAX, Math.max(STAGE_SIGMA_MIN, STAGE_HILL_SPREAD * worldRadius * mapScale(map)));
+    Math.min(STAGE_SIGMA_MAX, Math.max(STAGE_SIGMA_MIN, STAGE_HILL_SPREAD * worldRadius * Math.min(map.sx, map.sz)));
 
 /**
  * The strip round a stage's edge where no job stands: REGION_INSET, magnified.
@@ -113,7 +119,7 @@ export function buildStage(level: WorldLevel, world: StageWorld): Stage | null {
     const { layout } = world;
     const regions = field ? layout.regions.filter((r) => r.code === field) : layout.regions.filter((r) => familyOf(r.code).id === family);
     const worldOutline = field ? regions[0].rect : layout.families.find((f) => f.family.id === family)!.rect;
-    const map = stageMapFor(worldOutline, field ? 'field' : 'family');
+    const map = stageMapFor(worldOutline);
 
     const tiles: StageTile[] = field
         ? (layout.minorGroupsByContinent.get(field) ?? []).map((g) => ({ code: field, minor: g.minor, title: g.title, worldRect: g.rect, rect: mapRect(map, g.rect) }))

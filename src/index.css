@@ -604,6 +604,26 @@ canvas {
   z-index: 1 !important;
   opacity: 0.28;
 }
+/* With a mouse, job labels rest faded and only the hovered one lights up
+   (Iteration 2, Step 4d). Touch screens have no hover, and a tap on a
+   labelled job opens it, so there they stay lit. */
+@media (hover: hover) {
+  .foj-job-label--resting {
+    opacity: 0.28;
+  }
+}
+.foj-job-label--resting,
+.foj-job-label--recessed,
+.foj-job-label--front {
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foj-job-label--resting,
+  .foj-job-label--recessed,
+  .foj-job-label--front {
+    transition: none;
+  }
+}
 
 /* Family names, field names and job labels swap with zoom: the old set fades
    out, then the new one mounts and fades in, so the two are never on screen

@@ -22,7 +22,7 @@ import {
 } from '../utils/stageBake';
 import { buildStage, stageEdgeBand, stageKey, STAGE_SIGMA_MAX, STAGE_SIGMA_MIN, type Stage, type StageJob } from '../utils/stageLayout';
 import {
-    blendMaps, composeMaps, FIELD_MAX_ASPECT, fieldStretch, IDENTITY_MAP, invertMap, mapPoint, mapRect, mapX, mapZ, STAGE_FIT, stageMapFor, type PlaneMap,
+    blendMaps, composeMaps, IDENTITY_MAP, invertMap, mapPoint, mapRect, mapX, mapZ, STAGE_ASPECT, STAGE_FIT, stageMapFor, stageStretch, type PlaneMap,
 } from '../utils/stageMap';
 import { beginTransition, INNER_FADE, levelViewOf, OUTER_FADE, restState, viewAt, WORLD_LAYER, type ViewState } from '../utils/stageTransition';
 import { rectDepth, rectWidth, regionAt, WORLD_BOUNDS, type Rect } from '../utils/worldLayout';
@@ -68,8 +68,9 @@ describe('one map per stage', () => {
         const { map } = stage;
         expect(map.sx).toBeGreaterThan(0);
         expect(map.sz).toBeGreaterThan(0);
-        // A family is a uniform scale and a translation; only a field may stretch, and only past FIELD_MAX_ASPECT.
-        if (stage.kind === 'family') expect(Math.abs(map.sx / map.sz - 1)).toBeLessThan(1e-12);
+        // A scale per axis and a translation: one axis is stretched to the stage's shape (stageStretch).
+        const stretch = stageStretch(stage.worldOutline);
+        expect(Math.abs(map.sx / map.sz - stretch.x / stretch.z)).toBeLessThan(1e-9);
         for (const j of stage.jobs) {
             const p = world(j.key);
             expect(Math.abs(mapX(map, p.x) - j.x), j.key).toBeLessThan(1e-6);
@@ -94,21 +95,25 @@ describe('one map per stage', () => {
         expect(stage.tiles.length).toBeLessThanOrEqual(MAX_STAGE_TILES);
     });
 
-    it('stretches only fields too thin to read, toward a square, and never past FIELD_MAX_ASPECT', () => {
-        const stretched: string[] = [];
-        for (const r of scene.layout.regions) {
-            const s = fieldStretch(r.rect);
-            const stage = stageOf(fieldLevel(r.code));
+    it('gives every stage the fit box\'s wide shape, long side in front, stretching one axis only', () => {
+        const wider: string[] = [];
+        const deeper: string[] = [];
+        for (const stage of STAGES) {
+            const s = stageStretch(stage.worldOutline);
             const aspect = rectWidth(stage.outline) / rectDepth(stage.outline);
-            expect(aspect, r.code).toBeGreaterThanOrEqual(1 / FIELD_MAX_ASPECT - 1e-9);
-            expect(aspect, r.code).toBeLessThanOrEqual(FIELD_MAX_ASPECT + 1e-9);
-            if (s.x !== 1 || s.z !== 1) stretched.push(r.code);
-            else expect(Math.abs(stage.map.sx / stage.map.sz - 1), r.code).toBeLessThan(1e-12);
+            expect(aspect, stage.key).toBeCloseTo(STAGE_ASPECT, 9);
+            expect(aspect, stage.key).toBeGreaterThan(1);
+            expect(s.x === 1 || s.z === 1, stage.key).toBe(true);
+            if (s.x > 1) wider.push(stage.key);
+            if (s.z > 1) deeper.push(stage.key);
         }
-        // At 1.2 every field but the two already near square (Personal Care 1.05, Production 0.92):
-        // the deep ones (Business & Finance 1:1.77, Farming, Fishing & Forestry 1:4) and the wide ones (Construction 1.83).
-        expect(stretched).toEqual(['11', '13', '15', '17', '19', '21', '23', '25', '27', '29', '31', '33', '35', '37', '41', '43', '45', '47', '49', '53']);
-        expect(FIELD_MAX_ASPECT).toBe(1.2);
+        // Iteration 2, Step 4d: no stage is already 50:38. The deep ones (Office & Admin 1:1.39,
+        // Farming, Fishing & Forestry 1:4, the Service family 1:1.39) and the near-square ones
+        // widen; the wider ones (Construction 1.83, the Natural Resources family 3.67) deepen.
+        expect(wider.length + deeper.length).toBe(STAGES.length);
+        expect(wider).toEqual(expect.arrayContaining(['field:43', 'field:45', 'family:2']));
+        expect(deeper).toEqual(expect.arrayContaining(['field:47', 'family:4']));
+        expect(STAGE_ASPECT).toBeCloseTo(50 / 38, 12);
     });
 
     it('fills the fit box: every stage touches it on one side and stays inside it', () => {
@@ -501,10 +506,12 @@ describe('heights', () => {
 
 /** Recorded by the test above: stage key → jobs whose blended surface moves against their own BLS number. */
 const RECORDED_SURFACE_OPPOSITE: Record<string, number> = {
-    'family:1': 20, 'family:2': 4, 'family:3': 2, 'family:4': 12, 'family:5': 5,
-    // Fields at FIELD_MAX_ASPECT 1.2: more of them stretch toward a square, which moves hills relative to their neighbours
-    // (at 1.5 it was 11: 2, 27: 1, 33: 1, 47: 5 and nothing on 53; 14 field jobs then, 18 now, all under the bound above).
-    'field:11': 1, 'field:27': 2, 'field:33': 2, 'field:39': 1, 'field:41': 1, 'field:43': 1, 'field:47': 7, 'field:49': 1, 'field:51': 1, 'field:53': 1,
+    // Iteration 2, Step 4d: every stage takes the fit box's wide shape (STAGE_ASPECT), and a hill's spread follows the
+    // unstretched axis (stageSigma), so a stretch only moves hills apart. With fields at 1.2:1 and families unstretched it
+    // was families 1: 20, 2: 4, 3: 2, 4: 12, 5: 5 and fields 11: 1, 27: 2, 33: 2, 39: 1, 41: 1, 43: 1, 47: 7, 49: 1,
+    // 51: 1, 53: 1 (61 jobs); now 40, all under the bound above.
+    'family:1': 19, 'family:2': 2, 'family:3': 2, 'family:4': 9, 'family:5': 1,
+    'field:11': 1, 'field:39': 1, 'field:41': 1, 'field:47': 3, 'field:51': 1,
 };
 
 describe.each(named)('the bake of %s', (_key, stage) => {
@@ -833,6 +840,6 @@ describe('the flight', () => {
         expect(rest.map).toEqual(IDENTITY_MAP);
         expect(WORLD.rect).toEqual(WORLD_BOUNDS);
         expect(blendMaps(IDENTITY_MAP, IDENTITY_MAP, 0.5, { x: 3, z: 4 })).toEqual(IDENTITY_MAP);
-        expect(stageMapFor(WORLD_BOUNDS, 'family').sx).toBeGreaterThan(0);
+        expect(stageMapFor(WORLD_BOUNDS).sx).toBeGreaterThan(0);
     });
 });

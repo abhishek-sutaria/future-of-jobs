@@ -58,40 +58,36 @@ export const isIdentityMap = (m: PlaneMap): boolean => m.sx === 1 && m.sz === 1 
 export const STAGE_FIT = { width: 50, depth: 38 } as const;
 
 /**
- * No field's stage is more than 1.2 times as long one way as the other. A deep
- * field (Business & Finance is 1:1.77) is otherwise too thin to read: seen from
- * the live camera's 32.5 degrees it shows as a narrow column with its labels
- * piled up, and depth is foreshortened to about half while width is not. At
- * 1.2 it is 31.7 of the 50 fit units wide instead of 25.3 at the earlier 1.5:
- * on a 1920x958 desktop its labels spread out, and on a 390px phone they stop
- * hanging off the stage's sides. Measured over all 22 fields, the declutter
- * shows more job labels at 1.2 on both (477 against 473 on the desktop, 219
- * against 212 on the phone); the widest fields give a little back, as they are
- * now 45.6 across and 38 deep instead of 50 by 33.3. So every field's short
- * side is stretched to 1.2, toward a square, unless it is already within it
- * (Production and Personal Care); the stretch is one positive scale per axis
- * about the centre, so every job keeps its neighbours. Families never stretch:
- * a family is its world block, magnified.
+ * Every stage, family or field, takes the fit box's own shape, wider than deep
+ * (Iteration 2, Step 4d): its long side faces the camera and it fills the
+ * width of the view, where a deep field (Office & Admin is 1:1.39) used to
+ * stand as a narrow column with its short side in front. Until then only a
+ * field was stretched, and only toward 1.2:1 either way; families never were.
  */
-export const FIELD_MAX_ASPECT = 1.2;
+export const STAGE_ASPECT = STAGE_FIT.width / STAGE_FIT.depth;
 
-/** How much a field's short side is stretched, per axis: 1 for every field already within FIELD_MAX_ASPECT. */
-export function fieldStretch(rect: Rect): { x: number; z: number } {
+/**
+ * How much a stage's rectangle is stretched, per axis, to take STAGE_ASPECT:
+ * one axis only, about the centre. One positive scale per axis, so every job
+ * keeps its neighbours, every tile keeps its share of the area, and every hill
+ * stays round and only moves apart from its neighbours (stageSigma takes the
+ * unstretched axis's scale).
+ */
+export function stageStretch(rect: Rect): { x: number; z: number } {
     const a = rectWidth(rect) / rectDepth(rect);
     return {
-        x: a < 1 / FIELD_MAX_ASPECT ? 1 / (FIELD_MAX_ASPECT * a) : 1,
-        z: a > FIELD_MAX_ASPECT ? a / FIELD_MAX_ASPECT : 1,
+        x: a < STAGE_ASPECT ? STAGE_ASPECT / a : 1,
+        z: a > STAGE_ASPECT ? a / STAGE_ASPECT : 1,
     };
 }
 
 /**
  * The stage map for a world rectangle: the rectangle's centre goes to the
- * middle of the view, where the camera looks and orbits, and it is magnified to
- * fill STAGE_FIT. A uniform scale and a translation; a field outside
- * FIELD_MAX_ASPECT also stretches its short side.
+ * middle of the view, where the camera looks and orbits, stretched to
+ * STAGE_ASPECT and magnified to fill STAGE_FIT.
  */
-export function stageMapFor(rect: Rect, kind: 'family' | 'field'): PlaneMap {
-    const stretch = kind === 'field' ? fieldStretch(rect) : { x: 1, z: 1 };
+export function stageMapFor(rect: Rect): PlaneMap {
+    const stretch = stageStretch(rect);
     const s = Math.min(STAGE_FIT.width / (rectWidth(rect) * stretch.x), STAGE_FIT.depth / (rectDepth(rect) * stretch.z));
     const sx = s * stretch.x;
     const sz = s * stretch.z;
