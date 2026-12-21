@@ -10,12 +10,12 @@ const RISK_LABEL: Record<string, string> = { safe: 'Safe', hybrid: 'Hybrid', hig
 
 const RiskBadge: React.FC<{ row: EnrichedRow }> = ({ row }) => {
     if (row.automationCostIndex === null || row.riskBand === null) {
-        return <span className="text-[11px] text-gray-400 italic">—</span>;
+        return <span className="text-xs text-gray-400 italic">—</span>;
     }
     const color = RISK_BAND_COLORS[row.riskBand];
     return (
         <span
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums border"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold tabular-nums border"
             style={{ color, borderColor: `${color}40`, backgroundColor: `${color}15` }}
         >
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
@@ -67,7 +67,7 @@ export const ActivityTable: React.FC<ActivityTableProps> = ({ rows, variant, onO
                     >
                         {row.jobTitle}
                     </button>
-                    {!row.job && <span className="ml-2 text-[11px] text-gray-400 italic">no longer available</span>}
+                    {!row.job && <span className="ml-2 text-xs text-gray-400 italic">no longer available</span>}
                 </>
             ),
         },

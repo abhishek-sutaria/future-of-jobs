@@ -186,7 +186,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                   {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">{emptyText ?? <>Nothing matches “{q}”. Try fewer letters.</>}</li>}
                   {results.map((g) => (
                     <li key={g.name} role="presentation">
-                      <p className="sticky top-0 z-10 bg-surface-raised/90 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted backdrop-blur">{g.name}</p>
+                      <p className="sticky top-0 z-10 bg-surface-raised/90 px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted backdrop-blur">{g.name}</p>
                       <ul role="group" aria-label={g.name}>
                         {g.rows.map(({ it, idx }) => {
                           counter++

@@ -769,14 +769,14 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                     style={{ backgroundColor: peak.pipColor, boxShadow: entry.scored ? `0 0 4px ${peak.pipColor}` : undefined }}
                 />
                 <span className="text-white text-[11px] max-md:text-[11px] font-medium leading-tight tracking-wide font-sans min-w-0 break-words">
-                    {pathMark === 'origin' && <span className="mr-1 rounded-sm bg-white/20 px-1 text-[11px] font-semibold uppercase">From</span>}
+                    {pathMark === 'origin' && <span className="mr-1 rounded-sm bg-white/20 px-1 text-xs font-semibold">From</span>}
                     {entry.title}
                 </span>
             </div>
             {expanded && (
                 <div className="px-2 pb-1 pt-0 border-t border-slate-700/40 flex flex-col gap-y-0.5 min-w-0">
                     <div className="flex items-baseline justify-between gap-2 min-w-0">
-                        <span className="text-[11px] text-slate-400 uppercase tracking-wider leading-none whitespace-nowrap">{Math.round(year)} Jobs</span>
+                        <span className="text-xs text-slate-400 leading-none whitespace-nowrap">{Math.round(year)} jobs</span>
                         <span className="text-[11px] text-slate-200 font-mono font-medium leading-none whitespace-nowrap">
                             {formatWorkersShort(peakEmploymentAt(entry, year))}
                         </span>
@@ -788,7 +788,7 @@ export const PeakLabel: React.FC<{ peak: ScenePeak; expanded: boolean; year: num
                     )}
                     {entry.epPercentChange != null && (
                         <div className="flex items-baseline justify-between gap-2 min-w-0">
-                            <span className="text-[11px] text-slate-400 uppercase tracking-wider leading-none whitespace-nowrap">{YEAR_MIN}–{String(YEAR_MAX).slice(2)} Growth</span>
+                            <span className="text-xs text-slate-400 leading-none whitespace-nowrap">{YEAR_MIN}–{String(YEAR_MAX).slice(2)} growth</span>
                             <span className="text-[11px] font-mono font-medium leading-none whitespace-nowrap" style={{ color: growthColor(entry.epPercentChange) }}>
                                 {formatGrowth(entry.epPercentChange)}
                             </span>

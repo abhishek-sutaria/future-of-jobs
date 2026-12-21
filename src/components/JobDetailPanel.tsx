@@ -35,6 +35,11 @@ import type { SharedAnswerMeta } from '../utils/claude';
 import type { Job } from '../types';
 import { windowOpen } from './ui/windowOpen';
 
+const TaskActionTip = React.lazy(() => import('./panel/TaskActionTip'));
+
+/** Touch screens have no hover, so Defend / Build show their tooltip words on a first tap (owner's decision, Iteration 2 Step 4). */
+const noHover = () => typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches === true;
+
 /**
  * THE role panel, for every scored role: the 50 Kelley titles and every other
  * scored BLS occupation (as a Job from utils/blsRoleJob). Same tiles, same
@@ -86,6 +91,37 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     // Carries the mode and the task's real exposure, because both are sent to
     // the model as fact — see UpskillMode in utils/analysis.
     const [upskillTarget, setUpskillTarget] = React.useState<{ name: string; mode: UpskillMode; riskPercent: number } | null>(null);
+    // Defend / Build on a touch screen: the first tap shows the button's tooltip words, the next opens the window.
+    const [taskTip, setTaskTip] = React.useState<{ key: string; text: string; x: number; y: number } | null>(null);
+    // Kept after it hides, so the tooltip can play its own exit.
+    const [lastTip, setLastTip] = React.useState<{ key: string; text: string; x: number; y: number } | null>(null);
+    React.useEffect(() => {
+        if (!taskTip) return;
+        const hide = (e: Event) => {
+            if ((e.target as Element | null)?.closest?.(`[data-task-tip="${CSS.escape(taskTip.key)}"]`)) return;
+            setTaskTip(null);
+        };
+        const timer = window.setTimeout(() => setTaskTip(null), 4000);
+        window.addEventListener('pointerdown', hide, true);
+        window.addEventListener('scroll', hide, true);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('pointerdown', hide, true);
+            window.removeEventListener('scroll', hide, true);
+        };
+    }, [taskTip]);
+    const onTaskAction = (e: React.MouseEvent<HTMLButtonElement>, key: string, open: () => void) => {
+        const text = e.currentTarget.title;
+        if (noHover() && taskTip?.key !== key) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const tip = { key, text, x: r.left + r.width / 2, y: r.top };
+            setTaskTip(tip);
+            setLastTip(tip);
+            return;
+        }
+        setTaskTip(null);
+        open();
+    };
 
     // Which of THIS job's tasks the signed-in user has already trained on —
     // drives the "Trained" badge vs the Defend/Build button below. Select the
@@ -232,14 +268,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
         const isHumanCritical = task.humanCriticalityScore > RISK_THRESHOLDS.HUMAN_CRITICAL_SCORE;
         return (
             <div className="flex items-center gap-1.5">
-                <div className={`text-caption-2-semibold px-2 py-1 rounded border tabular-nums ${riskChipClass}`}>
-                    {percentOf(task.aiCapabilityScore)}% AI EXPOSURE
+                <div className={`text-caption-1-semibold px-2 py-0.5 rounded border tabular-nums ${riskChipClass}`}>
+                    {percentOf(task.aiCapabilityScore)}% AI Exposure
                 </div>
                 <div
                     title="Need for human judgment on this task. Rated separately from the AI Exposure score."
-                    className={`text-caption-2-semibold px-2 py-1 rounded border tabular-nums ${isHumanCritical ? 'text-exposure-low bg-exposure-low/10 border-exposure-low/20' : 'text-ink-muted bg-surface-hover border-glass-edge'}`}
+                    className={`text-caption-1-semibold px-2 py-0.5 rounded border tabular-nums ${isHumanCritical ? 'text-exposure-low bg-exposure-low/10 border-exposure-low/20' : 'text-ink-muted bg-surface-hover border-glass-edge'}`}
                 >
-                    {percentOf(task.humanCriticalityScore)}% HUMAN
+                    {percentOf(task.humanCriticalityScore)}% human
                 </div>
             </div>
         );
@@ -257,8 +293,24 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     const growthEnd = job.projectedGrowth;
     const growthColor = growthEnd < 0 ? 'var(--color-exposure-high)' : 'var(--color-exposure-low)';
     const growthLabel = `${growthEnd > 0 ? '+' : ''}${growthEnd}%`;
-    const tileLabel = 'text-caption-2-semibold uppercase text-ink-muted tracking-wider';
-    const tileNote = 'text-caption-2-regular text-ink-muted';
+    const tileLabel = 'text-caption-1-semibold text-ink-muted';
+    // Task cards (Iteration 2, Step 4, layout only): the task text takes the card's full
+    // width and its chips sit in one row under it, so a two-column panel no longer
+    // squeezes the text to a word per line; a column drawn alone lays its cards two-up.
+    const taskCard = 'bg-surface-tint border p-3 rounded-lg flex flex-col gap-2 transition-colors motion-reduce:transition-none';
+    const taskActions = 'flex flex-wrap items-center gap-1.5';
+    const taskList = emptyColumn ? 'grid grid-cols-1 lg:grid-cols-2 gap-2.5' : 'space-y-2.5';
+    // An empty task column is not drawn (iteration 2): its one short note sits in the
+    // heading row of the other column, which takes the full width (Step 4: one row less).
+    const emptyNote = emptyColumn && (
+        <p className="basis-full md:basis-auto md:ml-auto flex items-start gap-2 text-caption-1-regular text-ink-muted leading-relaxed" data-testid="empty-column-note">
+            {emptyColumn === 'exposed'
+                ? <IconShield size={14} className="text-exposure-low mt-0.5 shrink-0" aria-hidden="true" />
+                : <IconAlertTriangle size={14} className="text-exposure-mid mt-0.5 shrink-0" aria-hidden="true" />}
+            <span>{emptyColumnNote(emptyColumn)}</span>
+        </p>
+    );
+    const tileNote = 'text-caption-1-regular text-ink-muted';
 
     return (
         <>
@@ -273,13 +325,13 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     <div className="flex-none px-4 py-3 md:px-6 md:py-4 border-b border-glass-edge flex justify-between items-start gap-4">
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                <span className="px-2 py-0.5 rounded text-caption-2-semibold uppercase tracking-wider bg-accent-soft text-accent-ink border border-glass-edge-accent">
+                                <span className="px-2 py-0.5 rounded text-caption-1-semibold bg-accent-soft text-accent-ink border border-glass-edge-accent">
                                     {fieldName}
                                 </span>
-                                {soc && <span className="text-caption-2-regular text-ink-muted font-mono">BLS {soc}</span>}
+                                {soc && <span className="text-caption-1-regular text-ink-muted font-mono">BLS {soc}</span>}
                                 {/* Kelley-only fact, as a small label on those roles only. */}
                                 {isKelley && (
-                                    <span className="text-caption-2-medium text-exposure-mid bg-surface-hover border border-glass-edge px-1.5 py-0.5 rounded" data-testid="kelley-label">
+                                    <span className="text-caption-1-medium text-exposure-mid bg-surface-hover border border-glass-edge px-1.5 py-0.5 rounded" data-testid="kelley-label">
                                         Kelley role{kelleyTracks.length === 1 ? ` · ${kelleyTracks[0]} track` : ''}
                                     </span>
                                 )}
@@ -322,16 +374,18 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         content all scroll together, so a short window (1280x680, a
                         phone on its side) keeps its height for the tasks. */}
                     <PanelScroll>
-                    <div className="px-4 md:px-6 pt-3 pb-1">
-                        {/* The two paths buttons lead the scrolling part, under the pinned title row. */}
+                    <div className="px-4 md:px-6 pt-3 pb-1 flex flex-col md:flex-row md:items-start md:justify-between md:gap-4">
+                        <div className="min-w-0">
+                            <RolePay title={job.title} occupation={occupation} />
+                            <SourceBadges chips={sourceChips} label="Data sources for this role" hint="Tap any badge for a simple explanation." />
+                        </div>
+                        {/* The two paths buttons: first on a phone, beside pay and sources from 768px (Step 4, layout only). */}
                         {soc && (
-                            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                            <div className="flex flex-wrap items-center gap-2 order-first max-md:mb-2.5 md:order-last md:shrink-0 md:justify-end">
                                 <OpenCareerPathsButton soc={soc} roleKey={job.id} />
                                 <ShowPathsOnMapButton soc={soc} roleKey={job.id} />
                             </div>
                         )}
-                        <RolePay title={job.title} occupation={occupation} />
-                        <SourceBadges chips={sourceChips} label="Data sources for this role" hint="Tap any badge for a simple explanation." />
                     </div>
                     {/* Metrics Row — four slim tiles (BoardUI Stat Cards' plain card): risk,
                         human criticality, BLS growth, resilience. Risk and human criticality
@@ -365,7 +419,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     >
                                         <IconInfo size={10} className="text-ink-muted hover:text-accent-ink" />
                                     </button>
-                                    <div className="absolute top-full left-0 mt-2 w-56 p-2 bg-surface-raised border border-glass-edge-strong rounded-lg text-caption-2-regular text-ink-secondary opacity-0 group-hover/gauge:opacity-100 pointer-events-none transition-opacity motion-reduce:transition-none z-10 leading-tight">
+                                    <div className="absolute top-full left-0 mt-2 w-56 p-2 bg-surface-raised border border-glass-edge-strong rounded-lg text-caption-1-regular text-ink-secondary opacity-0 group-hover/gauge:opacity-100 pointer-events-none transition-opacity motion-reduce:transition-none z-10 leading-tight">
                                         The average of this role&rsquo;s task scores below. {riskTitle}
                                     </div>
                                 </div>
@@ -410,20 +464,20 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                             <p className={tileLabel}>Human Resilience</p>
                             <p className={tileNote} data-testid="rank-scope">Rank {rankScopeText(scale)}</p>
                         </StatTile>
-                        <p className="col-span-2 md:col-span-4 text-caption-2-regular text-ink-muted leading-snug flex items-start gap-1.5">
+                        <p className="col-span-2 md:col-span-4 text-caption-1-regular text-ink-muted leading-snug flex items-start gap-1.5">
                             <IconInfo size={12} className="text-accent-ink mt-0.5 shrink-0" />
                             <span>AI Exposure and Human Criticality are rated separately, so they do not add up to 100%.</span>
                         </p>
                     </div>
 
                     {/* Main Content */}
-                    <div className="px-4 py-4 md:px-6 space-y-4">
+                    <div className="px-4 py-4 md:px-6 space-y-3.5">
                         {(analysisLoading || insightError || analysisResult?.strategic_insight) && (
                             <div className="bg-accent-soft/40 border border-glass-edge-accent rounded-xl px-4 py-3" aria-live="polite">
                                 <div className="flex items-center gap-2 mb-2">
                                     <IconBrain size={14} className="text-accent-ink" />
-                                    <h3 className="text-accent-ink text-caption-1-semibold uppercase tracking-wider">Strategic Insight</h3>
-                                    <span className="text-accent-ink text-caption-2-semibold uppercase tracking-wider bg-accent-soft px-1.5 py-0.5 rounded">Claude</span>
+                                    <h3 className="text-accent-ink text-caption-1-semibold">Strategic Insight</h3>
+                                    <span className="text-accent-ink text-caption-1-semibold bg-accent-soft px-1.5 py-0.5 rounded">Claude</span>
                                 </div>
                                 {analysisLoading ? (
                                     <AgentThinking label="Asking Claude about this role…" showTimer={false} />
@@ -432,7 +486,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                         <p className="text-exposure-high text-body-medium leading-relaxed flex-1 min-w-0">{insightError}</p>
                                         <button
                                             onClick={handleAnalyze}
-                                            className="px-3 py-2 min-h-[44px] bg-accent hover:bg-accent-deep text-on-accent rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors motion-reduce:transition-none shrink-0"
+                                            className="px-3 py-2 min-h-[44px] bg-accent hover:bg-accent-deep text-on-accent rounded-lg font-semibold text-xs transition-colors motion-reduce:transition-none shrink-0"
                                         >
                                             Try again
                                         </button>
@@ -446,56 +500,49 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                             </div>
                         )}
 
-                        {/* An empty task column is not drawn (iteration 2): its one short note sits
-                            above the other column, which takes the full width. */}
-                        {emptyColumn && (
-                            <p className="flex items-start gap-2 text-caption-1-regular text-ink-muted leading-relaxed" data-testid="empty-column-note">
-                                {emptyColumn === 'exposed'
-                                    ? <IconShield size={14} className="text-exposure-low mt-0.5 shrink-0" aria-hidden="true" />
-                                    : <IconAlertTriangle size={14} className="text-exposure-mid mt-0.5 shrink-0" aria-hidden="true" />}
-                                <span>{emptyColumnNote(emptyColumn)}</span>
-                            </p>
-                        )}
-
                         <div className={`grid grid-cols-1 gap-5 ${emptyColumn ? '' : 'md:grid-cols-2 [@media(max-height:480px)]:!grid-cols-1'}`} data-testid="task-columns">
 
                             {/* AI Exposure column */}
                             {highRiskTasks.length > 0 && (
-                            <div className="rounded-xl p-4 border border-exposure-high/15 bg-exposure-high/[0.03]" data-testid="column-exposed">
-                                <h3 className="text-exposure-high font-semibold uppercase tracking-wider text-xs mb-2 flex items-center gap-2">
-                                    <IconAlertTriangle size={14} /> AI Exposure
-                                </h3>
-                                <p className="text-caption-1-regular text-ink-muted leading-relaxed mb-4">
-                                    GenAI can handle much of these tasks.
-                                </p>
-                                <div className="space-y-3">
+                            <div className="rounded-xl p-3.5 border border-exposure-high/15 bg-exposure-high/[0.03]" data-testid="column-exposed">
+                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-3">
+                                    <h3 className="text-exposure-high text-caption-1-semibold flex items-center gap-2 self-center">
+                                        <IconAlertTriangle size={14} /> AI Exposure
+                                    </h3>
+                                    <p className="text-caption-1-regular text-ink-muted leading-relaxed">
+                                        GenAI can handle much of these tasks.
+                                    </p>
+                                    {emptyNote}
+                                </div>
+                                <div className={taskList}>
                                     {highRiskTasks.map((task) => {
                                         const trained = completedTaskNames.has(task.name);
                                         return (
-                                            <div key={task.name} className="bg-surface-tint border border-exposure-high/10 hover:border-exposure-high/25 p-3.5 rounded-lg flex max-md:flex-col justify-between items-start gap-3 max-md:gap-2 transition-colors motion-reduce:transition-none">
+                                            <div key={task.name} className={`${taskCard} border-exposure-high/10 hover:border-exposure-high/25`}>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="text-ink-secondary text-sm font-medium">{task.name}</div>
                                                     {renderReasoning(task.name)}
                                                 </div>
-                                                <div className="flex flex-col items-end gap-1.5 shrink-0 mt-0.5 max-md:mt-0 max-md:flex-row max-md:flex-wrap max-md:items-center">
+                                                <div className={taskActions}>
                                                     {renderTaskScores(task, 'text-exposure-high bg-exposure-high/10 border-exposure-high/15')}
                                                     {isHybridTask(task) && (
                                                         <span
                                                             title="GenAI can do much of this task, but human judgment still decides."
-                                                            className="text-caption-2-semibold text-exposure-mid bg-exposure-mid/10 px-1.5 py-0.5 rounded border border-exposure-mid/20 uppercase tracking-wider cursor-help"
+                                                            className="text-caption-1-semibold text-exposure-mid bg-exposure-mid/10 px-1.5 py-0.5 rounded border border-exposure-mid/20 cursor-help"
                                                         >
                                                             Hybrid
                                                         </span>
                                                     )}
                                                     {trained ? (
-                                                        <span className="flex items-center gap-1 text-caption-2-semibold text-exposure-low uppercase tracking-wider">
+                                                        <span className="ml-auto flex items-center gap-1 text-caption-1-semibold text-exposure-low">
                                                             <IconAward size={11} /> Trained
                                                         </span>
                                                     ) : (
                                                         <button
-                                                            onClick={() => setUpskillTarget({ name: task.name, mode: 'defend', riskPercent: task.aiCapabilityScore * 100 })}
+                                                            onClick={(e) => onTaskAction(e, `defend:${task.name}`, () => setUpskillTarget({ name: task.name, mode: 'defend', riskPercent: task.aiCapabilityScore * 100 }))}
+                                                            data-task-tip={`defend:${task.name}`}
                                                             title="Own the judgment around this task"
-                                                            className="inline-flex items-center max-md:min-h-[44px] pointer-coarse:min-h-[44px] text-caption-1-semibold text-accent-ink hover:text-ink underline decoration-accent-ink/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
+                                                            className="ml-auto relative inline-flex items-center max-md:after:absolute max-md:after:-inset-x-3 max-md:after:-inset-y-[14px] pointer-coarse:after:absolute pointer-coarse:after:-inset-x-3 pointer-coarse:after:-inset-y-[14px] text-caption-1-semibold text-accent-ink hover:text-ink underline decoration-accent-ink/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
                                                         >
                                                             Defend
                                                         </button>
@@ -510,33 +557,37 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
 
                             {/* Human Skills column */}
                             {safeTasks.length > 0 && (
-                            <div className="rounded-xl p-4 border border-exposure-low/15 bg-exposure-low/[0.03]" data-testid="column-resistant">
-                                <h3 className="text-exposure-low font-semibold uppercase tracking-wider text-xs mb-2 flex items-center gap-2">
-                                    <IconShield size={14} /> Human Skills
-                                </h3>
-                                <p className="text-caption-1-regular text-ink-muted leading-relaxed mb-4">
-                                    These tasks resist automation more than the others here.
-                                </p>
-                                <div className="space-y-3">
+                            <div className="rounded-xl p-3.5 border border-exposure-low/15 bg-exposure-low/[0.03]" data-testid="column-resistant">
+                                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-3">
+                                    <h3 className="text-exposure-low text-caption-1-semibold flex items-center gap-2 self-center">
+                                        <IconShield size={14} /> Human skills
+                                    </h3>
+                                    <p className="text-caption-1-regular text-ink-muted leading-relaxed">
+                                        These tasks resist automation more than the others here.
+                                    </p>
+                                    {emptyNote}
+                                </div>
+                                <div className={taskList}>
                                     {safeTasks.map((task) => {
                                         const trained = completedTaskNames.has(task.name);
                                         return (
-                                            <div key={task.name} className="bg-surface-tint border border-exposure-low/10 hover:border-exposure-low/25 p-3.5 rounded-lg flex max-md:flex-col justify-between items-start gap-3 max-md:gap-2 transition-colors motion-reduce:transition-none">
+                                            <div key={task.name} className={`${taskCard} border-exposure-low/10 hover:border-exposure-low/25`}>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="text-ink text-sm font-medium">{task.name}</div>
                                                     {renderReasoning(task.name)}
                                                 </div>
-                                                <div className="flex flex-col items-end gap-1.5 shrink-0 mt-1 max-md:mt-0 max-md:flex-row max-md:flex-wrap max-md:items-center">
+                                                <div className={taskActions}>
                                                     {renderTaskScores(task, 'text-exposure-low bg-exposure-low/10 border-exposure-low/15')}
                                                     {trained ? (
-                                                        <span className="flex items-center gap-1 text-caption-2-semibold text-exposure-low uppercase tracking-wider">
+                                                        <span className="ml-auto flex items-center gap-1 text-caption-1-semibold text-exposure-low">
                                                             <IconAward size={11} /> Trained
                                                         </span>
                                                     ) : (
                                                         <button
-                                                            onClick={() => setUpskillTarget({ name: task.name, mode: 'build', riskPercent: task.aiCapabilityScore * 100 })}
+                                                            onClick={(e) => onTaskAction(e, `build:${task.name}`, () => setUpskillTarget({ name: task.name, mode: 'build', riskPercent: task.aiCapabilityScore * 100 }))}
+                                                            data-task-tip={`build:${task.name}`}
                                                             title="Deepen this"
-                                                            className="inline-flex items-center max-md:min-h-[44px] pointer-coarse:min-h-[44px] text-caption-1-semibold text-exposure-low hover:text-ink underline decoration-exposure-low/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
+                                                            className="ml-auto relative inline-flex items-center max-md:after:absolute max-md:after:-inset-x-3 max-md:after:-inset-y-[14px] pointer-coarse:after:absolute pointer-coarse:after:-inset-x-3 pointer-coarse:after:-inset-y-[14px] text-caption-1-semibold text-exposure-low hover:text-ink underline decoration-exposure-low/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
                                                         >
                                                             Build
                                                         </button>
@@ -550,18 +601,20 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                             )}
                         </div>
 
-                        {/* Claude's two lists, one row under the tasks for every role, so neither
-                            goes missing when its task column is not drawn. */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 [@media(max-height:480px)]:!grid-cols-1 gap-x-5 gap-y-4 px-1">
+                        {/* Claude's two lists, under the tasks for every role, so neither goes
+                            missing when its task column is not drawn. From 1024px they sit in a
+                            narrow column beside the occupation's About box (Step 4, layout only). */}
+                        <div className={occupation ? 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-5 lg:items-start' : ''}>
+                        <div className={`grid grid-cols-1 md:grid-cols-2 [@media(max-height:480px)]:!grid-cols-1 gap-x-5 gap-y-4 px-1 ${occupation ? 'lg:grid-cols-1 lg:pt-1' : ''}`}>
                             <ChipList
-                                label="Likely Replacements"
+                                label="Likely replacements"
                                 labelClass="text-exposure-high/80"
                                 chipClass="bg-exposure-high/[0.06] border-exposure-high/15"
                                 items={analysisResult?.likely_replacements ?? []}
                                 loading={analysisLoading}
                             />
                             <ChipList
-                                label="Required Traits"
+                                label="Required traits"
                                 labelClass="text-exposure-low/80"
                                 chipClass="bg-exposure-low/[0.06] border-exposure-low/15"
                                 items={analysisResult?.human_centric_traits ?? []}
@@ -577,6 +630,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                 scoredFrom={soc ? (isKelley ? KELLEY_SOC_SCORES.get(soc) : blsScoreFor(soc))?.onetCodes ?? [] : []}
                             />
                         )}
+                        </div>
                     </div>
                     </PanelScroll>
 
@@ -638,11 +692,16 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     aiRiskPercent={upskillTarget.riskPercent}
                 />
             )}
+            {lastTip && (
+                <React.Suspense fallback={null}>
+                    <TaskActionTip open={taskTip !== null} x={lastTip.x} y={lastTip.y} itemKey={lastTip.key}>{lastTip.text}</TaskActionTip>
+                </React.Suspense>
+            )}
         </>
     );
 };
 
-/** One of Claude's two lists (Likely Replacements, Required Traits), with its label as before. */
+/** One of Claude's two lists (Likely replacements, Required traits), with its label as before. */
 function ChipList({ label, labelClass, chipClass, items, loading }: { label: string; labelClass: string; chipClass: string; items: string[]; loading: boolean }) {
     return (
         <div>
@@ -651,11 +710,11 @@ function ChipList({ label, labelClass, chipClass, items, loading }: { label: str
                 {items.length > 0 ? (
                     <Reveal key={items.join('|')} className="contents">
                         {items.map((skill, i) => (
-                            <span key={i} className={`px-2 py-0.5 border rounded text-caption-2-regular text-ink-secondary ${chipClass}`}>{skill}</span>
+                            <span key={i} className={`px-2 py-0.5 border rounded text-caption-1-regular text-ink-secondary ${chipClass}`}>{skill}</span>
                         ))}
                     </Reveal>
                 ) : (
-                    <span className="text-ink-muted text-caption-2-regular italic">
+                    <span className="text-ink-muted text-caption-1-regular italic">
                         {loading ? 'Analysis running…' : 'Appears once the analysis loads'}
                     </span>
                 )}

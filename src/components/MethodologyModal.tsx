@@ -52,7 +52,7 @@ const SourceLink: React.FC<{ href: string; children: React.ReactNode }> = ({ hre
 
 export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onClose }) => {
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Methodology & Data Sources" size="md" layer="top">
+        <Modal isOpen={isOpen} onClose={onClose} title="Methodology & data sources" size="md" layer="top">
             <div className="space-y-6">
 
                 {/* Data provenance — every number traced to a source */}
@@ -69,7 +69,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     <div className="mt-3 rounded-lg border border-glass-edge overflow-hidden">
                         <table className="w-full text-xs">
                             <thead>
-                                <tr className="bg-surface-hover text-ink-muted uppercase tracking-wider text-caption-2-regular">
+                                <tr className="bg-surface-hover text-ink-muted text-caption-1-regular">
                                     <th className="text-left px-3 py-2 font-semibold">Value</th>
                                     <th className="text-left px-3 py-2 font-semibold">Source</th>
                                 </tr>
@@ -114,7 +114,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                                     <td className="px-3 py-2">US unemployment rate</td>
                                     <td className="px-3 py-2 text-ink-muted">
                                         <SourceLink href="https://www.bls.gov/cps/">BLS CPS (real-time API)</SourceLink>
-                                        {' '}— national rate; does not feed per-role employment or peak height.
+                                        {': '}national rate; does not feed per-role employment or peak height.
                                     </td>
                                 </tr>
                                 <tr className="border-t border-glass-edge">
@@ -158,7 +158,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                         </table>
                     </div>
 
-                    <p className="text-caption-2-regular text-ink-muted leading-relaxed mt-2 italic">
+                    <p className="text-caption-1-regular text-ink-muted leading-relaxed mt-2 italic">
                         Peak height on the 3D landscape and the Growth Outlook tile on each role page
                         both follow BLS Employment Projections only (2025→2035, straight-line path).
                         Neither uses Claude employment forecasts.
@@ -256,9 +256,9 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     <p className="text-sm text-ink-secondary leading-relaxed">
                         The map shows state-level employment for each selected role, sourced from{' '}
                         <SourceLink href="https://www.bls.gov/oes/current/oessrcst.htm">BLS OEWS May 2025 state data</SourceLink>.
-                        Values are the BLS <code className="text-caption-2-regular bg-surface-hover rounded px-1">TOT_EMP</code> column
+                        Values are the BLS <code className="text-caption-1-regular bg-surface-hover rounded px-1">TOT_EMP</code> column
                         (cross-industry, detailed occupation level). The Location Quotient (LQ) shown in tooltips
-                        comes from the BLS <code className="text-caption-2-regular bg-surface-hover rounded px-1">LOC_QUOTIENT</code> column;
+                        comes from the BLS <code className="text-caption-1-regular bg-surface-hover rounded px-1">LOC_QUOTIENT</code> column;
                         LQ&nbsp;&gt;&nbsp;1 means the occupation is more concentrated in that state than the national average.
                     </p>
                     <ul className="list-disc list-inside text-xs text-ink-muted ml-1 space-y-1">
@@ -279,8 +279,8 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                         <h3 className="text-base font-semibold text-exposure-low">3D peak height</h3>
                     </div>
                     <p className="text-sm text-ink-secondary leading-relaxed">
-                        Peak height is the number of jobs from BLS Employment Projections. Drag the year
-                        slider from 2025 to 2035; each peak moves in a straight line between the official
+                        Peak height is the number of jobs from BLS Employment Projections. Drag the Timeline
+                        Slider from 2025 to 2035; each peak moves in a straight line between the official
                         2025 and 2035 employment levels (linear visual scale, not log). The whole map uses one
                         national scale up to {formatCount(EP_PATH_MAX)}; an open family or field uses its own, so
                         compare heights within one, not across them.

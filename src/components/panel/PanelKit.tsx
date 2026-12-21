@@ -40,7 +40,7 @@ export function SourceBadges({ chips, label, hint }: { chips: SourceChip[]; labe
                     <ProvenanceBadge key={c.key} label={c.label} provenance={c.provenance} />
                 ))}
             </div>
-            {hint && <p className="text-caption-2-regular text-ink-muted mt-1.5">{hint}</p>}
+            {hint && <p className="text-caption-1-regular text-ink-muted mt-1.5">{hint}</p>}
         </>
     );
 }

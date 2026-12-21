@@ -326,7 +326,7 @@ export function Tour({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="mb-1 text-[11px] font-bold uppercase tracking-widest tabular-nums text-accent-ink">
+                <p className="mb-1 text-xs font-bold tabular-nums text-accent-ink">
                   {index + 1} / {count}
                 </p>
                 <h3 className="text-[15px] font-semibold leading-snug text-ink">

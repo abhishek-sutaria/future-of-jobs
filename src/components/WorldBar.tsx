@@ -282,7 +282,7 @@ export const WorldBar: React.FC = () => {
                 <span className="flex items-center justify-between gap-2 min-w-0" title={c.title}>
                     <span className="truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
                     {schoolByField && (
-                        <span data-testid="field-school-count" className={`shrink-0 text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-ink-muted'}`}>
+                        <span data-testid="field-school-count" className={`shrink-0 text-xs tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-ink-muted'}`}>
                             {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
                         </span>
                     )}
@@ -379,7 +379,7 @@ export const WorldBar: React.FC = () => {
                     {kind !== 'world' && (
                         <div data-testid="world-bar-info" className="flex flex-wrap items-center gap-1.5">
                             {region && (
-                                <p className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                <p className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
                                     <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>
                                         {formatCount(region.ep.employment2025)} workers
                                     </span>
@@ -389,7 +389,7 @@ export const WorldBar: React.FC = () => {
                             )}
                             {region && (
                                 <p
-                                    className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
                                     title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
                                     data-testid="field-scale-note"
                                 >
@@ -397,7 +397,7 @@ export const WorldBar: React.FC = () => {
                                 </p>
                             )}
                             {family && familyInfo && (
-                                <p data-testid="family-info" className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                <p data-testid="family-info" className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
                                     {/* On a phone, upright or on its side, the family's name is right above, in the breadcrumb. */}
                                     <span className="max-md:hidden [@media(max-height:500px)]:hidden text-gray-200 font-medium" title={family.title}>{family.shortName} · </span>
                                     <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>{formatCount(familyInfo.workers)} workers</span>
@@ -406,7 +406,7 @@ export const WorldBar: React.FC = () => {
                             )}
                             {family && (
                                 <p
-                                    className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
                                     title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
                                     data-testid="family-scale-note"
                                 >

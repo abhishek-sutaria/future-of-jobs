@@ -64,7 +64,7 @@ export const OccupationPanel: React.FC<{ soc: string; onClose: () => void }> = (
                             <button
                                 type="button"
                                 onClick={() => void loadContinent(code)}
-                                className="px-3 py-2 min-h-[44px] bg-accent hover:bg-accent-deep text-on-accent rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors motion-reduce:transition-none"
+                                className="px-3 py-2 min-h-[44px] bg-accent hover:bg-accent-deep text-on-accent rounded-lg text-xs font-semibold transition-colors motion-reduce:transition-none"
                             >
                                 Try again
                             </button>
@@ -95,12 +95,12 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1.5">
                         <span
-                            className="px-2 py-0.5 rounded text-caption-2-regular font-semibold uppercase tracking-wider bg-accent-soft text-accent-ink border border-glass-edge-accent"
+                            className="px-2 py-0.5 rounded text-caption-1-semibold bg-accent-soft text-accent-ink border border-glass-edge-accent"
                             title={continent?.title}
                         >
                             {CONTINENT_DISPLAY_NAMES[continentOf(o.soc)]}
                         </span>
-                        <span className="text-caption-2-regular text-ink-muted font-mono">BLS {o.soc}</span>
+                        <span className="text-caption-1-regular text-ink-muted font-mono">BLS {o.soc}</span>
                         <OpenCareerPathsButton soc={o.soc} />
                     </div>
                     <h2 className="text-title-2-semibold md:text-title-1-semibold font-heading text-ink tracking-tight">{o.title}</h2>
@@ -117,7 +117,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                             <IconInfo size={12} />
                         </button>
                     </div>
-                    {showPayNote && <p className="text-caption-2-regular text-ink-muted mt-1">{baseNote}</p>}
+                    {showPayNote && <p className="text-caption-1-regular text-ink-muted mt-1">{baseNote}</p>}
                     <SourceBadges chips={sourceChips} label="Data sources for this occupation" />
                 </div>
                 <CloseButton onClick={onClose} label="Close panel" />
@@ -141,8 +141,8 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                                     </span>
                                     <IconInfo size={11} className="text-ink-muted shrink-0" />
                                 </button>
-                                <p className="text-caption-2-regular uppercase text-ink-muted font-semibold tracking-wider">Workers, {YEAR_MIN}</p>
-                                {showWorkersNote && <p className="text-caption-2-regular text-ink-muted mt-1 leading-snug">{WORKERS_NOTE}</p>}
+                                <p className="text-caption-1-semibold text-ink-muted">Workers, {YEAR_MIN}</p>
+                                {showWorkersNote && <p className="text-caption-1-regular text-ink-muted mt-1 leading-snug">{WORKERS_NOTE}</p>}
                             </>
                         ) : (
                             <p className="text-caption-1-regular text-ink-muted" title={o.nullReasons.ep}>BLS publishes no {YEAR_MIN} projection for this occupation.</p>
@@ -162,7 +162,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                             <div className="flex items-center gap-1.5 text-ink-secondary text-body-semibold">
                                 <IconSparkles size={13} className="text-ink-muted" /> {o.tasks.length === 0 ? NOT_SCORED_TITLE : AI_SOON_TITLE}
                             </div>
-                            <p className="text-caption-2-regular text-ink-muted leading-snug mt-0.5">
+                            <p className="text-caption-1-regular text-ink-muted leading-snug mt-0.5">
                                 {o.tasks.length === 0
                                     ? `O*NET lists no tasks for this ${o.title.includes('All Other') ? '“All Other” group' : 'occupation'}, so there is nothing to score.`
                                     : `${SCORE_COVERAGE.sentence} This occupation’s tasks are not rated yet.`}
@@ -175,14 +175,14 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                 <div className="px-4 py-4 md:px-6 space-y-4" style={{ paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}>
                     {o.description && (
                         <section>
-                            <h3 className="text-caption-2-regular uppercase tracking-widest text-ink-muted font-semibold mb-1">What they do</h3>
+                            <h3 className="text-caption-1-semibold text-ink-muted mb-1">What they do</h3>
                             <p className="text-body-medium text-ink-secondary leading-relaxed" data-testid="description">{o.description}</p>
                         </section>
                     )}
 
                     <section>
-                        <h3 className="text-caption-2-regular uppercase tracking-widest text-ink-muted font-semibold mb-2">
-                            Day-to-day tasks <span className="normal-case tracking-normal text-ink-muted">· O*NET 30.1</span>
+                        <h3 className="text-caption-1-semibold text-ink-muted mb-2">
+                            Day-to-day tasks <span className="font-normal text-ink-muted">· O*NET 30.1</span>
                         </h3>
                         {o.tasks.length > 0 ? (
                             <ul className="space-y-1.5" data-testid="task-list">
@@ -192,7 +192,7 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                                         <span className="min-w-0">
                                             <span data-testid="task-text">{t.text}</span>
                                             {t.type === 'Supplemental' && (
-                                                <span className="ml-1.5 text-caption-2-regular uppercase tracking-wider text-ink-muted">Supplemental</span>
+                                                <span className="ml-1.5 text-caption-1-regular text-ink-muted">Supplemental</span>
                                             )}
                                         </span>
                                     </li>
@@ -219,22 +219,22 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
 export const OccupationAbout: React.FC<{ occupation: OccupationEntry; roleTitle: string; scoredFrom?: readonly string[] }> = ({ occupation: o, roleTitle, scoredFrom = [] }) => (
     <section className="rounded-xl border border-glass-edge bg-surface-tint p-4 space-y-3" data-testid="occupation-about">
         <div>
-            <h3 className="text-caption-2-regular uppercase tracking-widest text-ink-muted font-semibold">
+            <h3 className="text-caption-1-semibold text-ink-muted">
                 {o.title === roleTitle ? 'About this occupation' : `About the BLS occupation: ${o.title}`}
-                <span className="normal-case tracking-normal text-ink-muted"> · BLS {o.soc}</span>
+                <span className="font-normal text-ink-muted"> · BLS {o.soc}</span>
             </h3>
             {o.ep && (
-                <p className="text-caption-2-regular text-ink-muted mt-1 tabular-nums" data-testid="about-workers">
+                <p className="text-caption-1-regular text-ink-muted mt-1 tabular-nums" data-testid="about-workers">
                     {formatCount(o.ep.employment2025)} workers in {YEAR_MIN}, {formatCount(o.ep.employment2035)} projected for {YEAR_MAX} ({formatGrowth(o.ep.percentChange)}), self-employed included. BLS Employment Projections.
                 </p>
             )}
         </div>
         {o.description && <p className="text-body-medium text-ink-secondary leading-relaxed" data-testid="description">{o.description}</p>}
         {o.tasks.length === 0 ? (
-            <p className="text-caption-2-regular text-ink-muted leading-snug" data-testid="task-source-note">{noOwnTaskListNote(o.soc, scoredFrom)}</p>
+            <p className="text-caption-1-regular text-ink-muted leading-snug" data-testid="task-source-note">{noOwnTaskListNote(o.soc, scoredFrom)}</p>
         ) : (
             <details>
-                <summary className="cursor-pointer text-caption-2-regular text-accent-ink hover:text-ink min-h-[32px] flex items-center">
+                <summary className="cursor-pointer text-caption-1-regular text-accent-ink hover:text-ink min-h-[32px] flex items-center">
                     All {o.tasks.length} O*NET tasks for this occupation
                 </summary>
                 <ul className="space-y-1.5 mt-2" data-testid="task-list">
@@ -244,7 +244,7 @@ export const OccupationAbout: React.FC<{ occupation: OccupationEntry; roleTitle:
                             <span className="min-w-0">
                                 <span data-testid="task-text">{t.text}</span>
                                 {t.type === 'Supplemental' && (
-                                    <span className="ml-1.5 text-caption-2-regular uppercase tracking-wider text-ink-muted">Supplemental</span>
+                                    <span className="ml-1.5 text-caption-1-regular text-ink-muted">Supplemental</span>
                                 )}
                             </span>
                         </li>
@@ -265,8 +265,8 @@ const GrowthTile: React.FC<{ pct: number; employment2035: number }> = ({ pct, em
         <>
             <div className="min-w-0">
                 <div className="text-title-3-semibold tabular-nums leading-tight" style={{ color }} data-testid="growth">{formatGrowth(pct)}</div>
-                <p className="text-caption-2-regular uppercase text-ink-muted font-semibold tracking-wider">Growth Outlook</p>
-                <p className="text-caption-2-regular text-ink-muted">
+                <p className="text-caption-1-semibold text-ink-muted">Growth Outlook</p>
+                <p className="text-caption-1-regular text-ink-muted">
                     BLS outlook, {YEAR_MIN}–{String(YEAR_MAX).slice(2)} · <span className="tabular-nums">{formatCount(employment2035)}</span> in {YEAR_MAX}
                 </p>
             </div>

@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
                         visual={<IconAlertTriangle size={48} className="text-exposure-high" />}
                         title="Something went wrong"
                         description="The application encountered an unexpected error. This has been logged automatically."
-                        primary={{ label: 'Reload Application', onClick: () => window.location.reload() }}
+                        primary={{ label: 'Reload application', onClick: () => window.location.reload() }}
                     >
                         {import.meta.env.DEV && this.state.error && (
                             <div className="w-full bg-white/[0.03] border border-white/[0.06] rounded-lg p-4 mt-4 text-left overflow-auto max-h-32">

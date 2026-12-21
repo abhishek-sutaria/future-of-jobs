@@ -102,14 +102,14 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                         busy={isParsing}
                         accept=".txt,.md,.json,.pdf"
                         ariaLabel="Upload resume file"
-                        title="Upload your Resume"
+                        title="Upload your resume"
                         busyTitle="Reading file…"
                         hint="Drag & drop or click to browse"
                         badges={<ResumeBadges />}
                     />
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-glass-edge"></div></div>
-                        <div className="relative flex justify-center text-xs uppercase">
+                        <div className="relative flex justify-center text-xs">
                             <span className="bg-surface-panel px-3 text-ink-muted">Or paste text</span>
                         </div>
                     </div>
@@ -124,9 +124,9 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     <button
                         onClick={handleAnalyze}
                         disabled={!skillInput.trim()}
-                        className="w-full py-3 bg-accent hover:bg-accent-deep text-on-accent font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none uppercase tracking-wider text-sm"
+                        className="w-full py-3 bg-accent hover:bg-accent-deep text-on-accent font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none text-sm"
                     >
-                        Analyze Relevance
+                        Analyze relevance
                     </button>
                 </div>
             )}
@@ -134,7 +134,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
             {step === 'analyzing' && (
                 <div className="flex flex-col items-center justify-center text-center space-y-6 py-12" aria-busy="true">
                     <div className="flex flex-col items-center gap-1">
-                        <AgentThinking label="Analyzing Career Resilience" showTimer={false} tone="primary" />
+                        <AgentThinking label="Analyzing career resilience" showTimer={false} tone="primary" />
                         <p className="text-ink-muted text-caption-1-regular">This usually takes a few seconds...</p>
                     </div>
                     <div className="w-full max-w-xs space-y-3">
@@ -149,18 +149,18 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                 <Reveal className="space-y-5">
                     {restoredFromSaved && (
                         <p className="text-caption-1-regular text-accent-ink bg-accent-soft border border-glass-edge-accent rounded-lg px-3 py-2">
-                            Restored from your saved reports for this exact resume — no new AI call was made.
+                            Restored from your saved reports for this exact resume. No new AI call was made.
                         </p>
                     )}
                     <div className="p-4 bg-surface-tint rounded-xl border border-glass-edge">
-                        <h3 className="text-caption-1-semibold text-ink-muted uppercase tracking-wider mb-2">Executive Summary</h3>
+                        <h3 className="text-caption-1-semibold text-ink-muted mb-2">Executive summary</h3>
                         <p className="text-ink-secondary text-body-medium leading-relaxed">{analysisResult.feedback}</p>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-4">
                         <div className="p-4 bg-exposure-low/[0.04] border border-exposure-low/15 rounded-xl">
-                            <h3 className="text-exposure-low font-semibold uppercase tracking-wider text-xs mb-3 flex items-center gap-2">
-                                <IconShield size={14} /> Resilience Strengths
+                            <h3 className="text-exposure-low font-semibold text-xs mb-3 flex items-center gap-2">
+                                <IconShield size={14} /> Resilience strengths
                             </h3>
                             <ul className="space-y-2">
                                 {analysisResult.strengths?.map((item, i) => (
@@ -172,8 +172,8 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                         </div>
 
                         <div className="p-4 bg-exposure-high/[0.04] border border-exposure-high/15 rounded-xl">
-                            <h3 className="text-exposure-high font-semibold uppercase tracking-wider text-xs mb-3 flex items-center gap-2">
-                                <IconAlertTriangle size={14} /> Future Gaps (2030)
+                            <h3 className="text-exposure-high font-semibold text-xs mb-3 flex items-center gap-2">
+                                <IconAlertTriangle size={14} /> Future gaps (2030)
                             </h3>
                             <ul className="space-y-2">
                                 {analysisResult.gaps?.map((item, i) => (
@@ -186,7 +186,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     </div>
 
                     <div className="p-5 bg-accent-soft/40 border border-glass-edge-accent rounded-xl">
-                        <h3 className="text-accent-ink font-semibold uppercase tracking-wider text-xs mb-2">5-Year Strategic Outlook</h3>
+                        <h3 className="text-accent-ink font-semibold text-xs mb-2">5-year strategic outlook</h3>
                         <p className="text-ink-secondary text-body-medium leading-relaxed">{analysisResult.plan}</p>
                     </div>
 
@@ -194,7 +194,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                         <button
                             onClick={() => void handleSaveReport()}
                             disabled={saved}
-                            className="w-full py-2.5 border border-glass-edge-accent bg-accent-soft/40 hover:bg-accent-soft disabled:opacity-50 disabled:cursor-default rounded-lg text-xs font-semibold uppercase tracking-wider text-accent-ink transition-colors motion-reduce:transition-none"
+                            className="w-full py-2.5 border border-glass-edge-accent bg-accent-soft/40 hover:bg-accent-soft disabled:opacity-50 disabled:cursor-default rounded-lg text-xs font-semibold text-accent-ink transition-colors motion-reduce:transition-none"
                         >
                             {saved ? 'Saved to your activity' : 'Save this report'}
                         </button>
@@ -205,7 +205,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
             {step === 'error' && (
                 <div className="flex flex-col items-center justify-center text-center space-y-4 py-8">
                     <IconAlertTriangle size={40} className="text-exposure-high" />
-                    <h3 className="text-title-3-semibold text-ink">Analysis Failed</h3>
+                    <h3 className="text-title-3-semibold text-ink">Analysis failed</h3>
                     <p className="text-ink-muted text-body-medium max-w-xs">{errorMessage}</p>
                     {(errorMessage.includes('429') || /quota|rate limit/i.test(errorMessage)) && (
                         <div className="p-3 bg-surface-tint rounded-lg border border-exposure-mid/20 text-caption-1-regular text-exposure-mid text-left max-w-sm">

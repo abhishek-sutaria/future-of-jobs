@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Meter, type MeterTone } from '../kit/Meter';
+import { IconActivity, IconAlertTriangle, IconCheck, IconX } from '../ui/Icons';
 import { runAllChecks, makePendingResults, type CheckResult, type CheckStatus } from '../../utils/healthCheck';
 
 interface Props {
@@ -8,11 +9,12 @@ interface Props {
     onClose: () => void;
 }
 
-const STATUS_STYLE: Record<CheckStatus, { bg: string; ring: string; text: string; icon: string; label: string }> = {
-    pending: { bg: 'bg-surface-hover',        ring: 'ring-glass-edge-strong',   text: 'text-ink-muted',      icon: '…', label: 'Checking' },
-    pass:    { bg: 'bg-exposure-low/15',  ring: 'ring-exposure-low/40',  text: 'text-exposure-low',  icon: '✓', label: 'All good' },
-    fail:    { bg: 'bg-exposure-high/15', ring: 'ring-exposure-high/40', text: 'text-exposure-high', icon: '✕', label: 'Not working' },
-    warn:    { bg: 'bg-exposure-mid/15',  ring: 'ring-exposure-mid/40',  text: 'text-exposure-mid',  icon: '!', label: 'Heads up' },
+// Row marks are real icons (Iteration 2, Step 4), not the ✓ / ✕ / ! / … text glyphs they were.
+const STATUS_STYLE: Record<CheckStatus, { bg: string; ring: string; text: string; icon: React.ReactNode; label: string }> = {
+    pending: { bg: 'bg-surface-hover',        ring: 'ring-glass-edge-strong',   text: 'text-ink-muted',      icon: <IconActivity size={14} aria-hidden="true" />, label: 'Checking' },
+    pass:    { bg: 'bg-exposure-low/15',  ring: 'ring-exposure-low/40',  text: 'text-exposure-low',  icon: <IconCheck size={14} aria-hidden="true" />, label: 'All good' },
+    fail:    { bg: 'bg-exposure-high/15', ring: 'ring-exposure-high/40', text: 'text-exposure-high', icon: <IconX size={14} aria-hidden="true" />, label: 'Not working' },
+    warn:    { bg: 'bg-exposure-mid/15',  ring: 'ring-exposure-mid/40',  text: 'text-exposure-mid',  icon: <IconAlertTriangle size={14} aria-hidden="true" />, label: 'Heads up' },
 };
 
 /** The BoardUI Meter's fill in the window's own green / yellow / red. */
@@ -75,7 +77,7 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                         </div>
                         <div className="flex-1">
                             <div className="text-body-semibold text-ink">{OVERALL_HEADLINE[overall]}</div>
-                            <div className="text-caption-2-regular text-ink-muted mt-0.5">
+                            <div className="text-caption-1-regular text-ink-muted mt-0.5">
                                 {counts.pass} of {results.length} things working
                                 {counts.warn > 0 && <> · {counts.warn} need{counts.warn === 1 ? 's' : ''} attention</>}
                                 {counts.fail > 0 && <> · {counts.fail} not working</>}
@@ -117,14 +119,14 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-baseline justify-between gap-2 flex-wrap">
                                         <h3 className="text-body-semibold text-ink">{r.name}</h3>
-                                        <span className={`text-caption-2-semibold uppercase tracking-wider ${style.text}`}>
+                                        <span className={`text-caption-1-semibold ${style.text}`}>
                                             {style.label}
                                         </span>
                                     </div>
                                     <p className="text-caption-1-regular text-ink-muted mt-0.5">{r.description}</p>
                                     <p className="text-caption-1-regular text-ink-secondary mt-1.5">{r.message}</p>
                                     {r.detail && (
-                                        <p className="text-caption-2-regular text-ink-muted mt-1 italic break-words">{r.detail}</p>
+                                        <p className="text-caption-1-regular text-ink-muted mt-1 italic break-words">{r.detail}</p>
                                     )}
                                 </div>
                             </div>
@@ -135,7 +137,7 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <button
                     onClick={start}
                     disabled={isRunning}
-                    className="w-full py-2.5 rounded-lg bg-accent-soft hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed text-accent-ink text-xs font-semibold uppercase tracking-wider border border-glass-edge-accent transition-colors motion-reduce:transition-none"
+                    className="w-full py-2.5 rounded-lg bg-accent-soft hover:bg-accent/25 disabled:opacity-50 disabled:cursor-not-allowed text-accent-ink text-xs font-semibold border border-glass-edge-accent transition-colors motion-reduce:transition-none"
                 >
                     {isRunning ? 'Checking…' : 'Check again'}
                 </button>

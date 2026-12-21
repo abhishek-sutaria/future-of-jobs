@@ -59,7 +59,7 @@ const Landing: React.FC = () => {
                     tag="h1"
                     trigger="load"
                     splitType="chars"
-                    className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.02em] text-ink [text-wrap:balance] lg:whitespace-nowrap [text-shadow:0_2px_24px_color-mix(in_srgb,var(--color-ground)_85%,transparent)]"
+                    className="font-heading text-[clamp(36px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.005em] lg:tracking-[-0.02em] text-ink [text-wrap:balance] lg:whitespace-nowrap [text-shadow:0_2px_24px_color-mix(in_srgb,var(--color-ground)_85%,transparent)]"
                     textAlign="center"
                 />
             ),

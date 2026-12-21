@@ -82,11 +82,11 @@ export const RescoreConfirmModal: React.FC = () => {
                 </p>
 
                 <div className="mt-4 rounded-xl border border-accent-ink/20 bg-accent-ink/[0.06] px-4 py-3">
-                    <p className="text-caption-2-regular font-semibold uppercase tracking-wider text-accent-ink/90 mb-1">
+                    <p className="text-caption-1-regular font-semibold text-accent-ink/90 mb-1">
                         Estimated Claude usage
                     </p>
                     <p className="text-sm text-ink-secondary font-medium">{formatRescoreCostSummary(estimate)}</p>
-                    <p className="mt-1.5 text-caption-2-regular text-ink-muted leading-relaxed">
+                    <p className="mt-1.5 text-caption-1-regular text-ink-muted leading-relaxed">
                         ~{estimate.inputTokens.toLocaleString()} input + ~{estimate.outputTokens.toLocaleString()}{' '}
                         output tokens across {estimate.totalTasks} O*NET tasks. Actual cost depends on your
                         Anthropic plan and response length.
@@ -94,12 +94,12 @@ export const RescoreConfirmModal: React.FC = () => {
                 </div>
 
                 <div className="mt-5">
-                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                    <label htmlFor="rescore-claude-api-key" className="block text-xs font-semibold text-ink-muted mb-2">
                         Your Claude API key
                     </label>
                     <p className="text-xs text-ink-muted mb-2 leading-relaxed">
                         Re-scoring bills <span className="text-ink-muted">your</span> key so shared app usage
-                        stays low — everything else in the app runs on the built-in key with no setup.
+                        stays low. Everything else in the app runs on the built-in key with no setup.
                         Your key is stored only in this browser and sent only to Anthropic, never saved
                         to any account.
                     </p>

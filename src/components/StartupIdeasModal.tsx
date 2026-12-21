@@ -42,7 +42,7 @@ function recommendationClass(rec: string): string {
 const ScoreBar: React.FC<{ label: string; score: number; color: string }> = ({ label, score, color }) => (
     <div className="flex-1 min-w-[80px]">
         <div className="flex justify-between items-baseline mb-1">
-            <span className="text-caption-2-regular text-ink-muted uppercase tracking-wider">{label}</span>
+            <span className="text-caption-1-regular text-ink-muted">{label}</span>
             <span className="text-caption-1-bold text-ink tabular-nums">{score}/10</span>
         </div>
         <div className="h-1.5 rounded-full bg-surface-active overflow-hidden">
@@ -64,7 +64,7 @@ const Chips: React.FC<{ items: string[]; className: string }> = ({ items, classN
 const DetailRow: React.FC<{ label: string; value?: string }> = ({ label, value }) =>
     value ? (
         <div>
-            <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-0.5">{label}</p>
+            <p className="text-caption-1-regular text-ink-muted mb-0.5">{label}</p>
             <p className="text-body-medium text-ink-secondary leading-relaxed">{value}</p>
         </div>
     ) : null;
@@ -84,7 +84,7 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-body-semibold text-ink">{idea.name}</h4>
-                        <span className={`px-2 py-0.5 rounded text-caption-2-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
+                        <span className={`px-2 py-0.5 rounded text-caption-1-semibold border ${recommendationClass(idea.recommendation)}`}>
                             {idea.recommendation}
                         </span>
                     </div>
@@ -117,13 +117,13 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
                     <div className="grid md:grid-cols-2 gap-4">
                         {idea.applicableSkills.length > 0 && (
                             <div>
-                                <p className="text-caption-2-regular text-exposure-low uppercase tracking-wider mb-1.5">Skills that apply</p>
+                                <p className="text-caption-1-regular text-exposure-low mb-1.5">Skills that apply</p>
                                 <Chips items={idea.applicableSkills} className="bg-exposure-low/[0.06] text-ink-secondary border-exposure-low/20" />
                             </div>
                         )}
                         {idea.skillsNeeded.length > 0 && (
                             <div>
-                                <p className="text-caption-2-regular text-exposure-mid uppercase tracking-wider mb-1.5">Skills still needed</p>
+                                <p className="text-caption-1-regular text-exposure-mid mb-1.5">Skills still needed</p>
                                 <Chips items={idea.skillsNeeded} className="bg-exposure-mid/[0.06] text-ink-secondary border-exposure-mid/20" />
                             </div>
                         )}
@@ -140,7 +140,7 @@ const IdeaCard: React.FC<{ idea: StartupIdea; rank: number }> = ({ idea, rank })
 
                     {idea.risks.length > 0 && (
                         <div>
-                            <p className="text-caption-2-regular text-exposure-high uppercase tracking-wider mb-1.5">Main risks</p>
+                            <p className="text-caption-1-regular text-exposure-high mb-1.5">Main risks</p>
                             <ul className="space-y-1">
                                 {idea.risks.map((risk, i) => (
                                     <li key={i} className="text-body-medium text-ink-secondary flex items-start gap-2">
@@ -282,14 +282,14 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                         busy={isParsing}
                         accept=".txt,.md,.json,.pdf"
                         ariaLabel="Upload resume file"
-                        title="Upload your Resume"
+                        title="Upload your resume"
                         busyTitle="Reading file…"
                         hint="Drag & drop or click to browse"
                         badges={<ResumeBadges />}
                     />
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-glass-edge"></div></div>
-                        <div className="relative flex justify-center text-xs uppercase">
+                        <div className="relative flex justify-center text-xs">
                             <span className="bg-surface-panel px-3 text-ink-muted">Or paste text</span>
                         </div>
                     </div>
@@ -304,9 +304,9 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     <button
                         onClick={handleGenerate}
                         disabled={!resumeText.trim()}
-                        className="w-full py-3 bg-accent hover:bg-accent-deep text-on-accent font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none uppercase tracking-wider text-sm flex items-center justify-center gap-2"
+                        className="w-full py-3 bg-accent hover:bg-accent-deep text-on-accent font-semibold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none text-sm flex items-center justify-center gap-2"
                     >
-                        <IconSparkles size={16} /> Generate Startup Ideas
+                        <IconSparkles size={16} /> Generate startup ideas
                     </button>
                 </div>
             )}
@@ -318,7 +318,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                         {ideasDrafted > 0 ? (
                             <StreamLine text={`Drafted ${ideasDrafted} of 5 ideas…`} />
                         ) : (
-                            <p className="text-ink-muted text-caption-1-regular">Analyzing your resume and market fit — this can take up to a minute.</p>
+                            <p className="text-ink-muted text-caption-1-regular">Analyzing your resume and market fit. This can take up to a minute.</p>
                         )}
                     </div>
                     <div className="w-full max-w-xs space-y-3">
@@ -333,22 +333,22 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                 <Reveal className="space-y-6">
                     {restoredFromSaved && (
                         <p className="text-caption-1-regular text-accent-ink bg-accent-soft border border-glass-edge-accent rounded-lg px-3 py-2">
-                            Restored from your saved dashboards for this exact resume — no new AI calls were made.
+                            Restored from your saved dashboards for this exact resume. No new AI calls were made.
                         </p>
                     )}
                     {authStatus !== 'disabled' && !plansLoading && result.topThree.length > 0 && (
                         <button
                             onClick={() => void handleSaveDashboard()}
                             disabled={saved}
-                            className="w-full py-2.5 border border-glass-edge-accent bg-accent-soft/40 hover:bg-accent-soft disabled:opacity-50 disabled:cursor-default rounded-lg text-xs font-semibold uppercase tracking-wider text-accent-ink transition-colors motion-reduce:transition-none"
+                            className="w-full py-2.5 border border-glass-edge-accent bg-accent-soft/40 hover:bg-accent-soft disabled:opacity-50 disabled:cursor-default rounded-lg text-xs font-semibold text-accent-ink transition-colors motion-reduce:transition-none"
                         >
                             {saved ? 'Saved to your activity' : 'Save this dashboard'}
                         </button>
                     )}
                     {/* Founder profile */}
                     <StatTile className="p-4">
-                        <h3 className="text-caption-1-semibold text-accent-ink uppercase tracking-wider mb-2 flex items-center gap-2">
-                            <IconTarget size={14} /> Founder Profile
+                        <h3 className="text-caption-1-semibold text-accent-ink mb-2 flex items-center gap-2">
+                            <IconTarget size={14} /> Founder profile
                         </h3>
                         {result.founderProfile.summary && (
                             <p className="text-ink-secondary text-body-medium leading-relaxed mb-3">{result.founderProfile.summary}</p>
@@ -356,25 +356,25 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                         <div className="grid md:grid-cols-2 gap-3">
                             {result.founderProfile.coreSkills.length > 0 && (
                                 <div>
-                                    <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-1.5">Core skills</p>
+                                    <p className="text-caption-1-regular text-ink-muted mb-1.5">Core skills</p>
                                     <Chips items={result.founderProfile.coreSkills} className="bg-surface-hover text-ink-secondary border-glass-edge" />
                                 </div>
                             )}
                             {result.founderProfile.unfairAdvantages.length > 0 && (
                                 <div>
-                                    <p className="text-caption-2-regular text-exposure-low uppercase tracking-wider mb-1.5">Unfair advantages</p>
+                                    <p className="text-caption-1-regular text-exposure-low mb-1.5">Unfair advantages</p>
                                     <Chips items={result.founderProfile.unfairAdvantages} className="bg-exposure-low/[0.06] text-ink-secondary border-exposure-low/20" />
                                 </div>
                             )}
                             {result.founderProfile.domains.length > 0 && (
                                 <div>
-                                    <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-1.5">Domains</p>
+                                    <p className="text-caption-1-regular text-ink-muted mb-1.5">Domains</p>
                                     <Chips items={result.founderProfile.domains} className="bg-surface-hover text-ink-secondary border-glass-edge" />
                                 </div>
                             )}
                             {result.founderProfile.gaps.length > 0 && (
                                 <div>
-                                    <p className="text-caption-2-regular text-exposure-mid uppercase tracking-wider mb-1.5">Gaps to watch</p>
+                                    <p className="text-caption-1-regular text-exposure-mid mb-1.5">Gaps to watch</p>
                                     <Chips items={result.founderProfile.gaps} className="bg-exposure-mid/[0.06] text-ink-secondary border-exposure-mid/20" />
                                 </div>
                             )}
@@ -385,12 +385,12 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     {result.ideas.length > 1 && (
                         <div className="rounded-xl border border-glass-edge overflow-hidden">
                             <div className="px-4 py-2.5 bg-surface-tint border-b border-glass-edge">
-                                <h3 className="text-caption-1-semibold text-ink-secondary uppercase tracking-wider">Idea Comparison</h3>
+                                <h3 className="text-caption-1-semibold text-ink-secondary">Idea comparison</h3>
                             </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
-                                        <tr className="text-caption-2-regular text-ink-muted uppercase tracking-wider">
+                                        <tr className="text-caption-1-regular text-ink-muted">
                                             <th className="text-left font-medium px-4 py-2">#</th>
                                             <th className="text-left font-medium px-4 py-2">Idea</th>
                                             <th className="text-center font-medium px-3 py-2">Fit</th>
@@ -408,7 +408,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                                 <td className="px-3 py-2.5 text-center text-accent-ink tabular-nums">{idea.revenuePotentialScore}</td>
                                                 <td className="px-3 py-2.5 text-center text-exposure-mid tabular-nums">{idea.difficultyScore}</td>
                                                 <td className="px-4 py-2.5 text-center">
-                                                    <span className={`px-2 py-0.5 rounded text-caption-2-semibold uppercase tracking-wider border ${recommendationClass(idea.recommendation)}`}>
+                                                    <span className={`px-2 py-0.5 rounded text-caption-1-semibold border ${recommendationClass(idea.recommendation)}`}>
                                                         {idea.recommendation}
                                                     </span>
                                                 </td>
@@ -422,8 +422,8 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
 
                     {/* Ranked ideas */}
                     <div className="space-y-3">
-                        <h3 className="text-caption-1-semibold text-ink-secondary uppercase tracking-wider flex items-center gap-2">
-                            <IconTrendingUp size={14} className="text-accent-ink" /> Ranked Startup Ideas
+                        <h3 className="text-caption-1-semibold text-ink-secondary flex items-center gap-2">
+                            <IconTrendingUp size={14} className="text-accent-ink" /> Ranked startup ideas
                         </h3>
                         <div className="grid md:grid-cols-2 gap-3 items-start">
                             {result.ideas.map((idea, i) => (
@@ -442,8 +442,8 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     {/* Top 3 execution plans */}
                     {result.topThree.length > 0 && (
                         <div className="space-y-3">
-                            <h3 className="text-caption-1-semibold text-ink-secondary uppercase tracking-wider flex items-center gap-2">
-                                <IconRocket size={14} className="text-accent-ink" /> Top 3 · Execution Plans
+                            <h3 className="text-caption-1-semibold text-ink-secondary flex items-center gap-2">
+                                <IconRocket size={14} className="text-accent-ink" /> Top 3 · Execution plans
                             </h3>
                             {result.topThree.map((plan, i) => (
                                 <StatTile key={i} className="p-4 space-y-3">
@@ -456,13 +456,13 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                     </div>
                                     {plan.techStack.length > 0 && (
                                         <div>
-                                            <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-1.5">Recommended stack</p>
+                                            <p className="text-caption-1-regular text-ink-muted mb-1.5">Recommended stack</p>
                                             <Chips items={plan.techStack} className="bg-surface-hover text-ink-secondary border-glass-edge" />
                                         </div>
                                     )}
                                     {plan.firstCustomers.length > 0 && (
                                         <div>
-                                            <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-1.5">First customers to target</p>
+                                            <p className="text-caption-1-regular text-ink-muted mb-1.5">First customers to target</p>
                                             <ul className="space-y-1">
                                                 {plan.firstCustomers.map((c, j) => (
                                                     <li key={j} className="text-body-medium text-ink-secondary flex items-start gap-2">
@@ -474,7 +474,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                                     )}
                                     {plan.outreachScript && (
                                         <div>
-                                            <p className="text-caption-2-regular text-ink-muted uppercase tracking-wider mb-1.5">Outreach script</p>
+                                            <p className="text-caption-1-regular text-ink-muted mb-1.5">Outreach script</p>
                                             <p className="text-body-medium text-ink-secondary leading-relaxed whitespace-pre-line bg-ground/40 border border-glass-edge rounded-lg p-3">{plan.outreachScript}</p>
                                         </div>
                                     )}
@@ -487,8 +487,8 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     {/* Start here */}
                     {result.startHere && (
                         <div className="p-5 bg-accent-soft/40 border border-glass-edge-accent rounded-xl">
-                            <h3 className="text-accent-ink font-semibold uppercase tracking-wider text-xs mb-2 flex items-center gap-2">
-                                <IconCheck size={14} /> Start Here
+                            <h3 className="text-accent-ink font-semibold text-xs mb-2 flex items-center gap-2">
+                                <IconCheck size={14} /> Start here
                             </h3>
                             <p className="text-ink-secondary text-body-medium leading-relaxed">{result.startHere}</p>
                         </div>
@@ -498,7 +498,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                         onClick={() => setStep('input')}
                         className="w-full py-3 border border-glass-edge hover:bg-surface-hover rounded-lg text-body-medium text-ink-muted transition-colors motion-reduce:transition-none"
                     >
-                        New Analysis
+                        New analysis
                     </button>
                 </Reveal>
             )}
@@ -506,7 +506,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
             {step === 'error' && (
                 <div className="flex flex-col items-center justify-center text-center space-y-4 py-8">
                     <IconAlertTriangle size={40} className="text-exposure-high" />
-                    <h3 className="text-title-3-semibold text-ink">Could Not Generate Ideas</h3>
+                    <h3 className="text-title-3-semibold text-ink">Could not generate ideas</h3>
                     <p className="text-ink-muted text-body-medium max-w-xs">{errorMessage}</p>
                     {/quota|rate limit/i.test(errorMessage) && (
                         <div className="p-3 bg-surface-tint rounded-lg border border-exposure-mid/20 text-caption-1-regular text-exposure-mid text-left max-w-sm">

@@ -40,13 +40,13 @@ export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) =
 
         {(result.resources?.length > 0 || (result.courses?.length ?? 0) > 0) && (
             <div data-print-card className="bg-surface-tint border border-glass-edge rounded-xl p-5">
-                <h3 className="text-accent-ink text-caption-1-semibold uppercase tracking-wider mb-3 flex items-center gap-2 print:text-black">
-                    <IconBook size={14} /> Recommended Resources
+                <h3 className="text-accent-ink text-caption-1-semibold mb-3 flex items-center gap-2 print:text-black">
+                    <IconBook size={14} /> Recommended resources
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {(result.courses?.length ?? 0) > 0 && (
                         <div className="md:col-span-2">
-                            <p className="text-ink-muted text-caption-1-medium mb-1 print:text-black">Courses & Certifications</p>
+                            <p className="text-ink-muted text-caption-1-medium mb-1 print:text-black">Courses & certifications</p>
                             <ul className="space-y-2">
                                 {result.courses!.map((course, j) => (
                                     <li key={j} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 print:text-black">
@@ -82,10 +82,10 @@ export const RoadmapReport: React.FC<{ result: RoadmapResult }> = ({ result }) =
 
         {result.successMetrics?.length > 0 && (
             <div data-print-card className="bg-exposure-mid/[0.03] border border-exposure-mid/15 rounded-xl p-5">
-                <h3 className="text-exposure-mid text-caption-1-semibold uppercase tracking-wider mb-1 flex items-center gap-2 print:text-black">
-                    <IconAward size={14} /> Success Milestones
+                <h3 className="text-exposure-mid text-caption-1-semibold mb-1 flex items-center gap-2 print:text-black">
+                    <IconAward size={14} /> Success milestones
                 </h3>
-                <p className="text-caption-2-regular text-ink-muted mb-3 print:text-black">Role-specific targets for this transition</p>
+                <p className="text-caption-1-regular text-ink-muted mb-3 print:text-black">Role-specific targets for this transition</p>
                 <ul className="text-ink-secondary text-body-medium space-y-2 print:text-black">
                     {result.successMetrics.map((item, i) => (
                         <li key={i} className="flex items-start gap-2">

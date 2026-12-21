@@ -14,7 +14,7 @@ export const ScenarioReport: React.FC<{ result: ScenarioResult }> = ({ result })
 
         {result.keyChanges?.length > 0 && (
             <div className="space-y-3">
-                <h4 className="text-caption-1-semibold text-accent-ink uppercase tracking-wider print:text-black">Key Shifts</h4>
+                <h4 className="text-caption-1-semibold text-accent-ink print:text-black">Key shifts</h4>
                 <div className="space-y-2">
                     {result.keyChanges.map((change, i) => (
                         <div key={i} data-print-card className="flex items-center gap-3 p-3 rounded-lg bg-surface-tint border border-glass-edge">

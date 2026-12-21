@@ -69,7 +69,9 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
                     showBar
                     aria-label={label}
                     data-testid="panel-drawer"
-                    className="h-[calc(100dvh-var(--safe-top)-1rem)] bg-ground bg-[linear-gradient(var(--color-surface-panel),var(--color-surface-panel))] border-glass-edge-strong"
+                    // Frosted (Iteration 2, Step 4): the panel glass over a 24px blur, so the map behind
+                    // reads as colour only, never as text (it was a solid fill since 826776b).
+                    className="h-[calc(100dvh-var(--safe-top)-1rem)] bg-surface-panel backdrop-blur-xl border-glass-edge-strong"
                 >
                     <div className="flex min-h-0 flex-1 flex-col pt-3">{children}</div>
                 </DrawerPopup>

@@ -91,8 +91,8 @@ describe('every displayed % is the exact mean of whole hundredths, rounded once,
             const doc = render(job, occupation);
             expect(doc.querySelector('[data-testid="risk-value"]')!.textContent, job.title).toBe(`${expectedPct(job.tasks.map((t) => t.aiCapabilityScore))}%`);
             expect(doc.querySelector('[data-testid="human-value"]')!.textContent, job.title).toBe(`${expectedPct(job.tasks.map((t) => t.humanCriticalityScore))}%`);
-            const chips = [...doc.querySelectorAll('div')].map((d) => d.textContent ?? '').filter((t) => /^\d+% (AI EXPOSURE|HUMAN)$/.test(t));
-            const expected = job.tasks.flatMap((t) => [`${hundredths(t.aiCapabilityScore)}% AI EXPOSURE`, `${hundredths(t.humanCriticalityScore)}% HUMAN`]);
+            const chips = [...doc.querySelectorAll('div')].map((d) => d.textContent ?? '').filter((t) => /^\d+% (AI Exposure|human)$/.test(t));
+            const expected = job.tasks.flatMap((t) => [`${hundredths(t.aiCapabilityScore)}% AI Exposure`, `${hundredths(t.humanCriticalityScore)}% human`]);
             expect(chips.sort(), job.title).toEqual(expected.sort());
             checked++;
         }

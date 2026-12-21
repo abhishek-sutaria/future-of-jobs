@@ -13,7 +13,7 @@ const Tile: React.FC<{ icon: React.ReactNode; label: string; value: React.ReactN
         </div>
         <div className="min-w-0">
             <div className="text-2xl font-bold text-white tabular-nums leading-none">{value}</div>
-            <div className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider mt-1">{label}</div>
+            <div className="text-xs text-gray-400 font-semibold mt-1">{label}</div>
         </div>
     </div>
 );
@@ -47,7 +47,7 @@ export const StatTiles: React.FC<{ stats: PortfolioStats; riskScale: RiskScale }
                 <RadialGauge value={stats.averageRisk} label="AI Exposure" size={96} color={RISK_BAND_COLORS[riskBand(stats.averageRisk, riskScale)]} />
             ) : (
                 <div className="text-center py-2">
-                    <div className="text-[11px] uppercase text-gray-400 font-semibold tracking-wider">Portfolio AI Exposure</div>
+                    <div className="text-xs text-gray-400 font-semibold">Portfolio AI Exposure</div>
                     <div className="text-xs text-gray-400 italic mt-1">Save a scored role to see this</div>
                 </div>
             )}

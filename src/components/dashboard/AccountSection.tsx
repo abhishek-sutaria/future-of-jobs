@@ -49,7 +49,7 @@ export const AccountSection: React.FC = () => {
                     </p>
                     <button
                         onClick={() => void signOut()}
-                        className="mt-3 px-3 py-2 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-gray-300 transition-colors min-h-[36px]"
+                        className="mt-3 px-3 py-2 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/10 text-xs font-semibold text-gray-300 transition-colors min-h-[36px]"
                     >
                         Sign out
                     </button>
@@ -74,13 +74,13 @@ export const AccountSection: React.FC = () => {
                         <button
                             type="submit"
                             disabled={busy || !email.trim()}
-                            className="px-4 py-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold uppercase tracking-wider text-indigo-300 transition-colors min-h-[36px]"
+                            className="px-4 py-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-indigo-300 transition-colors min-h-[36px]"
                         >
                             {busy ? 'Sending…' : 'Keep my activity'}
                         </button>
                     </form>
-                    <p className="mt-2 text-[11px] text-gray-400">
-                        No password — we’ll email a one-click link. Nothing happens until you actually
+                    <p className="mt-2 text-xs text-gray-400">
+                        No password: we’ll email a one-click link. Nothing happens until you
                         click it, so typing someone else’s email can’t get into their account.
                     </p>
                 </>
@@ -94,7 +94,7 @@ export const AccountSection: React.FC = () => {
                 <>
                     <p className="text-sm text-white font-medium">Accounts aren’t set up for this build</p>
                     <p className="text-xs text-gray-400 mt-1">
-                        Everything still works — your activity just isn’t saved between visits. See
+                        Everything still works. Your activity isn’t saved between visits. See
                         README “Individual user activity” to enable it.
                     </p>
                 </>
@@ -108,7 +108,7 @@ export const AccountSection: React.FC = () => {
                         <button
                             onClick={() => setConfirmingDelete(true)}
                             disabled={totalSaved === 0}
-                            className="px-3 py-2 rounded-lg border border-red-500/25 bg-red-500/[0.06] hover:bg-red-500/15 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold uppercase tracking-wider text-red-300 transition-colors min-h-[36px]"
+                            className="px-3 py-2 rounded-lg border border-red-500/25 bg-red-500/[0.06] hover:bg-red-500/15 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-semibold text-red-300 transition-colors min-h-[36px]"
                         >
                             Delete my saved data
                         </button>
@@ -120,13 +120,13 @@ export const AccountSection: React.FC = () => {
                             <button
                                 onClick={() => void handleDelete()}
                                 disabled={busy}
-                                className="px-3 py-2 rounded-lg border border-red-500/40 bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold uppercase tracking-wider text-red-200 transition-colors min-h-[36px]"
+                                className="px-3 py-2 rounded-lg border border-red-500/40 bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-200 transition-colors min-h-[36px]"
                             >
                                 {busy ? 'Deleting…' : 'Yes, delete'}
                             </button>
                             <button
                                 onClick={() => setConfirmingDelete(false)}
-                                className="px-3 py-2 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-gray-300 transition-colors min-h-[36px]"
+                                className="px-3 py-2 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/10 text-xs font-semibold text-gray-300 transition-colors min-h-[36px]"
                             >
                                 Cancel
                             </button>
@@ -137,10 +137,10 @@ export const AccountSection: React.FC = () => {
                         Claude API key" to a student who never entered one
                         re-raises exactly the "do I need to buy an API key?"
                         worry this app just removed. */}
-                    <p className="mt-2 text-[11px] text-gray-400">
+                    <p className="mt-2 text-xs text-gray-400">
                         If you’ve entered a Claude API key for re-scoring, it stays in this browser
                         only and is never part of your account. Résumé text is never uploaded or
-                        stored — only the reports you explicitly save.
+                        stored. Only the reports you save.
                     </p>
                 </div>
             )}

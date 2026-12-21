@@ -86,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
             {/* Plain text on the ground, no box. A phone held upright has no room beside
                 the dock: the title is on the loading screen, and here for screen readers. */}
             <div className="min-w-0 flex items-center gap-3 max-sm:sr-only">
-                <h1 className="font-heading text-lg tall:text-xl font-semibold text-ink whitespace-nowrap tracking-tight [text-shadow:0_1px_12px_color-mix(in_srgb,var(--color-ground)_85%,transparent)]">
+                <h1 className="font-heading text-lg tall:text-xl font-semibold text-ink whitespace-nowrap tracking-wide [text-shadow:0_1px_12px_color-mix(in_srgb,var(--color-ground)_85%,transparent)]">
                     AI &amp; Future of Work
                 </h1>
                 {/* Only while your own re-score runs (Help > Re-score AI). */}

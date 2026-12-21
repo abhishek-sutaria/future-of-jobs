@@ -23,7 +23,7 @@ const ALL_STEPS: Step[] = [
     },
     {
         target: 'tour-slider',
-        title: 'Number of Jobs',
+        title: 'Timeline Slider',
         description: 'Drag from 2025 to 2035. Peak height is the number of jobs (BLS).',
         padding: 14,
     },
