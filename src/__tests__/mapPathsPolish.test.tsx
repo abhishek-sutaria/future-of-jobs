@@ -348,8 +348,17 @@ describe('the Help menu', () => {
     const mount = async () => {
         await render(<HelpMenu {...props} />);
     };
-    // The menu moves focus to its first item a frame or so after it opens.
-    const frames = () => act(async () => { await new Promise((r) => setTimeout(r, 120)); });
+    // The menu moves focus to its first item in a requestAnimationFrame loop after it opens
+    // (HelpMenu's open effect). Keys sent before that land on <body>, which the menu never
+    // sees: that race made the Esc and Tab tests flaky. So wait, frame by frame, until an
+    // item really has focus, and say so if it never does.
+    const onItem = () => document.activeElement?.getAttribute('role') === 'menuitem';
+    const frames = async () => {
+        for (let i = 0; i < 30 && !onItem(); i++) {
+            await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
+        }
+        expect(onItem(), 'a menu item has focus').toBe(true);
+    };
     const button = () => testid('help-menu-button')!;
 
     it('is closed to start, with the right aria on its button', async () => {
@@ -404,6 +413,7 @@ describe('the Help menu', () => {
     it('Esc closes it, gives focus back to the button, and nothing else sees the key', async () => {
         await mount();
         await click(button());
+        await frames();
         const outer = vi.fn();
         document.addEventListener('keydown', outer);
         await key(document.activeElement!, 'Escape');
@@ -457,6 +467,7 @@ describe('the Help menu', () => {
     it('Tab out of the menu closes it', async () => {
         await mount();
         await click(button());
+        await frames();
         await key(document.activeElement!, 'Tab');
         expect(q('[role="menu"]')).toBeNull();
     });
