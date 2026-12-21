@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useStore } from '../store';
 import { IntroModal } from './IntroModal';
 import { InstallTip } from './InstallTip';
@@ -25,13 +25,20 @@ import { WorldBar } from './WorldBar';
 import { PathsCardHost } from './mapPaths/PathsHosts';
 import { useWorldStore } from '../worldStore';
 import { ErrorBoundary } from './ErrorBoundary';
-import { GuidedTour } from './GuidedTour';
 import { toast } from './ui/Toast';
 import { IconInfo } from './ui/Icons';
 import { Z } from '../config/layers';
 
 // Loaded on first open. Its Career Paths card quotes the paths card's button,
 // which must stay out of the main bundle (audit T72).
+const GuidedTour = React.lazy(() => import('./GuidedTour').then((m) => ({ default: m.GuidedTour })));
+
+/** True from the first time the tour starts. */
+function useTourStarted(active: boolean): boolean {
+    const [started, setStarted] = useState(active);
+    if (active && !started) setStarted(true);
+    return started;
+}
 const StudentGuideModal = React.lazy(() => import('./Modals/StudentGuideModal').then((m) => ({ default: m.StudentGuideModal })));
 
 interface UIProps {
@@ -67,6 +74,8 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
     // IntroModal no longer opens on its own (the landing is the first screen); Help reopens it.
     const [showIntro, setShowIntro] = useState(false);
     const [tourActive, setTourActive] = useState(false);
+    // Mounted from the first start on, so a later start finds it loaded.
+    const tourStarted = useTourStarted(tourActive);
     const [roleFilterOpen, setRoleFilterOpen] = useState(false);
     // Phone chrome: a narrow or a short screen (a phone on its side).
     const isMobile = useIsCompact();
@@ -356,7 +365,12 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
             <StartupIdeasModal isOpen={showStartupIdeasModal} onClose={() => setShowStartupIdeasModal(false)} />
             {mapView === 'globe' && <Legend />}
             <InstallTip />
-            <GuidedTour isActive={tourActive} onClose={() => setTourActive(false)} />
+            {/* Help > Take the tour: its own chunk (the kit Product Tour uses motion), loaded on the first start. */}
+            {tourStarted && (
+                <Suspense fallback={null}>
+                    <GuidedTour isActive={tourActive} onClose={() => setTourActive(false)} />
+                </Suspense>
+            )}
         </div>
     );
 };

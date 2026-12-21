@@ -1,13 +1,18 @@
+import React, { Suspense, useEffect, useState } from 'react';
 import { UI } from '../../config/constants';
-import { Toaster, toast as stackToast } from '../kit/AnimatedToastStack';
+import { toast as stackToast } from '../kit/support/beui/animated-toast-stack/toast-store';
 
 /**
  * The app's toasts (revamp Step 5): the same `toast.info/success/error/warning(message)` calls, the same
  * messages at the same moments, shown by the kit's beUI Animated Toast Stack (`kit/AnimatedToastStack`).
  * Each toast has a close button ("Dismiss" to a screen reader, as before) and closes after
- * UI.TOAST_DURATION_MS. The stack's polite live region reads every new toast out, and it is mounted
- * before the first toast, so the first one is announced too. Bottom right, clear of the safe areas
- * of the installed phone app.
+ * UI.TOAST_DURATION_MS. The stack's polite live region reads every new toast out. Bottom right, clear of
+ * the safe areas of the installed phone app.
+ *
+ * The calls go to the stack's own store (plain TypeScript, in the main bundle). The stack itself uses
+ * motion, which the main bundle does not carry (kitChunk.ts), so it loads as its own chunk as soon as the
+ * app mounts, before any toast can fire in practice; a toast fired before it arrives waits in the store and
+ * shows (and is read out) when it does.
  */
 type Kind = 'info' | 'success' | 'error' | 'warning';
 
@@ -26,17 +31,28 @@ export const toast = {
 const OFFSET = { bottom: 'calc(1.5rem + var(--safe-bottom))', right: 'calc(1.5rem + var(--safe-right))', left: 'calc(1rem + var(--safe-left))', top: 'calc(1rem + var(--safe-top))' };
 const PHONE_OFFSET = { bottom: 'calc(1.5rem + var(--safe-bottom))', right: 'calc(1rem + var(--safe-right))', left: 'calc(1rem + var(--safe-left))', top: 'calc(1rem + var(--safe-top))' };
 
+const Toaster = React.lazy(() => import('../kit/AnimatedToastStack').then((m) => ({ default: m.Toaster })));
+
 export function ToastContainer() {
+    // Mount (and so fetch) the stack right after the app's first paint.
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+        const id = window.setTimeout(() => setOn(true), 0);
+        return () => window.clearTimeout(id);
+    }, []);
+    if (!on) return null;
     return (
-        <Toaster
-            position="bottom-right"
-            offset={OFFSET}
-            mobileOffset={PHONE_OFFSET}
-            duration={UI.TOAST_DURATION_MS}
-            closeButton
-            richColors
-            hotkey={[]}
-            labels={{ dismiss: 'Dismiss' }}
-        />
+        <Suspense fallback={null}>
+            <Toaster
+                position="bottom-right"
+                offset={OFFSET}
+                mobileOffset={PHONE_OFFSET}
+                duration={UI.TOAST_DURATION_MS}
+                closeButton
+                richColors
+                hotkey={[]}
+                labels={{ dismiss: 'Dismiss' }}
+            />
+        </Suspense>
     );
 }
