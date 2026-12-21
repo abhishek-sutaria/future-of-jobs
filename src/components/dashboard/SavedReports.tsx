@@ -15,8 +15,8 @@ import { DataTable } from '../kit/DataTable';
 // Kind chips are one neutral style (Iteration 2, Step 4): green, amber and red mean AI Exposure
 // levels everywhere else, so the icon alone tells the kinds apart.
 const KIND_META: Record<ArtifactKind, { label: string; icon: React.ReactNode; color: string }> = {
-    scenario: { label: 'Day in the Life', icon: <IconSparkles size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
-    roadmap: { label: 'Career Roadmap', icon: <IconTarget size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
+    scenario: { label: 'Scenario', icon: <IconSparkles size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
+    roadmap: { label: 'Roadmap', icon: <IconTarget size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
     startup_ideas: { label: 'Startup Ideas', icon: <IconRocket size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
     skills_analysis: { label: 'My Skills', icon: <IconShield size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
 };

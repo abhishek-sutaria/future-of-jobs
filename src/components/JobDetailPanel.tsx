@@ -510,7 +510,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                         <IconAlertTriangle size={14} /> AI Exposure
                                     </h3>
                                     <p className="text-caption-1-regular text-ink-muted leading-relaxed">
-                                        GenAI can handle much of these tasks.
+                                        GenAI can handle much of each of these tasks.
                                     </p>
                                     {emptyNote}
                                 </div>
