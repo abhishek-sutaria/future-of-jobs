@@ -552,3 +552,7 @@ canvas {
   .year-scrub .tms-tick { top: 4px; }
   .year-scrub .tms-mark { top: 0; height: 22px; }
 }
+/* Revamp Step 5: on a touch screen the slim ruler still takes a 44px-tall touch (9px above and below, unseen). */
+@media (max-height: 480px) and (pointer: coarse) {
+  .year-scrub .tms-ruler::after { content: ''; position: absolute; inset: -9px 0; }
+}

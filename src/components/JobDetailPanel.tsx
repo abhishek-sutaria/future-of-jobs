@@ -506,7 +506,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                                         <button
                                                             onClick={() => setUpskillTarget({ name: task.name, mode: 'defend', riskPercent: task.aiCapabilityScore * 100 })}
                                                             title="Move from performing this task to owning the judgment around it"
-                                                            className="inline-flex items-center max-md:min-h-[44px] text-caption-2-semibold text-accent-ink hover:text-ink uppercase tracking-wider underline decoration-accent-ink/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
+                                                            className="inline-flex items-center max-md:min-h-[44px] pointer-coarse:min-h-[44px] text-caption-2-semibold text-accent-ink hover:text-ink uppercase tracking-wider underline decoration-accent-ink/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
                                                         >
                                                             Defend this task
                                                         </button>
@@ -566,7 +566,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                                         <button
                                                             onClick={() => setUpskillTarget({ name: task.name, mode: 'build', riskPercent: task.aiCapabilityScore * 100 })}
                                                             title="Deepen this into a durable advantage"
-                                                            className="inline-flex items-center max-md:min-h-[44px] text-caption-2-semibold text-exposure-low hover:text-ink uppercase tracking-wider underline decoration-exposure-low/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
+                                                            className="inline-flex items-center max-md:min-h-[44px] pointer-coarse:min-h-[44px] text-caption-2-semibold text-exposure-low hover:text-ink uppercase tracking-wider underline decoration-exposure-low/30 hover:decoration-ink underline-offset-2 transition-colors motion-reduce:transition-none"
                                                         >
                                                             Build on this
                                                         </button>
