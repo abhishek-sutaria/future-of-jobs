@@ -11,6 +11,8 @@
  * - `font-sans` -> `font-body` (Inter).
  * - `motion-reduce:transition-none` added after every CSS transition.
  * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
+ * - On touch screens the text input reaches the field's full height (`pointer-coarse:-my-3 pointer-coarse:py-3`, revamp
+ *   Step 5), so a tap anywhere on the 44px field lands on it; the layout does not move.
  */
 /* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/base/input/input.tsx ---- */
@@ -171,7 +173,7 @@ const inputStyles = sortCx({
   leftSection: "flex flex-1 items-center gap-0.5 min-w-0",
 
   input: [
-    "min-w-0 flex-1 bg-transparent border-0 outline-none p-0 m-0",
+    "min-w-0 flex-1 bg-transparent border-0 outline-none p-0 m-0 pointer-coarse:-my-3 pointer-coarse:py-3",
     "font-body text-body-regular text-text-primary",
     "placeholder:text-text-tertiary",
     "focus:placeholder:text-text-primary",

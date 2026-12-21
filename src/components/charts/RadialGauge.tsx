@@ -44,11 +44,12 @@ export const RadialGauge: React.FC<RadialGaugeProps> = ({ value, label, sublabel
                     className="transition-all duration-1000 ease-out motion-reduce:transition-none"
                 />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            {/* The text stays inside the ring: at the dashboard's 96px size the one-line label ran over the stroke on phones. */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ padding: strokeWidth + 4 }}>
                 <span className="text-2xl font-bold text-ink drop-shadow-md">
                     {percentOf(value)}%
                 </span>
-                <span className="text-caption-2-regular text-ink-muted uppercase tracking-widest font-bold mt-1">
+                <span className="text-caption-2-regular text-ink-muted uppercase tracking-wider font-bold mt-1 leading-tight">
                     {label}
                 </span>
                 {sublabel && (

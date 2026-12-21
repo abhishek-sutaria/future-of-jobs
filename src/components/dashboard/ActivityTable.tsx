@@ -63,7 +63,7 @@ export const ActivityTable: React.FC<ActivityTableProps> = ({ rows, variant, onO
                 <>
                     <button
                         onClick={() => onOpenJob(row.jobId, row.jobTitle)}
-                        className="text-gray-200 hover:text-white font-medium text-left"
+                        className="relative text-gray-200 hover:text-white font-medium text-left pointer-coarse:after:absolute pointer-coarse:after:-inset-y-[13px] pointer-coarse:after:-inset-x-1"
                     >
                         {row.jobTitle}
                     </button>
@@ -96,7 +96,7 @@ export const ActivityTable: React.FC<ActivityTableProps> = ({ rows, variant, onO
                 <button
                     onClick={() => onRemove?.(row.jobId, row.jobTitle)}
                     aria-label={`Remove ${row.jobTitle}`}
-                    className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors motion-reduce:transition-none"
+                    className="relative w-7 h-7 flex items-center justify-center rounded-lg pointer-coarse:after:absolute pointer-coarse:after:-inset-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors motion-reduce:transition-none"
                 >
                     <IconTrash size={13} />
                 </button>

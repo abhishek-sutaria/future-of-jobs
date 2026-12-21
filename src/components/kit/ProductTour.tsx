@@ -24,6 +24,8 @@
  *   position is clamped inside the safe areas too (installed phone app).
  * - `motion-reduce:transition-none` added after the progress dots' CSS transition.
  * - useTour (its localStorage "seen" flag) is removed: the app opens the tour only from Help > Take the tour.
+ * - A target is scrolled to only when it is off screen, and only as far as needed ("nearest", not "center"): centring a
+ *   header button scrolled the whole app sideways on a phone.
  */
 /* ---- source file: 21st.dev/r/laziekiki/product-tour (src/components/ui/product-tour.tsx) ---- */
 "use client";
@@ -149,7 +151,11 @@ export function Tour({
     };
 
     const el = step?.target ? (document.querySelector(step.target) as HTMLElement | null) : null;
-    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center", inline: "center" });
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const inView = r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+      if (!inView) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "nearest" });
+    }
 
     measure();
     const settle = window.setTimeout(measure, reduce ? 0 : 320);

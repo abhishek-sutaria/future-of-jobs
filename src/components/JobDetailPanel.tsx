@@ -366,7 +366,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     <button
                                         onClick={(e) => { e.stopPropagation(); onShowMethodology(); }}
                                         aria-label="View methodology"
-                                        className="shrink-0"
+                                        className="relative shrink-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-[17px]"
                                     >
                                         <IconInfo size={10} className="text-ink-muted hover:text-accent-ink" />
                                     </button>

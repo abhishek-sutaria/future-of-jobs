@@ -11,6 +11,7 @@
  * - Icons: '@remixicon/react' replaced by ./support/icons (same Remix Icon path data), as in Step 1.
  * - Colours, surfaces, edges and radii: unchanged class names; they resolve to FOJ tokens through src/design/boardui-bridge.css (dropdown-item-hover-background added there for its menu rows).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
+ * - The open/close chevron gets a 44px hit area on touch screens (`pointer-coarse:after:-inset-2.5`, revamp Step 5).
  */
 /* ---- source file: components/base/combobox/combobox.tsx ---- */
 "use client";
@@ -188,7 +189,7 @@ export function ComboBox<T extends object, M extends ComboBoxSelectionMode = "si
             <AriaButton
               className={({ isFocusVisible }) =>
                 cx(
-                  "-m-1 flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-text-secondary outline-none",
+                  "relative -m-1 flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-text-secondary outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5",
                   isFocusVisible && "ring-2 ring-border-focus-ring",
                 )
               }
