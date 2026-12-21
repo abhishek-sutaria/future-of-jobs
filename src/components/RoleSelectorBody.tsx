@@ -80,13 +80,13 @@ export function RoleFilterChrome({
             <div className="p-4 border-b border-gray-700/50 flex gap-2">
                 <button
                     onClick={onSelectAll}
-                    className="flex-1 px-3 py-2 pointer-coarse:min-h-11 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
+                    className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
                     Select All
                 </button>
                 <button
                     onClick={onClearAll}
-                    className="flex-1 px-3 py-2 pointer-coarse:min-h-11 bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold rounded-lg transition-colors"
+                    className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
                     Clear All
                 </button>

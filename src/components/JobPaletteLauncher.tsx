@@ -1,8 +1,9 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { RoleEntry } from '../utils/roles';
 import { useLandingStore } from './landing/landingStore';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RiSearchLine } from './kit/support/icons';
+import { onJobPaletteRequest } from '../utils/jobPalette';
 
 const JobCommandPalette = lazy(() => import('./JobCommandPalette').then((m) => ({ default: m.JobCommandPalette })));
 
@@ -14,11 +15,22 @@ export const PALETTE_TRIGGER_CLASS = '[&>button]:sr-only [&>button:focus-visible
  * chunk of its own, loaded on the first Cmd/Ctrl+K or the first press of its
  * screen-reader trigger, and it mounts already open. Until then this listens for
  * the keys and draws the same trigger. The landing is a first screen of its own:
- * the keys wait for the landscape, as the palette's do.
+ * the keys wait for the landscape, as the palette's do. The dock's Search
+ * button asks for it through utils/jobPalette (it loads it the first time, and
+ * opens the loaded one after that).
  */
 export const JobPaletteLauncher: React.FC<{ onSelectRole: (role: RoleEntry) => void }> = ({ onSelectRole }) => {
     const enabled = useLandingStore((s) => s.phase === 'off');
     const [wanted, setWanted] = useState(false);
+    // Each dock Search press after the palette has loaded opens it again.
+    const [openRequest, setOpenRequest] = useState(0);
+
+    const wantedRef = useRef(false);
+    useEffect(() => { wantedRef.current = wanted; }, [wanted]);
+    useEffect(() => onJobPaletteRequest(() => {
+        if (wantedRef.current) setOpenRequest((n) => n + 1);
+        else setWanted(true);
+    }), []);
 
     useEffect(() => {
         if (wanted || !enabled) return;
@@ -50,7 +62,7 @@ export const JobPaletteLauncher: React.FC<{ onSelectRole: (role: RoleEntry) => v
     return (
         <ErrorBoundary fallback={null}>
             <Suspense fallback={trigger}>
-                <JobCommandPalette onSelectRole={onSelectRole} defaultOpen />
+                <JobCommandPalette onSelectRole={onSelectRole} defaultOpen openRequest={openRequest} />
             </Suspense>
         </ErrorBoundary>
     );

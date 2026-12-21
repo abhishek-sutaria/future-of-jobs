@@ -475,8 +475,8 @@ describe('heights', () => {
             }
         }
         expect(Object.fromEntries(opposite)).toEqual(RECORDED_SURFACE_OPPOSITE);
-        // Under half a percent of a full-height hill.
-        expect(largest).toBeLessThan(0.0625);
+        // Under half a percent of a full-height hill (0.0625 when that was 12.5; iteration 2 scales every height by one factor).
+        expect(largest).toBeLessThan(STAGE_PEAK_HEIGHT * 0.005);
     });
 
     it('holds Waiters and Waitresses to their 2.0% growth, the case that showed the bug', () => {

@@ -106,12 +106,14 @@ describe('phone chrome', () => {
         const slim = parse(renderToStaticMarkup(<YearSlider />));
         expect(slim.body.textContent).toContain(caption);
         expect(slim.querySelector('[data-tour="tour-slider"]')!.getAttribute('title')).toBe(`Number of Jobs: ${caption}`);
-        expect(slim.querySelector('p.uppercase')!.parentElement!.className).toContain('[@media(max-height:480px)]:sr-only');
+        // Iteration 2: the caption is one line above the card on a desktop, and on phone chrome only for screen readers.
+        expect(slim.querySelector('[data-tour="tour-slider"] > p')!.className).toBe('sr-only');
+        expect(tall.querySelector('[data-tour="tour-slider"] > p')!.className).not.toContain('sr-only');
     });
 });
 
 describe('one header in every view', () => {
-    const props = { economyData: null, loadingEconomy: false, onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
     const header = async (view: 'globe' | 'map' | 'tasks') => {
         const { Header } = await import('../components/Header');
         useStore.setState({ mapView: view });
@@ -161,32 +163,39 @@ describe('one header in every view', () => {
         expect(read('components/Header.tsx')).toContain("'--header-h'");
     });
 
-    it('keeps Reset view out of the row of buttons on a desktop: it is in the search row', async () => {
+    it('puts Reset view in the dock on a desktop, right after Search (iteration 2, audit Section C)', async () => {
         useStore.setState({ mapView: 'globe', isDefaultView: false });
         useWorldStore.setState({ focusedFamily: 1, focusedContinent: null });
         const { Header } = await import('../components/Header');
         const box = await mount(<Header {...props} />);
         const reset = box.querySelector('[aria-label="Reset view"]')!;
         expect(reset).not.toBeNull();
-        expect(box.querySelector('[data-tour="tour-toggle"]')!.parentElement!.contains(reset)).toBe(false);
-        expect(box.querySelector('[data-tour="tour-search"]')!.parentElement!.contains(reset)).toBe(true);
+        const search = box.querySelector('[data-tour="tour-search"]')!;
+        expect(box.querySelector('[data-tour="tour-toggle"]')!.parentElement!.contains(reset)).toBe(true);
+        expect(search.nextElementSibling).toBe(reset);
     });
 
-    it('goes to phone chrome on a short screen: icon header, one row, Reset in it', async () => {
+    it('goes to phone chrome on a short screen: icon dock, one row, Reset beside the field picker', async () => {
         short = true;
         useStore.setState({ mapView: 'globe', isDefaultView: false });
         const { Header } = await import('../components/Header');
         const box = await mount(<Header {...props} />);
-        expect(box.querySelector('[aria-label="Take a guided tour"]')).not.toBeNull();
+        expect(box.querySelector('[data-testid="more-button"]')).not.toBeNull();
         expect(box.querySelector('[data-testid="help-menu-button"]')).toBeNull();
-        const reset = box.querySelector('[aria-label="Reset view"]');
-        expect(reset).not.toBeNull();
-        expect(box.querySelector('[data-tour="tour-toggle"]')!.parentElement!.contains(reset)).toBe(true);
-        expect(box.querySelector('header')!.className).toContain('[@media(max-height:480px)]:!flex-row');
+        // The dock is one row of icons; Reset view moved out of it, beside the field picker (WorldBar).
+        expect(box.querySelector('[aria-label="Reset view"]')).toBeNull();
+        expect(box.querySelector('[data-tour="tour-toggle"]')!.parentElement!.className).toContain('flex-nowrap');
+        expect(read('components/WorldBar.tsx')).toMatch(/<ResetViewButton placement="fields"/);
+        await act(async () => { mounted!.root.unmount(); });
+        mounted = null;
+        box.remove();
+        const { ResetViewButton } = await import('../components/ResetViewButton');
+        const fields = await mount(<ResetViewButton placement="fields" className="glass-control" />);
+        expect(fields.querySelector('[aria-label="Reset view"]')).not.toBeNull();
         // Inside a family or field the way back is Back and Esc, as on a phone.
         useWorldStore.setState({ focusedFamily: 1, focusedContinent: null });
         await act(async () => {});
-        expect(box.querySelector('[aria-label="Reset view"]')).toBeNull();
+        expect(fields.querySelector('[aria-label="Reset view"]')).toBeNull();
     });
 });
 

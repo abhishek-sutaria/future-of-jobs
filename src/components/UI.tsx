@@ -7,7 +7,7 @@ import { useUserStore } from '../userStore';
 import { StartupIdeasModal } from './StartupIdeasModal';
 import { MethodologyModal } from './MethodologyModal';
 import { HealthCheckModal } from './Modals/HealthCheckModal';
-import { BLS_API, MAP_SIDEBAR } from '../config/constants';
+import { MAP_SIDEBAR } from '../config/constants';
 import RoleSelector from './RoleSelector';
 import { RoleFilterButton } from './RoleFilterButton';
 import { RoleFilterSheet } from './RoleFilterSheet';
@@ -43,8 +43,8 @@ const StudentGuideModal = React.lazy(() => import('./Modals/StudentGuideModal').
 
 interface UIProps {
     /** True while /dashboard is showing. The map/3D chrome stays mounted
-     * (unmounting would drop economyData, autoAnalyzedJobIdsRef, and
-     * re-trigger the BLS fetch on return) but must become inert: invisible to
+     * (unmounting would drop the analysis cache and the open windows' state)
+     * but must become inert: invisible to
      * screen readers and unreachable by click/tab, since a full-page view is
      * covering it visually. */
     dashboardOpen: boolean;
@@ -95,9 +95,6 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
     React.useEffect(() => {
         if (dashboardOpen) setTourActive(false);
     }, [dashboardOpen]);
-
-    const [economyData, setEconomyData] = useState<{ value: string, period: string, color: string } | null>(null);
-    const [loadingEconomy, setLoadingEconomy] = useState(true);
 
     const [analysisLoading, setAnalysisLoading] = useState(false);
     type Analysis = JobAnalysis & { shared?: SharedAnswerMeta };
@@ -187,38 +184,6 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
         void runAnalysis();
     }, [activeJob?.id]);
 
-    // Fetch BLS unemployment
-    React.useEffect(() => {
-        const fetchBLS = async () => {
-            const fallbackData = { value: 'Offline', period: 'Cached', color: 'text-gray-400' };
-            try {
-                const res = await fetch(`${BLS_API.PROXY_URL}/${BLS_API.UNEMPLOYMENT_SERIES_ID}`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                const json = await res.json();
-                const resultObj = json.Results || json.result;
-
-                if (json.status === 'REQUEST_SUCCEEDED' && resultObj?.series?.[0]?.data?.length > 0) {
-                    const latest = resultObj.series[0].data[0];
-                    const val = parseFloat(latest.value);
-                    setEconomyData({
-                        value: `${val}%`,
-                        period: `${latest.periodName} ${latest.year}`,
-                        color: val < BLS_API.UNEMPLOYMENT_THRESHOLD ? 'text-emerald-400' : 'text-red-400'
-                    });
-                } else {
-                    setEconomyData(fallbackData);
-                }
-            } catch {
-                setEconomyData(fallbackData);
-                toast.warning('Live economic data unavailable. Showing cached data.');
-            } finally {
-                setLoadingEconomy(false);
-            }
-        };
-        fetchBLS();
-    }, []);
-
     return (
         // Plain, non-positioned wrapper — deliberately not `relative`/`absolute`
         // so it stays transparent to its children's own `absolute` positioning,
@@ -243,9 +208,8 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
             )}
             <HealthCheckModal isOpen={showHealthCheck} onClose={() => setShowHealthCheck(false)} />
 
+            {/* The header's "US Unemployment" chip is gone (iteration 2); the live rate stays in the Status window. */}
             <Header
-                economyData={economyData}
-                loadingEconomy={loadingEconomy}
                 onOpenSkillsModal={() => setShowSkillsModal(true)}
                 onOpenStartupIdeasModal={() => setShowStartupIdeasModal(true)}
                 onStartTour={() => setTourActive(true)}
@@ -327,7 +291,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                 it's this button's own tour-methodology target, so the
                 guided tour's final step also spotlit nothing reachable. */}
             <div
-                className="hidden tall:block absolute bottom-[calc(1rem+var(--safe-bottom))] left-4 tall:left-[calc(2rem+var(--safe-left))] pointer-events-auto"
+                className="hidden tall:block absolute bottom-[calc(1.5rem+var(--safe-bottom))] left-4 tall:left-[calc(1.5rem+var(--safe-left))] pointer-events-auto"
                 style={{
                     zIndex: Z.base,
                     ...(mapView !== 'globe' && !isMobile ? { left: MAP_SIDEBAR.CLEARANCE_PX } : {}),
@@ -337,23 +301,24 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                     ...(mapView === 'tasks' ? { left: 'auto', right: 24 } : {}),
                 }}
             >
-                <div className="flex items-center bg-gray-900/70 backdrop-blur-sm border border-white/15 rounded-full shadow-lg text-[11px] text-gray-200 overflow-hidden">
+                {/* The one glass control: a glass strip with two quiet buttons, as the dock. */}
+                <div className="glass-group flex items-center p-1 gap-0.5">
                     <button
                         data-tour="tour-methodology"
                         onClick={() => setShowMethodologyModal(true)}
                         title="Sources, methodology & data"
                         aria-label="Sources, methodology and data"
-                        className="pl-4 pr-3 py-2 [@media(pointer:coarse)]:min-h-[44px] flex items-center gap-1.5 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        className="glass-item flex items-center gap-2 px-3.5"
                     >
-                        <IconInfo size={12} className="text-cyan-400" />
+                        <IconInfo size={14} aria-hidden="true" />
                         Sources
                     </button>
-                    <span className="w-px h-4 bg-white/15" aria-hidden="true" />
+                    <span className="glass-sep !mx-0" aria-hidden="true" />
                     <button
                         onClick={() => setShowHealthCheck(true)}
                         title="System status — check that every part of the app is working"
                         aria-label="System status"
-                        className="pl-3 pr-4 py-2 [@media(pointer:coarse)]:min-h-[44px] flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                        className="glass-item flex items-center gap-2 px-3.5"
                     >
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                         Status

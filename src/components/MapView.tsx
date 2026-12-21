@@ -4,10 +4,11 @@ import { scaleLinear } from 'd3-scale';
 import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { useMapRolesInScope, mapRoleRows, type MapRole } from '../hooks/useMapRoles';
+import { useIsCompact } from '../hooks/useIsMobile';
 import { aggregateByState, type StateAggregate } from '../utils/mapAggregation';
 import { MAP_SIDEBAR } from '../config/constants';
-import { circleRadius, MAP_BOX, placeStateLabels, STATE_LABEL_PX, type LabelPoint } from '../utils/stateLabels';
-import { IconInfo } from './ui/Icons';
+import { circleRadius, fitUsMap, MAP_BOX, placeStateLabels, STATE_LABEL_PX, US_MAP_CENTER, type LabelPoint } from '../utils/stateLabels';
+import { IconInfo, IconRotateCcw } from './ui/Icons';
 
 /** The hover card (kit Warm Tooltip), loaded with the map. */
 const loadHoverCard = () => import('./MapHoverCard');
@@ -28,19 +29,20 @@ export const NO_DATA_FILL = '#3f3f46';
 const MARKER_CAP = 15;
 
 /**
- * The circle labels, drawn inside the map so they follow zoom and pan. Their
- * size is set in map units from how big the svg is drawn, so they read the same
- * on a phone as on a desktop.
+ * The circle labels, drawn inside the map so they follow zoom and pan. The map
+ * is drawn one unit to the pixel (iteration 2), so a label's size in map units
+ * is its pixel size over the zoom: it reads the same on a phone as on a desktop.
  */
 const StateLabels: React.FC<{
     markers: ReadonlyArray<[string, StateAggregate]>;
     zoom: number;
     center: [number, number];
     frame: { width: number; height: number; top: number };
-}> = ({ markers, zoom, center, frame }) => {
+    /** Circle size against d3's default scale (fitUsMap). */
+    circleUnit: number;
+}> = ({ markers, zoom, center, frame, circleUnit }) => {
     const { projection } = useMapContext();
-    const scale = Math.min(frame.width / MAP_BOX.width, frame.height / MAP_BOX.height);
-    const pxPerUnit = zoom * scale;
+    const pxPerUnit = zoom;
     const labels = useMemo(() => {
         const middle = projection(center);
         if (!middle) return [];
@@ -52,11 +54,11 @@ const StateLabels: React.FC<{
                 name,
                 x: frame.width / 2 + (xy[0] - middle[0]) * pxPerUnit,
                 y: frame.height / 2 + (xy[1] - middle[1]) * pxPerUnit,
-                radius: circleRadius(data.totalEmployment) * pxPerUnit,
+                radius: circleRadius(data.totalEmployment) * circleUnit * pxPerUnit,
             });
         }
         return placeStateLabels(points, frame);
-    }, [markers, projection, center, frame, pxPerUnit]);
+    }, [markers, projection, center, frame, pxPerUnit, circleUnit]);
     const unit = 1 / pxPerUnit;
     return (
         <>
@@ -106,17 +108,22 @@ export const MapView: React.FC = () => {
     useEffect(() => { void loadHoverCard(); }, []);
     // How many screen pixels one map unit is, from the size the svg is drawn at.
     const [frame, setFrame] = useState<HTMLDivElement | null>(null);
-    const [frameSize, setFrameSize] = useState<{ width: number; height: number; top: number }>({ width: MAP_BOX.width, height: MAP_BOX.height, top: 0 });
+    // Null until the frame is measured: the map is drawn at the frame's own size.
+    const [measured, setFrameSize] = useState<{ width: number; height: number; top: number } | null>(null);
+    const frameSize = measured ?? { width: MAP_BOX.width, height: MAP_BOX.height, top: 0 };
     useEffect(() => {
         const el = frame;
         if (!el) return;
-        // `top`: where the glass header ends, in the frame's pixels. The map runs on under the
-        // header, but no state label is placed there (one used to show through the glass).
+        // The frame is the free area (below the dock, right of the Role Selector, above the
+        // legend). `top`: where the header ends, in the frame's pixels, in case it ever
+        // reaches into the frame: no state label is placed there.
         const header = document.querySelector('[data-header]');
         const measure = () => {
             const { width, height, top: frameTop } = el.getBoundingClientRect();
             const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom - frameTop)) : 0;
-            if (width > 0 && height > 0) setFrameSize((was) => (was.width === width && was.height === height && was.top === top ? was : { width, height, top }));
+            // No layout (a test's DOM): the map's default 800 x 600 box.
+            const size = width > 0 && height > 0 ? { width, height } : { width: MAP_BOX.width, height: MAP_BOX.height };
+            setFrameSize((was) => (was && was.width === size.width && was.height === size.height && was.top === top ? was : { ...size, top }));
         };
         measure();
         if (typeof ResizeObserver === 'undefined') return;
@@ -126,7 +133,7 @@ export const MapView: React.FC = () => {
         return () => observer.disconnect();
     }, [frame]);
     const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({
-        coordinates: [-97, 38],
+        coordinates: [US_MAP_CENTER[0], US_MAP_CENTER[1]],
         zoom: 1,
     });
 
@@ -235,7 +242,14 @@ export const MapView: React.FC = () => {
         setTooltip(null);
     }, []);
 
-    const defaultCenter: [number, number] = [-97, 38];
+    // The Role Selector sits on the left only on tall screens (RoleSelector, UI.tsx).
+    const tall = !useIsCompact();
+    // One map unit to the pixel, the projection scaled so the whole US fits the frame.
+    const fit = useMemo(() => fitUsMap(frameSize.width, frameSize.height), [frameSize.width, frameSize.height]);
+    // Kept stable so hover re-renders do not rebuild the projection and every state's path.
+    const projectionConfig = useMemo(() => ({ scale: fit.scale }), [fit.scale]);
+
+    const defaultCenter: [number, number] = [US_MAP_CENTER[0], US_MAP_CENTER[1]];
     const panMoved =
         Math.hypot(position.coordinates[0] - defaultCenter[0], position.coordinates[1] - defaultCenter[1]) > 0.35;
     const isDefault = position.zoom === 1 && !panMoved;
@@ -245,17 +259,18 @@ export const MapView: React.FC = () => {
 
     return (
         <div
-            ref={setFrame}
             className="w-full h-full bg-[#0f172a] relative overflow-hidden"
             onPointerDown={handleMapBackgroundPointerDown}
         >
             {/* Reset view — small, conditional, only appears when zoomed/panned */}
             {!isDefault && (
-                <div className="absolute top-[calc(8rem+var(--safe-top))] right-[calc(1.5rem+var(--safe-right))] z-50">
+                <div className="absolute top-[calc(var(--header-h,4rem)+4.25rem)] tall:top-[calc(var(--header-h,4rem)+1rem)] [@media(max-height:480px)]:!top-[calc(var(--header-h,3rem)+0.5rem)] right-[calc(1rem+var(--safe-right))] tall:right-[calc(1.5rem+var(--safe-right))] z-50">
                     <button
+                        type="button"
                         onClick={() => setPosition({ coordinates: defaultCenter, zoom: 1 })}
-                        className="px-3 py-1.5 bg-slate-800/80 hover:bg-slate-700 text-gray-400 hover:text-white rounded-lg border border-white/[0.07] text-xs transition-colors"
+                        className="glass-control inline-flex items-center gap-2 px-3.5"
                     >
+                        <IconRotateCcw size={14} aria-hidden />
                         Reset view
                     </button>
                 </div>
@@ -271,7 +286,7 @@ export const MapView: React.FC = () => {
                 visible at) doesn't cover it — confirmed live it always has,
                 on every desktop width, until now. */}
             <div
-                className="hidden tall:flex absolute bottom-[calc(4.25rem+var(--safe-bottom))] z-10 flex-col gap-2"
+                className="hidden tall:flex absolute bottom-[calc(5.75rem+var(--safe-bottom))] z-10 flex-col gap-2"
                 style={{ left: MAP_SIDEBAR.CLEARANCE_PX }}
             >
                 <p className="text-[11px] text-gray-400 uppercase tracking-widest font-semibold">Employment volume</p>
@@ -298,10 +313,26 @@ export const MapView: React.FC = () => {
                 BLS OEWS May 2025 · Aggregated by SOC code
             </div>
 
-            {/* Composable US Map */}
+            {/* Composable US Map, fitted inside the free area: below the dock, right of the
+                Role Selector on desktops, above the legend and the source line (iteration 2;
+                it used to fill the screen, so California sat under the Role Selector). The
+                svg draws past its box when zoomed or panned. */}
+            <div
+                ref={setFrame}
+                data-map-frame
+                className="absolute left-3 right-3 top-[calc(var(--header-h,4rem)+4.5rem)] bottom-[calc(1rem+var(--safe-bottom))] [@media(max-height:480px)]:!top-[calc(var(--header-h,3rem)+0.5rem)] [@media(max-height:480px)]:!right-40 tall:right-6 tall:top-[calc(var(--header-h,4rem)+1rem)] tall:bottom-[calc(12rem+var(--safe-bottom))]"
+                style={tall ? { left: MAP_SIDEBAR.CLEARANCE_PX } : undefined}
+            >
+            {/* Keyed on the frame's size: react-simple-maps centres its view only when the
+                centre or zoom changes, so a new size needs a fresh map to stay centred. */}
+            {measured && (
             <ComposableMap
+                key={`${measured.width}x${measured.height}`}
                 projection="geoAlbersUsa"
-                style={{ width: '100%', height: '100%' }}
+                width={frameSize.width}
+                height={frameSize.height}
+                projectionConfig={projectionConfig}
+                style={{ width: '100%', height: '100%', overflow: 'visible' }}
             >
                 <ZoomableGroup
                     zoom={position.zoom}
@@ -345,7 +376,7 @@ export const MapView: React.FC = () => {
                     {regionMarkers.map(([name, data]) => (
                         <Marker key={name} coordinates={data.coordinates}>
                             <circle
-                                r={circleRadius(data.totalEmployment)}
+                                r={circleRadius(data.totalEmployment) * fit.unit}
                                 fill="rgba(8,145,178,0.25)"
                                 stroke="rgba(8,145,178,0.6)"
                                 strokeWidth={0.8}
@@ -353,9 +384,11 @@ export const MapView: React.FC = () => {
                         </Marker>
                     ))}
                     {/* Labels last, so a circle never covers one; only those that fit are drawn. */}
-                    <StateLabels markers={regionMarkers} zoom={position.zoom} center={position.coordinates} frame={frameSize} />
+                    <StateLabels markers={regionMarkers} zoom={position.zoom} center={position.coordinates} frame={frameSize} circleUnit={fit.unit} />
                 </ZoomableGroup>
             </ComposableMap>
+            )}
+            </div>
 
             {/* Hover card: kit Warm Tooltip beside the pointer (MapHoverCard), the same content as before. */}
             {lastTooltip.current && (
@@ -496,7 +529,7 @@ function NoStateDataNote({ roles }: { roles: MapRole[] }) {
                     <button
                         type="button"
                         onClick={clearAllRoles}
-                        className="px-3 py-2 min-h-[44px] rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold uppercase tracking-wider"
+                        className="glass-control glass-primary px-4"
                     >
                         Show all roles
                     </button>

@@ -78,7 +78,9 @@ describe('toasts', () => {
     it('every message the app shows is still passed as written (no call site was changed)', () => {
         const sites = ['src/components/UI.tsx', 'src/hooks/useResumeInput.ts', 'src/components/SkillsModal.tsx', 'src/components/StartupIdeasModal.tsx', 'src/components/dashboard/AccountSection.tsx', 'src/components/dashboard/DashboardPage.tsx'];
         const all = sites.map(read).join('\n');
-        for (const msg of ['AI analysis complete', 'Resume extracted successfully', 'Report saved to your activity', 'Dashboard saved to your activity', 'Live economic data unavailable. Showing cached data.']) {
+        // Iteration 2 removed the header's US Unemployment chip, and with it the BLS fetch whose
+        // failure toast was 'Live economic data unavailable. Showing cached data.'.
+        for (const msg of ['AI analysis complete', 'Resume extracted successfully', 'Report saved to your activity', 'Dashboard saved to your activity']) {
             expect(all).toContain(`'${msg}'`);
         }
     });

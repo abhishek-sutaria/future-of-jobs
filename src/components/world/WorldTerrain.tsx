@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
+    BufferAttribute,
     BufferGeometry,
     InstancedBufferAttribute,
     InstancedBufferGeometry,
@@ -22,6 +23,9 @@ import {
     MAX_REGIONS,
     peakFragmentShader,
     peakVertexShader,
+    plateShadowFragmentShader,
+    plateVertexShader,
+    plateWallFragmentShader,
 } from './worldShaders';
 import { GROUND_Y, peakHeightAt, type ScenePeak, type WorldScene } from './worldScene';
 import { worldPointer } from './worldPointer';
@@ -39,6 +43,37 @@ const PEAK_ORDER = { opaque: 1, fading: 2 } as const;
 
 /** The view map every treemap material reads (sx, sz, tx, tz), written once a frame. */
 const viewUniform = new Vector4(1, 1, 0, 0);
+
+/** How far the plate's wall drops below the ground, in world units (iteration 2). */
+export const PLATE_DEPTH = 1.6;
+
+/**
+ * The plate's four walls, PLATE_DEPTH deep, wound to face outward so only the
+ * wall turned to the camera draws. aDrop runs 0 at the ground's edge to 1 at the bottom.
+ */
+function makePlateWalls(): BufferGeometry {
+    const { x0, z0, x1, z1 } = WORLD_BOUNDS;
+    const top = GROUND_Y;
+    const bottom = GROUND_Y - PLATE_DEPTH;
+    // Each wall left to right as seen from outside it: near, right, far, left.
+    const walls: [number, number, number, number][] = [
+        [x0, z1, x1, z1],
+        [x1, z1, x1, z0],
+        [x1, z0, x0, z0],
+        [x0, z0, x0, z1],
+    ];
+    const position: number[] = [];
+    const drop: number[] = [];
+    for (const [ax, az, bx, bz] of walls) {
+        // (a bottom, b bottom, b top), (a bottom, b top, a top)
+        position.push(ax, bottom, az, bx, bottom, bz, bx, top, bz, ax, bottom, az, bx, top, bz, ax, top, az);
+        drop.push(1, 1, 0, 1, 0, 0);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
+    geometry.setAttribute('aDrop', new BufferAttribute(new Float32Array(drop), 1));
+    return geometry;
+}
 
 /** Unit bell (radius 1, height 1), the same Gaussian profile the old terrain summed. */
 function makeBellGeometry(radial: number, rings: number): BufferGeometry {
@@ -107,6 +142,15 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
         uView: { value: viewUniform },
         ...lookUniforms,
     }), [scene.layout.regions, scene.layout.families]);
+
+    // The plate's edge and soft shadow read the ground's fade, view map and look.
+    const plateWalls = useMemo(() => makePlateWalls(), []);
+    const plateUniforms = useMemo(() => ({
+        uFade: groundUniforms.uFade,
+        uBounds: groundUniforms.uBounds,
+        uView: groundUniforms.uView,
+        ...lookUniforms,
+    }), [groundUniforms]);
 
     // One instanced geometry + material per region. Built once per layout and
     // jobs array; per-frame work only rewrites heights when the year moves.
@@ -192,6 +236,8 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
 
     const lastYear = useRef<number | null>(null);
     const groundRef = useRef<Mesh>(null);
+    const wallRef = useRef<Mesh>(null);
+    const shadowRef = useRef<Mesh>(null);
     useFrame((state, delta) => {
         // Fog distances follow the scene's fog (portrait screens see further).
         const fog = state.scene.fog as { near?: number; far?: number } | null;
@@ -254,6 +300,8 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
         }
         groundUniforms.uFade.value = fade;
         if (groundRef.current) groundRef.current.visible = fade > 0;
+        if (wallRef.current) wallRef.current.visible = fade > 0;
+        if (shadowRef.current) shadowRef.current.visible = fade > 0;
 
         groundUniforms.uHoverRegion.value = worldPointer.hoverRegion ? regionIndex.get(worldPointer.hoverRegion) ?? -1 : -1;
         groundUniforms.uHoverFamily.value = scene.layout.families.findIndex((f) => f.family.id === worldPointer.hoverFamily);
@@ -263,6 +311,32 @@ export const WorldTerrain: React.FC<{ scene: WorldScene; isMobile: boolean }> = 
 
     return (
         <group>
+            {/* The plate's soft shadow, just under the bottom of its wall. */}
+            <mesh
+                ref={shadowRef}
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[0, GROUND_Y - PLATE_DEPTH - 0.02, 0]}
+                renderOrder={-3}
+                frustumCulled={false}
+            >
+                <planeGeometry args={[SCENE.PLANE_SIZE + 24, SCENE.PLANE_SIZE + 24, 1, 1]} />
+                <shaderMaterial
+                    vertexShader={groundVertexShader}
+                    fragmentShader={plateShadowFragmentShader}
+                    uniforms={plateUniforms}
+                    transparent
+                    depthWrite={false}
+                />
+            </mesh>
+            <mesh ref={wallRef} geometry={plateWalls} renderOrder={-2} frustumCulled={false}>
+                <shaderMaterial
+                    vertexShader={plateVertexShader}
+                    fragmentShader={plateWallFragmentShader}
+                    uniforms={plateUniforms}
+                    transparent
+                    depthWrite={false}
+                />
+            </mesh>
             {/* Flat ground: two triangles. The old terrain displaced ~37k vertices
                 through a 50-peak loop every frame; the peaks are now instanced. */}
             <mesh ref={groundRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} renderOrder={-1}>

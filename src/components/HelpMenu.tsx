@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { IconBook, IconInfo, IconLayers } from './ui/Icons';
+import { IconBook, IconInfo, IconLayers, IconSparkles } from './ui/Icons';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
 import { INTRO_TITLE, introSubtitle } from './introCopy';
 import { HELP_BUTTON, HelpButtonFace } from './helpButton';
+import { rescoreLabel } from '../utils/scoreDates';
 
 /**
  * The header's one Help button: a small menu with what the map shows
  * (IntroModal, under its own heading and first line), the Student guide and
- * the guided tour (desktop and tablet).
+ * the guided tour (desktop and tablet). Iteration 2: the header's AI Scores
+ * badge is gone, so re-scoring with your own key and the scores' months are the
+ * menu's last item here (the More sheet's "Re-score AI" row, word for word).
  */
 export const HELP_ITEMS = [
     { id: 'intro', label: INTRO_TITLE, hint: introSubtitle() },
@@ -15,12 +18,16 @@ export const HELP_ITEMS = [
     { id: 'tour', label: 'Take the tour', hint: 'A quick walk through the map' },
 ] as const;
 
-type HelpItemId = (typeof HELP_ITEMS)[number]['id'];
+type HelpItemId = (typeof HELP_ITEMS)[number]['id'] | 'rescore';
 
 export interface HelpMenuProps {
     onOpenIntro: () => void;
     onOpenStudentGuide: () => void;
     onStartTour: () => void;
+    /** Re-score with your own key (RescoreConfirmModal); absent while scores are missing or a re-score runs. */
+    onOpenRescore?: () => void;
+    /** The published scores' months, as the More sheet shows them. */
+    scoresAgeLabel?: string | null;
     buttonClassName: string;
     /** Start open: the header's light button (HelpMenuButton) mounts this on its first press. */
     defaultOpen?: boolean;
@@ -32,7 +39,7 @@ export interface HelpMenuProps {
  * and tour items, test ids and tour target are as before; the intro item
  * replaces the header title's hidden click.
  */
-export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGuide, onStartTour, buttonClassName, defaultOpen = false }) => {
+export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGuide, onStartTour, onOpenRescore, scoresAgeLabel, buttonClassName, defaultOpen = false }) => {
     const [open, setOpen] = useState(defaultOpen);
 
     // Open: the first item takes focus, however it was opened (a menu is a one-stop widget for a keyboard).
@@ -54,7 +61,19 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGu
     const choose = (id: HelpItemId) => {
         if (id === 'intro') onOpenIntro();
         else if (id === 'guide') onOpenStudentGuide();
+        else if (id === 'rescore') onOpenRescore?.();
         else onStartTour();
+    };
+    const items: { id: HelpItemId; label: string; hint?: string }[] = [
+        ...HELP_ITEMS,
+        ...(onOpenRescore ? [{ id: 'rescore' as const, label: rescoreLabel(scoresAgeLabel) }] : []),
+    ];
+    const icon = (id: HelpItemId) => {
+        const cls = 'mt-0.5 shrink-0';
+        if (id === 'intro') return <IconLayers size={14} className={cls} aria-hidden="true" />;
+        if (id === 'guide') return <IconBook size={14} className={cls} aria-hidden="true" />;
+        if (id === 'rescore') return <IconSparkles size={14} className={cls} aria-hidden="true" />;
+        return <IconInfo size={14} className={cls} aria-hidden="true" />;
     };
 
     return (
@@ -92,19 +111,17 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGu
                     list[to].focus();
                 }}
             >
-                {HELP_ITEMS.map((item) => (
+                {items.map((item) => (
                     <MenuItem
                         key={item.id}
                         data-testid={`help-item-${item.id}`}
                         onClick={() => choose(item.id)}
-                        className="items-start gap-2.5 px-3 py-2.5 min-h-[44px] sm:min-h-[44px]"
+                        className="items-start gap-2.5 px-3 py-2.5 min-h-[44px] sm:min-h-[44px] text-ink-secondary"
                     >
-                        {item.id === 'intro' ? <IconLayers size={14} className="mt-0.5 text-blue-400 shrink-0" aria-hidden="true" />
-                            : item.id === 'guide' ? <IconBook size={14} className="mt-0.5 text-amber-400 shrink-0" aria-hidden="true" />
-                                : <IconInfo size={14} className="mt-0.5 text-cyan-300 shrink-0" aria-hidden="true" />}
-                        <span className="flex flex-col">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-gray-200">{item.label}</span>
-                            <span className="text-[11px] text-gray-400">{item.hint}</span>
+                        {icon(item.id)}
+                        <span className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium text-ink">{item.label}</span>
+                            {item.hint && <span className="text-xs text-ink-muted">{item.hint}</span>}
                         </span>
                     </MenuItem>
                 ))}

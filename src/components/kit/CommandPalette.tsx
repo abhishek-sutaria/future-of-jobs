@@ -20,6 +20,8 @@
  *   `hints` (false drops the footer's result count and its "move" / "open" words, which are not app copy) and
  *   `enabled` (false: Cmd/Ctrl+K does nothing, while the landing is up).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
+ * - Iteration 2, for the dock's Search button: `openRequest` (each new number opens the palette) and `returnFocus`
+ *   (where focus goes when it closes, instead of its own trigger; the trigger when it returns null).
  */
 /* ---- source file: src/components/ui/command-palette.tsx ---- */
 "use client"
@@ -58,6 +60,10 @@ export interface CommandPaletteProps {
   hints?: boolean
   /** FOJ: false leaves Cmd/Ctrl+K alone. */
   enabled?: boolean
+  /** FOJ: each new value opens the palette (the dock's Search button). */
+  openRequest?: number
+  /** FOJ: where focus goes on close (the button that opened it); its own trigger when this returns null. */
+  returnFocus?: () => HTMLElement | null
 }
 
 const AMBER = color.accent.ink
@@ -88,7 +94,7 @@ function KeyCap({ children, down, label }: { children: React.ReactNode; down: bo
   )
 }
 
-export function CommandPalette({ items, placeholder = "Type a command or search", defaultOpen = false, triggerLabel = "Search", className, limit, emptyText, inputLabel = "Search commands", hints = true, enabled = true }: CommandPaletteProps) {
+export function CommandPalette({ items, placeholder = "Type a command or search", defaultOpen = false, triggerLabel = "Search", className, limit, emptyText, inputLabel = "Search commands", hints = true, enabled = true, openRequest, returnFocus }: CommandPaletteProps) {
   const reduce = !!useReducedMotion()
   const uid = React.useId()
   const [open, setOpen] = React.useState(defaultOpen)
@@ -118,7 +124,8 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   const flat = results.flatMap((g) => g.rows)
   const cur = flat[Math.min(active, flat.length - 1)]
 
-  const close = React.useCallback(() => { setOpen(false); setQ(""); setActive(0); setTimeout(() => trigger.current?.focus(), 0) }, [])
+  const close = React.useCallback(() => { setOpen(false); setQ(""); setActive(0); setTimeout(() => (returnFocus?.() ?? trigger.current)?.focus(), 0) }, [returnFocus])
+  React.useEffect(() => { if (openRequest) setOpen(true) }, [openRequest])
   React.useEffect(() => {
     if (!enabled) return
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o) } }

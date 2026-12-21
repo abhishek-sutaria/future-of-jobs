@@ -87,8 +87,9 @@ describe('when the landing shows', () => {
         const { default: Landing } = await import('../components/landing/Landing');
         await mount(<Landing />);
         await act(async () => useLandingStore.getState().explore());
-        const flap = document.querySelector<HTMLElement>('[data-landing-flap]')!.closest<HTMLElement>('[style]')!;
-        expect(flap.style.transform === '' || flap.style.transform === 'none').toBe(true);
+        // Iteration 2 dropped the split-flap row: the stats line under the title fades the same way.
+        const row = document.querySelector<HTMLElement>('[data-landing-stats]')!;
+        expect(row.style.transform === '' || row.style.transform === 'none').toBe(true);
         expect(landingFrame(0, -40, 40, true)).toMatchObject({ camera: 1, look: 1, scanAmt: 0, done: true });
     });
 
@@ -204,7 +205,8 @@ describe('header actions', () => {
         await act(async () => view('3D').click());
         expect(useStore.getState().mapView).toBe('globe');
         expect(el.querySelector('h1 button')).toBeNull();
-        expect(el.querySelector('h1')!.textContent).toBe('AI&Future of Work');
+        // Iteration 2: plain white text, one string (no box, no gradient span on "AI").
+        expect(el.querySelector('h1')!.textContent).toBe('AI & Future of Work');
         expect(calls.intro).toBe(0);
     });
 });

@@ -18,11 +18,10 @@ interface RoleFilterButtonProps {
  * bottom-left) already overlap EACH OTHER there, a pre-existing bug that was
  * simply invisible until removing the sidebar overlay exposed it. Rather
  * than fight for a few remaining pixels in an already-broken corner, this
- * anchors top-right in the large empty band between the header (bottom
- * ~152px on mobile) and the legend (top ~575px) — well clear of both, and
- * clear of the "Reset view" button that can appear near the top when the
- * map is zoomed (top-32 in MapView.tsx). On a short screen (a phone on its
- * side) that band does not exist, so it sits in the bottom-right corner.
+ * anchors top-right just under the dock (iteration 2: one glass button, the
+ * shared .glass-control style, cyan while a filter is applied), above the map's
+ * frame (MapView). On a short screen (a phone on its side) it sits in the
+ * bottom-right corner.
  */
 export const RoleFilterButton: React.FC<RoleFilterButtonProps> = ({ onClick }) => {
     const count = useStore((state) => state.selectedRoleIds.size);
@@ -32,10 +31,11 @@ export const RoleFilterButton: React.FC<RoleFilterButtonProps> = ({ onClick }) =
             type="button"
             onClick={onClick}
             aria-label="Filter roles"
-            className="absolute top-[calc(12rem+var(--safe-top))] [@media(max-height:480px)]:!top-auto [@media(max-height:480px)]:!bottom-[calc(0.75rem+var(--safe-bottom))] right-[calc(1rem+var(--safe-right))] flex items-center gap-2 px-4 py-3 min-h-[44px] rounded-full bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold shadow-lg shadow-black/30 transition-colors"
+            data-active={count > 0 ? 'true' : undefined}
+            className="glass-control absolute top-[calc(var(--header-h,4rem)+1rem)] [@media(max-height:480px)]:!top-auto [@media(max-height:480px)]:!bottom-[calc(0.75rem+var(--safe-bottom))] right-[calc(1rem+var(--safe-right))] inline-flex items-center gap-2 px-4"
             style={{ zIndex: Z.sidebar }}
         >
-            <IconLayers size={16} />
+            <IconLayers size={16} aria-hidden />
             {count > 0 ? `Roles · ${count}` : 'Roles'}
         </button>
     );
