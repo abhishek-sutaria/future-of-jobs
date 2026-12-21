@@ -20,6 +20,7 @@ import { IconLayers } from './ui/Icons';
 import GlideSelect, { type GlideSelectOption } from './kit/GlideSelect';
 import { barRight, CHROME_BUTTON } from './worldBarFit';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ResetViewButton } from './ResetViewButton';
 
 /**
  * The breadcrumb (beUI, on motion) shows only inside a family or field, so it is
@@ -57,7 +58,7 @@ const WHOLE_MAP = 'world';
 /** Back alone, while the breadcrumb's chunk loads (or if it cannot). */
 const BackOnly: React.FC<{ onBack: () => void }> = ({ onBack }) => (
     <div className="relative pointer-events-auto flex items-center gap-2 min-w-0">
-        <button type="button" data-world-back onClick={onBack} className={`${CHROME_BUTTON} shrink-0 px-3 border-glass-edge text-ink hover:bg-surface-hover`}>
+        <button type="button" data-world-back onClick={onBack} className={`${CHROME_BUTTON} shrink-0 px-3.5`}>
             ← Back
         </button>
     </div>
@@ -323,12 +324,12 @@ export const WorldBar: React.FC = () => {
                                 menuWidth={320}
                                 menuClassName="max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar"
                                 triggerLabel={
-                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-accent-ink">
-                                        <IconLayers size={13} className="text-accent-ink" />
+                                    <span className="flex items-center gap-2">
+                                        <IconLayers size={15} aria-hidden="true" />
                                         All 22 fields
                                     </span>
                                 }
-                                triggerClassName="whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
+                                triggerClassName="glass-control whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
                                 triggerProps={{
                                     'data-field-picker': true,
                                     title: 'Pick one of the 22 fields (BLS major occupation groups)',
@@ -361,6 +362,8 @@ export const WorldBar: React.FC = () => {
                                 }}
                             />
                         </div>
+                        {/* A phone's Reset view sits by the field picker (the dock has no room for it). */}
+                        {(narrow || short) && <ResetViewButton placement="fields" className="glass-control shrink-0 pointer-events-auto inline-flex items-center justify-center px-0" />}
                         {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
                         {!narrow && schoolJobs}
                         {kind !== 'world' && (

@@ -56,7 +56,7 @@ describe('web app manifest', () => {
     it('has every field an installed app needs', () => {
         expect(manifest).toMatchObject({
             id: '/',
-            name: 'Future of Jobs',
+            name: 'AI & Future of Work',
             start_url: '/',
             scope: '/',
             display: 'standalone',
@@ -137,7 +137,7 @@ describe('index.html', () => {
         expect(meta('apple-mobile-web-app-title')).toBe(manifest.short_name);
         expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent');
         expect(meta('viewport')).toContain('viewport-fit=cover');
-        expect(indexHtml.title).toBe('Future of Jobs');
+        expect(indexHtml.title).toBe('AI & Future of Work');
     });
 
     it('the old Vite favicon is gone everywhere', () => {
@@ -221,8 +221,9 @@ describe('standalone mode: edge controls clear the notch and the home bar', () =
         ['src/components/YearSlider.tsx', ['bottom-[calc(1.5rem+var(--safe-bottom))]', '[@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))]']],
         ['src/components/Legend.tsx', ['bottom-[calc(1.5rem+var(--safe-bottom))]', 'right-[calc(1.5rem+var(--safe-right))]']],
         ['src/components/ui/Toast.tsx', ['calc(1.5rem + var(--safe-bottom))', 'calc(1.5rem + var(--safe-right))']],
-        ['src/components/RoleFilterButton.tsx', ['top-[calc(12rem+var(--safe-top))]']],
-        ['src/components/MapView.tsx', ['top-[calc(8rem+var(--safe-top))]', 'bottom-[calc(6rem+var(--safe-bottom))]']],
+        // Iteration 2: these sit under the dock; --header-h is the header's bottom edge, safe top inset included (Header.tsx).
+        ['src/components/RoleFilterButton.tsx', ['top-[calc(var(--header-h,4rem)+1rem)]', 'right-[calc(1rem+var(--safe-right))]']],
+        ['src/components/MapView.tsx', ['top-[calc(var(--header-h,4rem)+4.25rem)]', 'bottom-[calc(1rem+var(--safe-bottom))]', 'bottom-[calc(6rem+var(--safe-bottom))]']],
         ['src/components/JobDetailPanel.tsx', ['safe-pad', 'max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))]']],
         ['src/components/OccupationPanel.tsx', ['safe-pad', 'max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))]']],
         ['src/components/ui/Modal.tsx', ['[--pad:1rem] safe-pad', 'max-h-[calc(90vh-var(--safe-top)-var(--safe-bottom))]']],

@@ -254,7 +254,8 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     };
 
     const saveTitle = isRoleSaved ? 'Remove from saved roles' : 'Save this role to your activity';
-    const actionButton = 'items-center gap-2 px-4 py-2.5 border border-glass-edge bg-surface-tint hover:bg-surface-hover text-ink-secondary hover:text-ink rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors motion-reduce:transition-none min-h-[44px]';
+    // The one glass control (index.css): the panel's actions look like every other button in the chrome.
+    const actionButton = 'glass-control items-center gap-2 px-4';
     const growthEnd = job.projectedGrowth;
     const growthColor = growthEnd < 0 ? 'var(--color-exposure-high)' : 'var(--color-exposure-low)';
     const growthLabel = `${growthEnd > 0 ? '+' : ''}${growthEnd}%`;
@@ -294,11 +295,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     onClick={() => void toggleSavedRole(job.id, job.title)}
                                     title={saveTitle}
                                     aria-pressed={isRoleSaved}
-                                    className={`hidden md:flex items-center justify-center w-11 h-11 rounded-lg transition-colors motion-reduce:transition-none ${
-                                        isRoleSaved
-                                            ? 'bg-accent-soft text-accent-ink hover:bg-surface-active'
-                                            : 'bg-surface-hover text-ink-muted hover:bg-surface-active hover:text-ink'
-                                    }`}
+                                    className="glass-control hidden md:flex items-center justify-center px-0"
                                 >
                                     <IconBookmark size={16} {...(isRoleSaved ? { fill: 'currentColor' } : {})} />
                                 </button>
@@ -309,14 +306,14 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                                     title="Step-by-step plan to move from your most automatable task toward your most human-critical one"
                                     className={`hidden md:flex ${actionButton}`}
                                 >
-                                    <IconTarget size={14} className="text-accent-ink" /> Roadmap
+                                    <IconTarget size={15} aria-hidden="true" /> Roadmap
                                 </button>
                             )}
                             <button
                                 onClick={handleCrystalBall}
                                 className={`hidden md:flex ${actionButton}`}
                             >
-                                <IconSparkles size={14} className="text-accent-ink" /> Scenario
+                                <IconSparkles size={15} aria-hidden="true" /> Scenario
                             </button>
                             <CloseButton onClick={onClose} label="Close panel" />
                         </div>
@@ -652,27 +649,23 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                         {canShowRoadmap && (
                             <button
                                 onClick={() => setShowRoadmapModal(true)}
-                                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] border border-glass-edge bg-surface-tint active:bg-surface-hover text-ink-secondary rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors motion-reduce:transition-none"
+                                className="glass-control flex-1 flex items-center justify-center gap-2 px-3"
                             >
-                                <IconTarget size={14} className="text-accent-ink" /> Roadmap
+                                <IconTarget size={15} aria-hidden="true" /> Roadmap
                             </button>
                         )}
                         <button
                             onClick={handleCrystalBall}
-                            className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] border border-glass-edge bg-surface-tint active:bg-surface-hover text-ink-secondary rounded-lg font-semibold text-xs uppercase tracking-wider transition-colors motion-reduce:transition-none"
+                            className="glass-control flex-1 flex items-center justify-center gap-2 px-3"
                         >
-                            <IconSparkles size={14} className="text-accent-ink" /> Scenario
+                            <IconSparkles size={15} aria-hidden="true" /> Scenario
                         </button>
                         {authStatus !== 'disabled' && (
                             <button
                                 onClick={() => void toggleSavedRole(job.id, job.title)}
                                 aria-pressed={isRoleSaved}
                                 aria-label={saveTitle}
-                                className={`flex items-center justify-center w-11 h-11 shrink-0 rounded-lg transition-colors motion-reduce:transition-none ${
-                                    isRoleSaved
-                                        ? 'bg-accent-soft text-accent-ink'
-                                        : 'bg-surface-hover text-ink-muted'
-                                }`}
+                                className="glass-control flex items-center justify-center shrink-0 px-0"
                             >
                                 <IconBookmark size={16} {...(isRoleSaved ? { fill: 'currentColor' } : {})} />
                             </button>

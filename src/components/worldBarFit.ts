@@ -14,5 +14,5 @@ export function barRight(frameRight: number, left: number, top: number, bottom: 
     return right;
 }
 
-/** The look of the bar's own buttons (Back). */
-export const CHROME_BUTTON = 'h-9 [@media(pointer:coarse)]:h-11 rounded-lg border bg-glass-fill backdrop-blur-sm text-xs font-semibold transition-colors motion-reduce:transition-none';
+/** The look of the bar's own buttons (Back): the one glass control (index.css). */
+export const CHROME_BUTTON = 'glass-control inline-flex items-center gap-1.5';

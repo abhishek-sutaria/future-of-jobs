@@ -8,8 +8,15 @@ export interface Framing {
     position: [number, number, number];
 }
 
-/** Share of the viewport height left for the terrain between the header and the year slider. */
-const USABLE_HEIGHT = 0.68;
+/**
+ * Share of the viewport height left for the terrain between the header and the
+ * year slider. Iteration 2: the header is one dock row (about 64px, was 134) and
+ * the slider one row, so the band grew from 0.68 to about 0.8 of the screen.
+ */
+const USABLE_HEIGHT = 0.78;
+
+/** The home camera's angle above the ground, in degrees (iteration 2: lower, so the peaks stand up; was 46 and 76). */
+export const HOME_ELEVATION_DEG = { landscape: 36, portrait: 58 } as const;
 
 /**
  * Camera framing that fits a rectangle of the ground in the viewport, seen
@@ -18,8 +25,9 @@ const USABLE_HEIGHT = 0.68;
  */
 export function frameRect(rect: Rect, fovDeg: number, aspect: number): Framing {
     const portrait = aspect < 1;
-    const elevation = ((portrait ? 76 : 46) * Math.PI) / 180;
-    const margin = 1.06;
+    const elevation = ((portrait ? HOME_ELEVATION_DEG.portrait : HOME_ELEVATION_DEG.landscape) * Math.PI) / 180;
+    // No extra room around the rectangle (was 1.06): it fills the band.
+    const margin = 1.0;
     const vHalf = ((fovDeg * Math.PI) / 180) / 2;
     const hHalf = Math.atan(Math.tan(vHalf) * aspect);
     const w = rectWidth(rect) * margin;
@@ -31,9 +39,10 @@ export function frameRect(rect: Rect, fovDeg: number, aspect: number): Framing {
     const dist = Math.min(SCENE.MAX_CAMERA_DISTANCE, Math.max(SCENE.MIN_CAMERA_DISTANCE + 4, byWidth, byDepth));
     const cx = (rect.x0 + rect.x1) / 2;
     const cz = (rect.z0 + rect.z1) / 2;
-    // Aim a little below the centre: the year slider covers more of the
-    // bottom of the screen than the header covers of the top.
-    const target: [number, number, number] = [cx, GROUND_Y + 1, cz + d * 0.04];
+    // Aim below the centre: the peaks stand up above the far edge, and the year
+    // slider covers more of the bottom of the screen than the dock covers of the
+    // top, so the map sits in the middle of the band with its peaks included.
+    const target: [number, number, number] = [cx, GROUND_Y + 1, cz + d * (portrait ? 0.04 : 0.1)];
     return {
         target,
         position: [target[0], target[1] + dist * Math.sin(elevation), target[2] + dist * Math.cos(elevation)],

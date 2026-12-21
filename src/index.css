@@ -106,6 +106,17 @@
   /* No Tailwind namespace: emitted as plain variables, no utility. */
   --glass-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
   --glass-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  /* The one glass button (tokens.ts control; drawn by .glass-control below). */
+  --control-h: 40px;
+  --control-h-touch: 44px;
+  --control-radius: 9999px;
+  --control-fill: rgba(255, 255, 255, 0.06);
+  --control-fill-hover: rgba(255, 255, 255, 0.1);
+  --control-edge: rgba(255, 255, 255, 0.1);
+  --control-active-fill: rgba(6, 182, 212, 0.16);
+  --control-active-fill-hover: rgba(6, 182, 212, 0.26);
+  --control-active-edge: rgba(34, 211, 238, 0.35);
+  --control-blur: 16px;
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 12px;
@@ -162,6 +173,134 @@ html {
 /* A full-screen overlay (role panel, dialog) padded by --pad on every side
    plus the insets: `[--pad:1rem] safe-pad` is `p-4` in a browser tab. Its
    backdrop (absolute inset-0) still covers the whole screen. */
+/* ── The one glass button (iteration 2) ─────────────────────────────────────
+   Every control in the chrome is drawn by these few rules, from the control
+   tokens above (tokens.ts `control`): one height (44px on touch), one capsule
+   radius, one fill over the chrome glass, one hairline, one blur, and the accent
+   tint for the one that is on. Unlayered on purpose: unlayered rules outrank
+   Tailwind's layers, so they also restyle the kit's own buttons (BoardUI, React
+   Bits, coss) without editing them. Layout (padding, gap, alignment) stays a
+   utility on each button.
+   - .glass-control: a button on its own (Reset view, the fields bar, a panel action).
+   - .glass-group:   a glass strip holding buttons (the dock, the Sources / Status pill).
+   - .glass-item:    a button inside a .glass-group: same size and radius, it shares
+                     the strip's fill (no glass on glass) and only tints on hover or when on.
+   - .glass-primary: with .glass-control, the one main action of a screen (always tinted). */
+.glass-control,
+.glass-group {
+  background-color: var(--color-glass-fill);
+  background-image: linear-gradient(var(--control-fill), var(--control-fill));
+  border: 1px solid var(--control-edge);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(var(--control-blur));
+  backdrop-filter: blur(var(--control-blur));
+}
+.glass-group {
+  border-radius: calc(var(--control-radius));
+}
+.glass-control,
+.glass-item {
+  height: var(--control-h);
+  min-width: var(--control-h);
+  border-radius: var(--control-radius);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-foj), background-image var(--duration-fast) var(--ease-foj),
+    border-color var(--duration-fast) var(--ease-foj), color var(--duration-fast) var(--ease-foj);
+}
+.glass-item {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .glass-control,
+  .glass-item {
+    height: var(--control-h-touch);
+    min-width: var(--control-h-touch);
+  }
+}
+/* Icons take the text colour. */
+.glass-control svg,
+.glass-item svg {
+  color: inherit;
+}
+.glass-control:hover:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(var(--control-fill-hover), var(--control-fill-hover));
+  color: var(--color-ink);
+}
+.glass-item:hover:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--control-fill-hover);
+  color: var(--color-ink);
+}
+.glass-control:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']),
+.glass-item:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']),
+.glass-primary {
+  background-image: linear-gradient(var(--control-active-fill), var(--control-active-fill));
+  border-color: var(--control-active-edge);
+  color: var(--color-accent-ink);
+}
+.glass-item:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']):hover {
+  background-color: transparent;
+}
+.glass-primary {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.glass-primary:hover:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(var(--control-active-fill-hover), var(--control-active-fill-hover));
+}
+.glass-control:is(:disabled, [aria-disabled='true']),
+.glass-item:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.4;
+  cursor: default;
+}
+.glass-control:focus-visible,
+.glass-item:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+/* The view switcher inside a group: the sliding thumb is the accent tint, and the
+   selected segment's text is the accent (the segment itself stays clear). */
+.glass-segments {
+  background: transparent;
+  padding: 0;
+  gap: 2px;
+}
+.glass-segments > span[aria-hidden] {
+  background-color: transparent;
+  background-image: linear-gradient(var(--control-active-fill), var(--control-active-fill));
+  border: 1px solid var(--control-active-edge);
+  border-radius: var(--control-radius);
+  box-shadow: none;
+}
+.glass-segments > .glass-item[data-selected] {
+  color: var(--color-accent-ink);
+  background-color: transparent;
+}
+/* A hairline between the groups of a .glass-group. */
+.glass-sep {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--control-edge);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-control,
+  .glass-item {
+    transition: none;
+  }
+}
+
 .safe-pad {
   padding: calc(var(--pad, 0px) + var(--safe-top)) calc(var(--pad, 0px) + var(--safe-right))
     calc(var(--pad, 0px) + var(--safe-bottom)) calc(var(--pad, 0px) + var(--safe-left));

@@ -477,7 +477,7 @@ describe('opening and closing', () => {
 
     it('the header has a Career Paths button on desktop and on a phone; it opens the view with no Claude call', async () => {
         const { Header } = await import('../components/Header');
-        const props = { economyData: null, loadingEconomy: false, onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+        const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
         for (const isPhone of [false, true]) {
             phone = isPhone;
             const html = renderToStaticMarkup(<Header {...props} />);
@@ -485,12 +485,12 @@ describe('opening and closing', () => {
             const b = doc.querySelector('[data-testid="header-career-paths"]')!;
             expect(b, isPhone ? 'phone' : 'desktop').not.toBeNull();
             expect(b.getAttribute('aria-label')).toBe('Career Paths');
-            // Label beside the icon from 1024px up, the icon alone (named by aria-label) below.
+            // Label beside the icon from 1280px up (iteration 2's one-row dock), the icon alone (named by aria-label) below.
             expect(b.querySelector('svg')).not.toBeNull();
             // On desktop it is a Button Group item (revamp Step 2), which wraps its content in a span: the label is the innermost one.
             const label = [...b.querySelectorAll('span')].find((s) => s.children.length === 0)!;
             expect(label.textContent).toBe('Career Paths');
-            expect(label.className).toBe('hidden lg:inline');
+            expect(label.className).toBe('hidden min-[1280px]:inline');
         }
         phone = false;
         await act(async () => root.render(<Header {...props} />));

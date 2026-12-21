@@ -17,9 +17,9 @@ export const ShowPathsOnMapButton: React.FC<{ soc: string; roleKey?: string }> =
             onClick={() => enter(soc, roleKey ?? null)}
             data-testid="panel-paths-on-map"
             title="Show paths on the 3D map: similar jobs you could move to (O*NET)"
-            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-8 [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-gray-300 hover:text-white text-[11px] font-semibold uppercase tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            className="glass-control inline-flex items-center justify-center gap-2 px-3.5"
         >
-            <IconMap size={12} className="text-cyan-300" aria-hidden="true" />
+            <IconMap size={14} aria-hidden="true" />
             {PATHS_TEXT.button}
         </button>
     );

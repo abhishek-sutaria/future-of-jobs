@@ -207,7 +207,12 @@ export const PARTICLES = {
 // ── Shader Constants (must match GLSL) ─────────────────────────────
 export const SHADER = {
     SIGMA_SQ2: 8.0,         // 2 * PEAK_WIDTH^2 = 2 * 2.0^2 = 8.0 — tighter peaks for 50-job density
-    HEIGHT_SCALE: 2.5,
+    /**
+     * World units per unit of visual height. Iteration 2: 2.5 -> 3.0, one factor
+     * (x1.2) for every peak at every level, so every height ratio between two jobs
+     * is exactly what it was (BLS numbers unchanged); only the whole map stands taller.
+     */
+    HEIGHT_SCALE: 3.0,
     /** Dampening multiplier for growth→height conversion in shader */
     GROWTH_DAMPENING: 0.08,
     /** Stronger dampening for negative growth so decline reads clearly */

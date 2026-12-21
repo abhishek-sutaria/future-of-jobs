@@ -170,3 +170,13 @@ export const IconCareerPaths = ({ size, ...p }: IconProps) => (
         <path d="M7.2 13.2c3 1.2 5 5.8 9.3 5.8" />
     </svg>
 );
+
+/** Reset view (Lucide rotate-ccw, ISC, same stroke as the set). */
+export const IconRotateCcw = ({ size, ...p }: IconProps) => (
+    <svg {...d(size)} {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+);
+
+/** Help in the dock (Lucide circle-help, ISC, same stroke as the set): "?" as audit Section C draws it, apart from Sources' "i". */
+export const IconHelpCircle = ({ size, ...p }: IconProps) => (
+    <svg {...d(size)} {...p}><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+);

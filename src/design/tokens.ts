@@ -91,6 +91,31 @@ export const glass = {
   shadow: '0 12px 32px -12px rgba(0, 0, 0, 0.6)',
 } as const;
 
+/**
+ * Iteration 2: the one glass button. Every control in the chrome (the dock, the
+ * fields bar, Reset view, the Sources / Status pill, the Role Selector, the phone
+ * More sheet rows, the role panel's actions) is this height, radius, fill and
+ * hairline, with the same blur; the one that is on (the current view, a pressed
+ * toggle) takes the accent tint. Icons take the text colour. index.css draws it
+ * as `.glass-control` (a button on its own) and `.glass-item` (a button inside a
+ * glass group, which shares the group's fill instead of stacking a second one).
+ */
+export const control = {
+  height: '40px',
+  /** On a touch screen (pointer: coarse). */
+  heightTouch: '44px',
+  /** A capsule: the dock is a pill, so every button in and beside it is one too. */
+  radius: '9999px',
+  fill: 'rgba(255, 255, 255, 0.06)',
+  fillHover: 'rgba(255, 255, 255, 0.1)',
+  edge: 'rgba(255, 255, 255, 0.1)',
+  /** The accent tint of the control that is on. */
+  activeFill: 'rgba(6, 182, 212, 0.16)',
+  activeFillHover: 'rgba(6, 182, 212, 0.26)',
+  activeEdge: 'rgba(34, 211, 238, 0.35)',
+  blur: '16px',
+} as const;
+
 // ── Type ────────────────────────────────────────────────────────────────────
 
 export const font = {
@@ -304,6 +329,16 @@ export function cssVariables(): Record<string, string> {
     '--spacing-touch': space.touch,
     '--glass-sheen': glass.sheen,
     '--glass-shadow': glass.shadow,
+    '--control-h': control.height,
+    '--control-h-touch': control.heightTouch,
+    '--control-radius': control.radius,
+    '--control-fill': control.fill,
+    '--control-fill-hover': control.fillHover,
+    '--control-edge': control.edge,
+    '--control-active-fill': control.activeFill,
+    '--control-active-fill-hover': control.activeFillHover,
+    '--control-active-edge': control.activeEdge,
+    '--control-blur': control.blur,
   };
   for (const [name, s] of Object.entries(type)) {
     v[`--text-foj-${name}`] = s.size;

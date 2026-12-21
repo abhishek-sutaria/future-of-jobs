@@ -18,9 +18,9 @@ describe('state labels on the map', () => {
         const shown = placeStateLabels([at('Massachusetts', 380, 300), at('California', 5, 300), at('Texas', 200, 300)], { width: 390, height: 600 });
         expect(shown.map((l) => l.name)).toEqual(['Texas']);
     });
-    it('labels are at least 11px, and a long name keeps its first word', () => {
+    it('labels are at least 11px, and a long name is shown in full (iteration 2: it used to keep its first word)', () => {
         expect(STATE_LABEL_PX).toBeGreaterThanOrEqual(11);
-        expect(placeStateLabels([at('North Carolina', 200, 300)], { width: 390, height: 600 })[0].text).toBe('North');
+        expect(placeStateLabels([at('North Carolina', 200, 300)], { width: 390, height: 600 })[0].text).toBe('North Carolina');
         expect(circleRadius(0)).toBe(3);
     });
 });
@@ -48,9 +48,12 @@ describe('quick wins in the markup', () => {
     it('the role panel has no solid blue or purple button and its path buttons are 44px on touch', () => {
         const panel = src('components/JobDetailPanel.tsx');
         // Roadmap and Scenario (header and phone row) are quiet glass: no solid fill before their icons.
-        expect(panel).not.toMatch(/bg-purple-[56]00/);
-        expect(panel.match(/<Icon(?:Target|Sparkles) size=\{14\} className="text-(?:cyan-400|violet-300|accent-ink)"/g)).toHaveLength(4);
-        for (const f of ['components/careerPaths/OpenCareerPathsButton.tsx', 'components/mapPaths/ShowPathsOnMapButton.tsx']) expect(src(f)).toContain('[@media(pointer:coarse)]:min-h-[44px]');
+        expect(panel).not.toMatch(/bg-(?:purple|blue)-[56]00/);
+        // Iteration 2: one glass button style, icons in the text colour (no accent tint of their own).
+        expect(panel.match(/<Icon(?:Target|Sparkles) size=\{15\} aria-hidden="true" \/> (?:Roadmap|Scenario)/g)).toHaveLength(4);
+        // The shared .glass-control is 44px tall on touch (index.css), so the path buttons use it.
+        expect(readFileSync(join(__dirname, '../index.css'), 'utf8')).toMatch(/@media \(pointer: coarse\) \{\s*\.glass-control,\s*\.glass-item \{\s*height: var\(--control-h-touch\)/);
+        for (const f of ['components/careerPaths/OpenCareerPathsButton.tsx', 'components/mapPaths/ShowPathsOnMapButton.tsx']) expect(src(f)).toContain('className="glass-control');
     });
     it('the legend says AI Exposure, and no UI text says Job Security Index', () => {
         expect(src('components/Legend.tsx')).toContain('AI Exposure');

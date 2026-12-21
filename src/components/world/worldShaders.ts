@@ -255,9 +255,64 @@ export const groundFragmentShader = /* glsl */ `
     float scanGrid = max(aaLine(p.x / 1.75, 1.0), aaLine(p.y / 1.75, 1.0));
     color += SCAN_COLOR * scanGlow(p.y) * (0.06 + 0.4 * scanGrid);
 
-    // Fade out past the edge of the regions, as the old disc faded at its rim.
+    // Iteration 2: the ground ends in a crisp edge (it used to fade out past the
+    // regions); the plate's wall and shadow (plateWallFragmentShader) hang off it.
     vec2 outside = max(vec2(0.0), max(uBounds.xy - p, p - uBounds.zw));
-    float alpha = 1.0 - smoothstep(0.5, 5.0, length(outside));
+    float past = length(outside);
+    float alpha = 1.0 - smoothstep(0.0, max(fwidth(past), 0.01) * 1.5, past);
     gl_FragColor = vec4(color, alpha * uFade);
+  }
+`;
+
+/**
+ * Iteration 2, the plate's edge: the world map reads as one solid slab. The
+ * side walls drop PLATE_DEPTH below the ground (only the wall facing the camera
+ * shows) and a soft shadow lies under it. Both go through the same view map
+ * as the ground, fade with it, and come in with the landing's colour sweep.
+ */
+export const plateVertexShader = /* glsl */ `
+  ${VIEW}
+  attribute float aDrop;   // 0 at the ground's edge, 1 at the bottom of the wall
+  varying vec3 vWorld;
+  varying float vDrop;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vDrop = aDrop;
+    gl_Position = projectionMatrix * viewMatrix * vec4(toScreen(world.xyz), 1.0);
+  }
+`;
+
+export const plateWallFragmentShader = /* glsl */ `
+  ${SHARED}
+  ${LOOK}
+  uniform float uFade;
+  varying vec3 vWorld;
+  varying float vDrop;
+  void main() {
+    // Lit from above: lighter at the top, a fine bright lip on the ground's edge.
+    vec3 color = TERRAIN_BASE * mix(1.05, 0.55, vDrop);
+    float lip = 1.0 - smoothstep(0.0, 0.08, vDrop);
+    color = mix(color, vec3(0.35, 0.62, 0.78), lip * 0.55);
+    color = mix(color, GROUND_BG, fogAt(vWorld) * 0.45);
+    // The landing: a faint outline only, until the sweep brings the colour in.
+    vec3 landing = GROUND_BG * 1.12 + LANDING_LINE * lip * 0.3;
+    color = mix(landing, color, lookAt(vWorld.z));
+    gl_FragColor = vec4(color, uFade);
+  }
+`;
+
+export const plateShadowFragmentShader = /* glsl */ `
+  ${LOOK}
+  uniform float uFade;
+  uniform vec4 uBounds;    // the plate's rectangle, x0, z0, x1, z1
+  varying vec3 vWorld;
+  void main() {
+    // Distance outside the plate's rectangle, nudged toward the viewer and away
+    // from the key light (upper left), then blurred wide.
+    vec2 p = vWorld.xz - vec2(0.8, 1.6);
+    vec2 outside = max(vec2(0.0), max(uBounds.xy - p, p - uBounds.zw));
+    float shade = 1.0 - smoothstep(0.0, 7.0, length(outside));
+    gl_FragColor = vec4(vec3(0.0), shade * shade * 0.55 * uFade * mix(0.35, 1.0, uLook));
   }
 `;

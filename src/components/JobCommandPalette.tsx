@@ -6,18 +6,20 @@ import { CommandPalette, type CommandItem } from './kit/CommandPalette';
 import { useWorldScene } from './world/worldScene';
 import { useLandingStore } from './landing/landingStore';
 import { PALETTE_TRIGGER_CLASS } from './JobPaletteLauncher';
+import { takeJobPaletteOpener } from '../utils/jobPalette';
 
 /** Rows the palette shows at once: the best matches, or the largest jobs before anything is typed. */
 const PALETTE_ROWS = 40;
 
 /**
- * Cmd/Ctrl+K: the header's job search in the 21st command palette. Same roles,
- * same selection (worldStore.openRole) and the header search's own copy. Its
- * trigger is for screen readers only: the visible way in is the header search.
+ * Cmd/Ctrl+K: the job search in the 21st command palette. Same roles, same
+ * selection (worldStore.openRole) and the old header search's own copy. Its
+ * trigger is for screen readers only: the visible way in is the dock's Search
+ * button (utils/jobPalette), which gets focus back when it closes.
  * Cmd/Ctrl+S is untouched (the IU school filter, hooks/useSchoolShortcut).
  * Loaded on first use by JobPaletteLauncher, which mounts it open.
  */
-export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => void; defaultOpen?: boolean }> = ({ onSelectRole, defaultOpen = false }) => {
+export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => void; defaultOpen?: boolean; openRequest?: number }> = ({ onSelectRole, defaultOpen = false, openRequest }) => {
     const jobs = useStore((s) => s.jobs);
     const scene = useWorldScene();
     // The landing is a first screen of its own: Cmd/Ctrl+K waits for the landscape.
@@ -49,6 +51,8 @@ export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => vo
             hints={false}
             enabled={enabled}
             defaultOpen={defaultOpen}
+            openRequest={openRequest}
+            returnFocus={takeJobPaletteOpener}
             className={PALETTE_TRIGGER_CLASS}
         />
     );

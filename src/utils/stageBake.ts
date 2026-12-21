@@ -40,14 +40,14 @@ export type StageBlend = 'sum' | 'smoothmax';
  * jobs. On the densest stage (Management, Business, Science & Arts, 378 peaks)
  * adding inflates the median job to more than twice its height, and clearly
  * smaller jobs stand taller than larger neighbours. Smooth max at power 2 keeps
- * jobs near their own height and every stage's top at the live 12.5. A higher
+ * jobs near their own height and every stage's top at the live peak height (HEIGHT_CLAMP_MAX x HEIGHT_SCALE). A higher
  * power is truer still but cuts every hill apart, so small hills read as a
  * field of dots rather than a landscape. A lone hill is the same either way.
  */
 export const STAGE_BLEND: StageBlend = 'smoothmax';
 export const STAGE_BLEND_POWER = 2;
 /** The most a packed height can hold, in world units. Nothing bakes near it: smooth max tops out at the peak height. */
-export const STAGE_HEIGHT_RANGE = 16;
+export const STAGE_HEIGHT_RANGE = 20;
 
 export interface StageBake {
     /** The stage rectangle the textures cover, in stage units. */

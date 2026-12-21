@@ -283,7 +283,7 @@ describe('no target labels on the map', () => {
 });
 
 describe('the header: planning group and Help', () => {
-    const props = { economyData: null, loadingEconomy: false, onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
     const html = async () => {
         const { Header } = await import('../components/Header');
         return new DOMParser().parseFromString(renderToStaticMarkup(<Header {...props} />), 'text/html');
@@ -300,25 +300,32 @@ describe('the header: planning group and Help', () => {
         expect(tools.querySelector('[data-testid="header-career-paths"]')).not.toBeNull();
     });
 
-    it('desktop: the Guide and Tour buttons are one Help button; search is alone on its row', async () => {
+    it('desktop: the Guide and Tour buttons are one Help button; Search is one icon in the dock', async () => {
         const doc = await html();
         const text = (doc.body.textContent ?? '');
         expect(doc.querySelector('[data-testid="help-menu-button"]')!.textContent).toContain('Help');
         expect(doc.querySelector('[aria-label="Take a guided tour"]')).toBeNull();
         expect(text).not.toMatch(/\bGuide\b/);
         expect(text).not.toMatch(/\bTour\b/);
+        // Iteration 2 (audit Section C): one dock, one row; Search opens the Cmd/Ctrl+K palette.
         const search = doc.querySelector('[data-tour="tour-search"]')!;
-        const row = search.parentElement!;
-        expect(row.children).toHaveLength(1);
-        expect(row.querySelector('[data-testid="header-career-paths"]')).toBeNull();
+        expect(search.getAttribute('aria-label')).toBe('Search jobs');
+        const dock = doc.querySelector('[data-tour="tour-toggle"]')!.parentElement!;
+        expect(dock.contains(search)).toBe(true);
+        expect(search.closest('[role="group"][aria-label="Tools"]')).toBeNull();
     });
 
-    it('phone: a one-tap Career Paths button stays after the search, and the tour keeps its icon', async () => {
+    it('phone: a one-tap Career Paths button stays after the search, and the tour is in More', async () => {
         phone = true;
         const doc = await html();
         const search = doc.querySelector('[data-tour="tour-search"]')!;
         expect(search.parentElement!.querySelector('[data-testid="header-career-paths"]')).not.toBeNull();
-        expect(doc.querySelector('[aria-label="Take a guided tour"]')).not.toBeNull();
+        // The Career Paths button comes after Search in the dock.
+        const order = [...search.parentElement!.querySelectorAll('button')];
+        expect(order.indexOf(doc.querySelector<HTMLButtonElement>('[data-testid="header-career-paths"]')!)).toBeGreaterThan(order.indexOf(search as HTMLButtonElement));
+        // The tour's own button left the phone dock for the More drawer (coss Drawer), where its row keeps an icon.
+        expect(doc.querySelector('[data-testid="more-button"]')).not.toBeNull();
+        expect(readFileSync(join(__dirname, '..', 'components/MobileMoreSheet.tsx'), 'utf8')).toMatch(/label: 'Take the tour', icon: <Icon/);
         expect(doc.querySelector('[data-testid="help-menu-button"]')).toBeNull();
         expect(doc.querySelector('[role="group"][aria-label="Tools"] [data-testid="header-career-paths"]')).toBeNull();
     });
