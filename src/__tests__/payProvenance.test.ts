@@ -22,7 +22,8 @@ describe('pay provenance', () => {
 
     it('says pay counts payroll employees only, in the requested words', () => {
         expect(provenanceLabel('BLS_OES_WAGES')).toBe(
-            'What this job pays across the U.S., from the government’s wage survey (BLS OEWS May 2025), which counts payroll employees only. The median is the middle wage: half of workers earn more, half earn less. The mean is the average, which a few very high earners can pull up.',
+            // Iteration 2, Step 3 (B57).
+            'U.S. pay, BLS OEWS May 2025, payroll employees only. Median is the middle wage; mean is the average.',
         );
     });
 

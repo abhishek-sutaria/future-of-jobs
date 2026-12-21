@@ -212,15 +212,15 @@ describe('the gauge is the average of the numbers on screen', () => {
 });
 
 describe('empty column notes', () => {
+    // Iteration 2, Step 3 (B69, B70): one short line each.
     it('explains an empty risk column against the gauge, using the real threshold', () => {
-        const note = emptyColumnNote('exposed', false);
-        expect(note).toContain(`${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}%`);
-        expect(note).toMatch(/parts of many tasks/);
+        const note = emptyColumnNote('exposed');
+        expect(note).toBe(`No task here reaches ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}% AI exposure.`);
     });
 
-    it('only mentions Hybrid when a task on screen is marked Hybrid', () => {
-        expect(emptyColumnNote('resistant', true)).toMatch(/marked Hybrid/);
-        expect(emptyColumnNote('resistant', false)).not.toMatch(/Hybrid/);
+    it('says an empty Human Skills column means every task carries exposure, and never points at Hybrid', () => {
+        expect(emptyColumnNote('resistant')).toBe('Every task here carries significant AI exposure.');
+        expect(emptyColumnNote('resistant')).not.toMatch(/Hybrid/);
     });
 });
 

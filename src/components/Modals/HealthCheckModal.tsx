@@ -65,7 +65,7 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
         : null;
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Is the app working?" size="md" layer="top">
+        <Modal isOpen={isOpen} onClose={onClose} title="Status" size="md" layer="top">
             <div className="space-y-4">
                 {/* Overall summary banner */}
                 <div className={`p-4 rounded-xl ${overallStyle.bg} ring-1 ${overallStyle.ring}`}>
@@ -97,13 +97,7 @@ export const HealthCheckModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </div>
 
                 <p className="text-caption-1-regular text-ink-muted leading-relaxed">
-                    This checks AI features, the live US unemployment rate, bundled job/map data, and your browser.{' '}
-                    <span className="text-ink-secondary">“Live Unemployment”</span> is only the national CPS rate
-                    (for example “June 2026”) — not individual BLS employment by occupation/SOC. Occupation
-                    headcounts on the 3D map come from the bundled OES extract under <span className="text-ink-secondary">App Data</span>.{' '}
-                    <span className="text-exposure-low">Green</span> means good,{' '}
-                    <span className="text-exposure-mid">yellow</span> means a minor issue, and{' '}
-                    <span className="text-exposure-high">red</span> means something needs fixing.
+                    This checks AI features, the live US unemployment rate, app data and your browser.
                 </p>
 
                 {/* Per-check rows */}

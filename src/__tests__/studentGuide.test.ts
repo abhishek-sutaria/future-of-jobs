@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { JSDOM } from 'jsdom';
-import { FEATURES } from '../components/Modals/studentGuideFeatures';
-import { SCORE_COVERAGE } from '../utils/blsScores';
+import { FEATURES, GUIDE_INTRO } from '../components/Modals/studentGuideFeatures';
+import { SCORE_COUNTS } from '../utils/blsScores';
 import { STATE_MAP_COVERAGE } from '../utils/stateMapData';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -22,28 +22,41 @@ describe('public/student-guide.html', () => {
         FEATURES.forEach((f, i) => {
             const card = cards[i];
             expect(card.querySelector('.num')!.textContent).toBe(String(i + 1).padStart(2, '0'));
-            expect(card.querySelector('.icon')!.textContent, f.title).toBe(f.emoji);
             expect(card.querySelector('h2')!.textContent).toBe(f.title);
             expect(card.querySelector('p')!.textContent, f.title).toBe(f.description);
-            expect(card.querySelector('.tip')!.textContent, f.title).toBe(`Student tip: ${f.tip}`);
-            expect(card.classList.contains(`c-${f.color}`), f.title).toBe(true);
+            // Iteration 2, Step 3: a tip only where it adds something, and no emoji icon.
+            if (f.tip) expect(card.querySelector('.tip')!.textContent, f.title).toBe(`Tip: ${f.tip}`);
+            else expect(card.querySelector('.tip'), f.title).toBeNull();
+            expect(card.querySelector('.icon'), f.title).toBeNull();
         });
+        expect(doc.querySelector('.intro')!.textContent).toBe(GUIDE_INTRO);
+    });
+
+    it('uses no emoji, arrows, ticks or em dashes', () => {
+        const text = doc.body.textContent!;
+        expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
+        expect(text).not.toMatch(/[→←✓—]/);
+        for (const f of FEATURES) expect(`${f.title} ${f.description} ${f.tip ?? ''}`, f.title).not.toMatch(/\p{Extended_Pictographic}|[→←✓—]/u);
     });
 
     it('states the coverage from the data and says why the rest are not scored', () => {
         const text = doc.body.textContent!;
-        expect(text).toContain(SCORE_COVERAGE.sentence);
-        if (SCORE_COVERAGE.unscoredReason) expect(text).toContain(SCORE_COVERAGE.unscoredReason);
+        const n = (v: number) => v.toLocaleString('en-US');
+        expect(text).toContain(`AI scores cover ${n(SCORE_COUNTS.scored)} of the ${n(SCORE_COUNTS.total)} occupations, the ${n(SCORE_COUNTS.kelleyTitles)} Kelley roles included.`);
+        expect(text).toContain(`Slate peaks are the ${n(SCORE_COUNTS.unscored)} “All Other” groups with no O*NET tasks, so they are not scored.`);
+        expect(text).toContain(`Colours rank the ${n(SCORE_COUNTS.ranked)} scored occupations in thirds`);
         expect(text).not.toMatch(/Business & Finance occupation|coming soon/);
     });
 
-    it('says the state map covers every job, from the data, and what grey means', () => {
+    // Iteration 2, Step 3 (B49): the card says what the map shows and what grey means;
+    // the map's source (OEWS May 2025) sits in the Data Sources card and under Sources.
+    it('says what the state map shows, for the jobs open, and what grey means', () => {
         const card = cards.find((c) => c.querySelector('h2')!.textContent === 'US Map View')!;
         const text = card.querySelector('p')!.textContent!;
         expect(STATE_MAP_COVERAGE.jobs).toBe(830);
-        expect(text).toContain(`all ${STATE_MAP_COVERAGE.jobs} jobs are on it, Kelley or not`);
-        expect(text).toContain('BLS OEWS May 2025');
-        expect(text).toContain('Grey means BLS publishes no number for them in that state.');
+        expect(text).toContain('A 2D US map of the jobs you have open.');
+        expect(text).toContain('Grey means BLS publishes no number.');
+        expect(doc.body.textContent).toContain('BLS OEWS May 2025');
         expect(doc.body.textContent).not.toMatch(/state data for their occupations only|map of the \d+ Kelley roles/);
     });
 

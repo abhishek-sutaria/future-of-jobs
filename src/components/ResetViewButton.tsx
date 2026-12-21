@@ -29,7 +29,7 @@ export const ResetViewButton: React.FC<{ className: string; placement?: 'dock' |
             type="button"
             onClick={triggerResetView}
             disabled={!enabled}
-            title="Return the 3D view to its starting position"
+            title="Back to the starting view"
             aria-label="Reset view"
             data-testid="reset-view"
             className={className}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Modal } from './ui/Modal';
-import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconLayers, IconBook, IconUser } from './ui/Icons';
-import { INTRO_TITLE } from './introCopy';
+import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconBook, IconUser } from './ui/Icons';
 import { rescoreLabel } from '../utils/scoreDates';
 import { useKit, usePrefetchKit } from './kitChunk';
 
@@ -11,8 +10,6 @@ interface MobileMoreSheetProps {
     onOpenSkillsModal: () => void;
     onOpenStartupIdeasModal: () => void;
     onOpenStudentGuide: () => void;
-    /** IntroModal, as the Help menu's first item opens it on a desktop. */
-    onOpenIntro: () => void;
     /** The guided tour (its button left the phone dock for this sheet). */
     onStartTour?: () => void;
     onShowMethodology: () => void;
@@ -27,8 +24,8 @@ interface MobileMoreSheetProps {
 /**
  * The phone dock's overflow (Header draws its More button on phone chrome).
  * Everything the phone dock has no room for: My Skills, Startup Ideas, the Help
- * menu's items (what the map shows, the Student Guide, the tour), Saved,
- * Re-score AI with the scores' months, Methodology & Data and Health Check.
+ * menu's items (the Student Guide, the tour), Saved, Re-score AI with the
+ * scores' months, Sources and Status (named as on the desktop's buttons).
  *
  * Iteration 2: coss's Drawer (kit, from the lazy kit chunk), swiped down or
  * closed with its button, Escape or a tap outside, with one neutral glass row
@@ -37,7 +34,7 @@ interface MobileMoreSheetProps {
  * always was, with the same title and rows.
  */
 export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
-    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onOpenIntro, onStartTour, onShowMethodology, onOpenHealthCheck,
+    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onStartTour, onShowMethodology, onOpenHealthCheck,
     onOpenRescore, onOpenSaved, savedLabel = 'Saved', scoresAgeLabel,
 }) => {
     usePrefetchKit();
@@ -50,13 +47,12 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
     const rows: { key: string; label: string; icon: React.ReactNode; action: () => void }[] = [
         { key: 'skills', label: 'My Skills', icon: <IconZap size={16} />, action: onOpenSkillsModal },
         { key: 'startup', label: 'Startup Ideas', icon: <IconRocket size={16} />, action: onOpenStartupIdeasModal },
-        { key: 'intro', label: INTRO_TITLE, icon: <IconLayers size={16} />, action: onOpenIntro },
         { key: 'guide', label: 'Student Guide', icon: <IconBook size={16} />, action: onOpenStudentGuide },
         ...(onStartTour ? [{ key: 'tour', label: 'Take the tour', icon: <IconInfo size={16} />, action: onStartTour }] : []),
         ...(onOpenSaved ? [{ key: 'saved', label: savedLabel, icon: <IconUser size={16} />, action: onOpenSaved }] : []),
         ...(onOpenRescore ? [{ key: 'rescore', label: rescoreLabel(scoresAgeLabel), icon: <IconSparkles size={16} />, action: onOpenRescore }] : []),
-        { key: 'methodology', label: 'Methodology & Data', icon: <IconInfo size={16} />, action: onShowMethodology },
-        { key: 'health', label: 'Health Check', icon: <IconActivity size={16} />, action: onOpenHealthCheck },
+        { key: 'methodology', label: 'Sources', icon: <IconInfo size={16} />, action: onShowMethodology },
+        { key: 'health', label: 'Status', icon: <IconActivity size={16} />, action: onOpenHealthCheck },
     ];
 
     const list = (

@@ -103,7 +103,7 @@ function featureSet(panel: Element): string[] {
     return [
         has(/Roadmap/) && 'Roadmap',
         has(/Scenario/) && 'Scenario',
-        has(/Defend this task|Build on this/) && 'Defend / Build',
+        has(/^\s*(Defend|Build)\s*$/) && 'Defend / Build',
         /Strategic Insight/.test(text) && 'Strategic Insight',
         /Human Resilience/.test(text) && 'Human Resilience',
         /AI Exposure/.test(text) && 'AI Exposure',
@@ -162,7 +162,7 @@ describe('one role panel for every scored role', () => {
             expect(featureSet(panel), role.title).toEqual(FULL_SET);
             expect(panel.querySelector('[data-testid="rank-scope"]')!.textContent).toBe(`Rank among all ${SCORE_COUNTS.ranked.toLocaleString('en-US')} scored occupations`);
             expect(Boolean(panel.querySelector('[data-testid="kelley-label"]')), role.title).toBe(role.kind === 'kelley');
-            expect(panel.textContent).toContain('saved, so every visitor sees this same answer');
+            expect(panel.textContent).toContain('the same for every visitor.');
             // The BLS jobs were analyzed in the test above: reopening one in the
             // same page reuses that answer (UI's session cache), with no new call.
             expect(claude.callClaudeFeature.mock.calls.filter(([f]) => f === 'analyze')).toHaveLength(role.kind === 'kelley' ? 1 : 0);

@@ -1,13 +1,63 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useIsMobile, useIsShort } from '../hooks/useIsMobile';
 import { Z } from '../config/layers';
-import { RISK_BAND_COLORS, RISK_UNSCORED_HEX } from '../config/theme';
 import { SCORE_COUNTS, UNSCORED_LABEL } from '../utils/blsScores';
 
-// Now visible on all viewports. The year slider width is scaled on mobile
-// to leave room for the legend. Padding/radius match YearSlider's card so
-// the two bottom bars share a height when only the title + three colour
-// levels are shown.
+/** The exposure ramp, left (lower) to right (higher), from the same tokens the map's colours use. */
+const RAMP = 'linear-gradient(to right, var(--color-exposure-low), var(--color-exposure-mid), var(--color-exposure-high))';
+
+const n = (v: number) => v.toLocaleString('en-US');
+
+/** "783 of 830 scored · ranked in thirds": counted from the data, never typed in. */
+export const LEGEND_COVERAGE = `${n(SCORE_COUNTS.scored)} of ${n(SCORE_COUNTS.total)} scored · ranked in thirds`;
+
+/**
+ * Publishes an element's height as a CSS variable on <html> while it is mounted, so
+ * the year slider can stand clear of it (YearSlider reads --legend-h on a tablet and
+ * --legend-strip-h on a phone).
+ */
+function usePublishedHeight(ref: React.RefObject<HTMLElement | null>, name: string) {
+    useEffect(() => {
+        const el = ref.current;
+        const root = document.documentElement;
+        if (!el) return;
+        const publish = () => root.style.setProperty(name, `${Math.ceil(el.getBoundingClientRect().height)}px`);
+        publish();
+        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
+        observer?.observe(el);
+        return () => {
+            observer?.disconnect();
+            root.style.removeProperty(name);
+        };
+    }, [ref, name]);
+}
+
+/**
+ * The key itself, the same on every screen (iteration 2): one colour bar, its three
+ * levels under it, then the coverage and the slate dot for jobs with no score. Every
+ * line starts on the bar's left edge; text is 12px. The band colours are the tokens
+ * the peaks use (RISK_BAND_COLORS in config/theme holds the same values).
+ */
+const LegendBody: React.FC = () => (
+    <>
+        <div aria-hidden="true" className="h-1.5 w-full rounded-full" style={{ backgroundImage: RAMP }} />
+        <div className="flex justify-between gap-3 text-xs font-medium leading-4">
+            <span className="text-exposure-low">Human-Centric</span>
+            <span className="text-exposure-mid">Hybrid</span>
+            <span className="text-exposure-high">High AI Exposure</span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs leading-4 text-ink-muted">
+            <span data-testid="legend-coverage">{LEGEND_COVERAGE}</span>
+            <span className="flex items-center gap-1.5" data-testid="legend-unscored">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-exposure-unscored" />
+                {UNSCORED_LABEL.title}
+            </span>
+        </div>
+    </>
+);
+
+const CARD = 'flex flex-col gap-1.5 select-none px-3 py-2.5 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-glass';
+
 export const Legend: React.FC = () => {
     // A short screen (a phone on its side) has no room for the card beside the
     // slider: it is a small "Key" button, and the card opens above it on a tap.
@@ -26,11 +76,43 @@ export const Legend: React.FC = () => {
         return () => { document.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey, true); };
     }, [short, open]);
 
-    const card = (
+    if (strip) return <LegendStrip />;
+    if (!short) return <LegendCard />;
+    return (
+        <div ref={root}>
+            {open && <LegendCard short />}
+            <button
+                type="button"
+                data-testid="legend-toggle"
+                aria-expanded={open}
+                aria-label="AI Exposure key"
+                title="AI Exposure key"
+                onClick={() => setOpen((v) => !v)}
+                className="absolute bottom-[calc(0.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] flex items-center gap-2 h-11 px-3 rounded-xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl text-xs font-medium text-ink-secondary hover:text-ink transition-colors motion-reduce:transition-none pointer-events-auto"
+                style={{ zIndex: Z.base }}
+            >
+                <span aria-hidden="true" className="h-1.5 w-5 rounded-full" style={{ backgroundImage: RAMP }} />
+                Key
+            </button>
+        </div>
+    );
+};
+
+/**
+ * Bottom right beside the year slider: 276px wide (its three levels on one line),
+ * 340px from 1440px, where the coverage and "Not scored" share a line, so the card
+ * stays under the map's near edge at 1470x801. It publishes its height (--legend-h)
+ * for a tablet, where the slider takes the row above it.
+ */
+const LegendCard: React.FC<{ short?: boolean }> = ({ short = false }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    usePublishedHeight(ref, '--legend-h');
+    return (
         <div
+            ref={ref}
             className={`absolute ${short
                 ? 'bottom-[calc(3.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] pointer-events-auto'
-                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} flex flex-col justify-center gap-2 select-none px-3 py-2 md:px-5 md:py-4 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-[160px] md:max-w-[220px]`}
+                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} ${CARD} w-[276px] min-[1440px]:w-[340px]`}
             style={{ zIndex: Z.base }}
             role="complementary"
             data-legend
@@ -39,120 +121,28 @@ export const Legend: React.FC = () => {
             // whose breadcrumb stops short of it.
             data-bar-obstacle
         >
-            <h3 className="text-[11px] md:text-[11px] uppercase text-ink-muted font-semibold tracking-wider text-right">
-                AI Exposure
-            </h3>
-
-            {/* Label colours are pulled from the same constants the map dots use, so the
-                legend keys both the discrete dots and the continuous terrain ramp. */}
-            <div className="flex flex-row items-center gap-2 md:gap-3">
-                {/* h-[77px] sized so the card matches YearSlider's measured outer height
-                    (title + subtitle + year row + range) at md+ padding. */}
-                <div className="flex flex-col justify-between h-[60px] md:h-[77px] text-[11px] md:text-[11px] font-medium text-right py-0.5">
-                    <span style={{ color: RISK_BAND_COLORS.safe }}>Safe / Human-Centric</span>
-                    <span style={{ color: RISK_BAND_COLORS.hybrid }}>Hybrid / Augmented</span>
-                    <span style={{ color: RISK_BAND_COLORS.high }}>High AI Exposure</span>
-                </div>
-
-                <div
-                    className="h-[60px] md:h-[77px] w-1.5 rounded-full"
-                    style={{
-                        backgroundImage: `linear-gradient(to bottom, ${RISK_BAND_COLORS.safe}, ${RISK_BAND_COLORS.hybrid}, ${RISK_BAND_COLORS.high})`,
-                    }}
-                />
-            </div>
-
-            {/* Which roles carry a score, then every occupation without one: no
-                score, so no risk colour. The slate matches RISK_UNSCORED_RGB on the peaks. */}
-            <p className="text-[11px] md:text-[11px] text-right text-ink-muted leading-tight" data-testid="legend-coverage">
-                Scored: {SCORE_COUNTS.scored.toLocaleString('en-US')} of {SCORE_COUNTS.total.toLocaleString('en-US')} jobs
-                <span className="max-md:hidden [@media(max-height:480px)]:hidden" data-testid="legend-scale"> · colours rank all {SCORE_COUNTS.ranked.toLocaleString('en-US')} scored jobs, a third each</span>
-            </p>
-            <div className="flex flex-row items-center justify-end gap-2 md:gap-3 border-t border-glass-edge pt-1.5">
-                <span className="text-[11px] md:text-[11px] font-medium text-right text-ink-muted leading-tight">
-                    {UNSCORED_LABEL.title}<span className="max-md:hidden [@media(max-height:480px)]:hidden"> · {UNSCORED_LABEL.detail}</span>
-                </span>
-                <span className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full shrink-0" style={{ backgroundColor: RISK_UNSCORED_HEX }} />
-            </div>
-        </div>
-    );
-
-    if (strip) return <LegendStrip />;
-    if (!short) return card;
-    return (
-        <div ref={root}>
-            {open && card}
-            <button
-                type="button"
-                data-testid="legend-toggle"
-                aria-expanded={open}
-                aria-label="AI Exposure key"
-                title="AI Exposure key"
-                onClick={() => setOpen((v) => !v)}
-                className="absolute bottom-[calc(0.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] flex items-center gap-2 h-11 px-3 rounded-xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl text-[11px] font-semibold uppercase tracking-wider text-ink-secondary hover:text-ink transition-colors motion-reduce:transition-none pointer-events-auto"
-                style={{ zIndex: Z.base }}
-            >
-                <span
-                    aria-hidden="true"
-                    className="w-1.5 h-5 rounded-full"
-                    style={{ backgroundImage: `linear-gradient(to bottom, ${RISK_BAND_COLORS.safe}, ${RISK_BAND_COLORS.hybrid}, ${RISK_BAND_COLORS.high})` }}
-                />
-                Key
-            </button>
+            <LegendBody />
         </div>
     );
 };
 
 /**
- * The same key in one strip, on a phone held upright: the title and the coverage
- * line, the colour ramp left to right, then its three levels under it. Its height
- * is published as --legend-strip-h for the year slider, which sits right above it.
+ * The same key on a phone held upright, as a full-width strip. Its height is
+ * published as --legend-strip-h for the year slider, which sits right above it.
  */
 const LegendStrip: React.FC = () => {
     const ref = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        const el = ref.current;
-        const root = document.documentElement;
-        if (!el) return;
-        const publish = () => root.style.setProperty('--legend-strip-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
-        publish();
-        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(publish) : null;
-        observer?.observe(el);
-        return () => {
-            observer?.disconnect();
-            root.style.removeProperty('--legend-strip-h');
-        };
-    }, []);
+    usePublishedHeight(ref, '--legend-strip-h');
     return (
         <div
             ref={ref}
-            className="absolute left-[calc(1rem+var(--safe-left))] right-[calc(1rem+var(--safe-right))] bottom-[calc(0.75rem+var(--safe-bottom))] flex flex-col gap-1.5 select-none px-3 py-2 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] pointer-events-none"
+            className={`absolute left-[calc(1rem+var(--safe-left))] right-[calc(1rem+var(--safe-right))] bottom-[calc(0.75rem+var(--safe-bottom))] pointer-events-none ${CARD}`}
             style={{ zIndex: Z.base }}
             role="complementary"
             data-legend
             aria-label="AI Exposure legend"
         >
-            <div className="flex items-center justify-between gap-x-3 gap-y-0.5 flex-wrap text-[11px] leading-tight">
-                <div className="flex items-baseline gap-x-2 flex-wrap">
-                    <h3 className="text-[11px] uppercase text-ink-muted font-semibold tracking-wider">AI Exposure</h3>
-                    <span className="text-ink-muted" data-testid="legend-coverage">
-                        Scored: {SCORE_COUNTS.scored.toLocaleString('en-US')} of {SCORE_COUNTS.total.toLocaleString('en-US')} jobs
-                    </span>
-                </div>
-                <span className="flex items-center gap-1.5 font-medium text-ink-muted">
-                    {UNSCORED_LABEL.title}
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: RISK_UNSCORED_HEX }} />
-                </span>
-            </div>
-            <div
-                className="h-1.5 w-full rounded-full"
-                style={{ backgroundImage: `linear-gradient(to right, ${RISK_BAND_COLORS.safe}, ${RISK_BAND_COLORS.hybrid}, ${RISK_BAND_COLORS.high})` }}
-            />
-            <div className="flex justify-between gap-2 text-[11px] font-medium leading-tight">
-                <span style={{ color: RISK_BAND_COLORS.safe }}>Safe / Human-Centric</span>
-                <span style={{ color: RISK_BAND_COLORS.hybrid }} className="text-center">Hybrid / Augmented</span>
-                <span style={{ color: RISK_BAND_COLORS.high }} className="text-right">High AI Exposure</span>
-            </div>
+            <LegendBody />
         </div>
     );
 };

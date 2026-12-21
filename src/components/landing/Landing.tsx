@@ -18,16 +18,16 @@ import { landingStats, useLandingStore } from './landingStore';
 const SEARCH_LABEL = 'Search jobs';
 const SEARCH_HINT = 'Search 830 jobs...';
 const SEARCH_EMPTY = 'No jobs found';
-/** IntroModal's title and its button's label, now the landing's. */
+/** The app's title and the landing's one button. */
 const TITLE = 'AI & Future of Work';
-const EXPLORE = 'Explore the Landscape';
+const EXPLORE = 'Explore';
 
 /**
  * The first screen (revamp Step 2), over the real 3D scene in its lines-only
  * look (LandingDirector holds the camera and the shader blend). Loaded in its
  * own chunk: nothing here is in the main bundle.
  *
- * - The title and the stats line are IntroModal's, the numbers counted from data.
+ * - The stats line's numbers are counted from data.
  * - The status mark spins until the scene has drawn, then Explore appears (the
  *   one glass control, as the primary action).
  * - The title stays centred over the lines until the colour sweep ends, on a

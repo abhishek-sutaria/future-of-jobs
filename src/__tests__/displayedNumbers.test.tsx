@@ -120,7 +120,7 @@ describe('the risk gauge takes the map’s band and colour, the same as the hill
             expect((doc.querySelector('[data-testid="risk-value"]') as HTMLElement).style.color, job.title).toBe(toRgb(RISK_BAND_COLORS[band]));
             expect(pip, job.title).toBe(RISK_BAND_COLORS[band]);
             // The cut-offs are in the tooltip, so the reason for the colour is visible.
-            expect(tile.getAttribute('title'), job.title).toContain(`green below ${Math.round(scale.risk.lower * 100)}%`);
+            expect(tile.getAttribute('title'), job.title).toContain(`Green below ${Math.round(scale.risk.lower * 100)}%`);
             const old = job.automationCostIndex > 0.6 ? 'high' : job.automationCostIndex > 0.3 ? 'hybrid' : 'safe';
             if (old !== band) disagreeWithOldCutoffs++;
         }
@@ -128,12 +128,14 @@ describe('the risk gauge takes the map’s band and colour, the same as the hill
         expect(disagreeWithOldCutoffs).toBeGreaterThan(200);
     }, 120_000);
 
-    it('the Human Resilience label shows its cut-offs and says it is rated separately', () => {
+    // Iteration 2, Step 3 (B62, B63): the hover keeps the cut-offs; the note under
+    // the tiles says the two are rated separately.
+    it('the Human Resilience label shows its cut-offs and the note says it is rated separately', () => {
         const { job, occupation } = roles[0];
         const title = render(job, occupation).querySelector('[data-testid="resilience-label"]')!.getAttribute('title')!;
         expect(title).toContain(`Future-Proof from ${(scale.humanP75 * 100).toFixed(1)}%`);
         expect(title).toContain(`High from ${(scale.humanP25 * 100).toFixed(1)}%`);
-        expect(title).toContain('rated separately from AI Exposure');
+        expect(title).toMatch(/^Average Human Criticality \d/);
         const doc = render(job, occupation);
         expect(doc.body.textContent).toContain('are rated separately');
         expect(doc.body.textContent).not.toContain('independent ratings');

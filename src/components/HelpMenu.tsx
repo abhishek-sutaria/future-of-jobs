@@ -1,27 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { IconBook, IconInfo, IconLayers, IconSparkles } from './ui/Icons';
+import { IconBook, IconInfo, IconSparkles } from './ui/Icons';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
-import { INTRO_TITLE, introSubtitle } from './introCopy';
 import { HELP_BUTTON, HelpButtonFace } from './helpButton';
 import { rescoreLabel } from '../utils/scoreDates';
 
 /**
- * The header's one Help button: a small menu with what the map shows
- * (IntroModal, under its own heading and first line), the Student guide and
- * the guided tour (desktop and tablet). Iteration 2: the header's AI Scores
- * badge is gone, so re-scoring with your own key and the scores' months are the
- * menu's last item here (the More sheet's "Re-score AI" row, word for word).
+ * The header's one Help button: a small menu with the Student Guide and the
+ * guided tour (desktop and tablet). Iteration 2: the header's AI Scores badge is
+ * gone, so re-scoring with your own key and the scores' months are the menu's
+ * last item here (the More sheet's "Re-score AI" row, word for word). The
+ * "AI & Future of Work" window is gone (Step 3): the slider caption, the legend,
+ * the tour and the guide already say all it said.
  */
 export const HELP_ITEMS = [
-    { id: 'intro', label: INTRO_TITLE, hint: introSubtitle() },
-    { id: 'guide', label: 'Student guide', hint: 'Printable reference' },
+    { id: 'guide', label: 'Student Guide', hint: 'Printable reference' },
     { id: 'tour', label: 'Take the tour', hint: 'A quick walk through the map' },
 ] as const;
 
 type HelpItemId = (typeof HELP_ITEMS)[number]['id'] | 'rescore';
 
 export interface HelpMenuProps {
-    onOpenIntro: () => void;
     onOpenStudentGuide: () => void;
     onStartTour: () => void;
     /** Re-score with your own key (RescoreConfirmModal); absent while scores are missing or a re-score runs. */
@@ -36,10 +34,9 @@ export interface HelpMenuProps {
 /**
  * coss ui Menu (Base UI underneath): it handles focus, arrow keys, Home and
  * End, typeahead, Esc (focus back to the button) and outside clicks. The guide
- * and tour items, test ids and tour target are as before; the intro item
- * replaces the header title's hidden click.
+ * and tour items, test ids and tour target are as before.
  */
-export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGuide, onStartTour, onOpenRescore, scoresAgeLabel, buttonClassName, defaultOpen = false }) => {
+export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartTour, onOpenRescore, scoresAgeLabel, buttonClassName, defaultOpen = false }) => {
     const [open, setOpen] = useState(defaultOpen);
 
     // Open: the first item takes focus, however it was opened (a menu is a one-stop widget for a keyboard).
@@ -59,8 +56,7 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGu
         return () => cancelAnimationFrame(raf);
     }, [open]);
     const choose = (id: HelpItemId) => {
-        if (id === 'intro') onOpenIntro();
-        else if (id === 'guide') onOpenStudentGuide();
+        if (id === 'guide') onOpenStudentGuide();
         else if (id === 'rescore') onOpenRescore?.();
         else onStartTour();
     };
@@ -70,7 +66,6 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenIntro, onOpenStudentGu
     ];
     const icon = (id: HelpItemId) => {
         const cls = 'mt-0.5 shrink-0';
-        if (id === 'intro') return <IconLayers size={14} className={cls} aria-hidden="true" />;
         if (id === 'guide') return <IconBook size={14} className={cls} aria-hidden="true" />;
         if (id === 'rescore') return <IconSparkles size={14} className={cls} aria-hidden="true" />;
         return <IconInfo size={14} className={cls} aria-hidden="true" />;

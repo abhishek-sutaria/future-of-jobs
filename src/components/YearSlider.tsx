@@ -9,37 +9,38 @@ import Counter from './kit/Counter';
 /** The ruler runs in tenths of a year: the old range input's 0.1 step, on whole units. */
 const TENTHS = 10;
 
-const LABEL = 'Number of Jobs';
-const CAPTION = 'Peak height = Employment count/projection from the U.S. Bureau of Labor Statistics (BLS)';
+/** The slider's one line (iteration 2, B9): what peak height is, and its source. */
+const CAPTION = 'Peak height = number of jobs (BLS)';
 
 export const YearSlider: React.FC = () => {
     const year = useStore((state) => state.year);
     const setYear = useStore((state) => state.setYear);
     // A short screen (a phone on its side): the ruler has no labels, so its two ends stand beside it.
     const short = useIsShort();
-    // Phone chrome: the card is the ruler and the year only; the label and caption are
-    // its tooltip and what screen readers hear, so the map keeps the height.
+    // Phone chrome: the card is the ruler and the year only; the caption is its
+    // tooltip and what screen readers hear, so the map keeps the height.
     const compact = useIsCompact();
     const captionId = useId();
 
     return (
         // Centred on the viewport at every width (iteration 2): the side padding is the
         // same on both sides, wide enough to clear the Sources | Status pill on the left
-        // and the legend (220px + 24px) on the right from 768px up; a phone gives the
-        // slider a full-width row above the legend strip (--legend-strip-h, set by
-        // Legend); a short screen keeps the legend's Key button clear on both sides.
-        <div className="absolute left-[var(--safe-left)] right-[var(--safe-right)] bottom-[calc(1.5rem+var(--safe-bottom))] max-md:bottom-[calc(1rem+var(--safe-bottom)+var(--legend-strip-h,62px))] [@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))] flex justify-center px-4 md:px-[252px] [@media(max-height:480px)]:!px-[88px] pointer-events-none" style={{ zIndex: Z.timeBar }}>
+        // and the legend on the right (276px + 24px + 12px from 1024px, 340px from 1440px);
+        // a tablet (768 to 1023px) has no room for both on one row, so the slider takes the
+        // row above the legend (--legend-h, set by Legend); a phone gives the slider a
+        // full-width row above the legend strip (--legend-strip-h); a short screen keeps
+        // the legend's Key button clear on both sides.
+        <div className="absolute left-[var(--safe-left)] right-[var(--safe-right)] bottom-[calc(1.5rem+var(--safe-bottom))] max-md:bottom-[calc(1rem+var(--safe-bottom)+var(--legend-strip-h,62px))] md:max-lg:bottom-[calc(2.25rem+var(--safe-bottom)+var(--legend-h,92px))] [@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))] flex justify-center px-4 md:px-6 lg:px-[312px] min-[1440px]:px-[376px] [@media(max-height:480px)]:!px-[88px] pointer-events-none" style={{ zIndex: Z.timeBar }}>
             {/* data-tour="tour-slider" is the whole of it, caption included: the tour's spotlight and
                 everything that keeps clear of the slider (3D framing, labels, paths) read this box. */}
             <div
                 data-tour="tour-slider"
                 data-year-slider
-                title={compact ? `${LABEL}: ${CAPTION}` : undefined}
+                title={compact ? CAPTION : undefined}
                 className="w-full max-w-2xl min-[1280px]:max-w-[688px] flex flex-col items-center gap-1.5"
             >
-                {/* The label and caption, out of the card: one line above it on a desktop (their words unchanged). */}
+                {/* The caption, out of the card: one line above it on a desktop. */}
                 <p id={captionId} className={compact ? 'sr-only' : 'max-w-full px-2 text-center text-xs leading-snug text-ink-muted [text-shadow:0_1px_8px_color-mix(in_srgb,var(--color-ground)_90%,transparent)]'}>
-                    <span className="font-semibold text-ink-secondary">{LABEL}</span>{' '}
                     {CAPTION}
                 </p>
                 <div

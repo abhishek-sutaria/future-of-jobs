@@ -54,13 +54,12 @@ export function pickRoadmapPair<T extends ScoredTask>(tasks: T[]): { riskTask: T
     return { riskTask, safeTask };
 }
 
-/** What an empty column says: it must square with the gauge above it and never
- *  point at something that isn't on screen. */
-export function emptyColumnNote(column: 'exposed' | 'resistant', hasHybrid: boolean): string {
+/** What an empty column says (B69, B70): one short line above the other column,
+ *  which takes the full width. It must square with the gauge and never point at
+ *  something that isn't on screen. */
+export function emptyColumnNote(column: 'exposed' | 'resistant'): string {
     if (column === 'exposed') {
-        return `No single task here reaches ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}% AI exposure. This role’s AI Exposure score comes from AI handling parts of many tasks rather than taking over any one of them.`;
+        return `No task here reaches ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}% AI exposure.`;
     }
-    return hasHybrid
-        ? 'Every task in this role carries significant AI exposure. Those marked Hybrid still depend on human judgment.'
-        : 'Every task in this role carries significant AI exposure.';
+    return 'Every task here carries significant AI exposure.';
 }

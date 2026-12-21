@@ -61,7 +61,7 @@ async function checkAI(): Promise<CheckOutcome> {
                 return {
                     status: 'fail',
                     message: 'The app’s built-in AI key is missing or expired.',
-                    detail: 'This is a server-side setting, not something you can fix here — please report it.',
+                    detail: 'This is a server-side setting, not something you can fix here. Please report it.',
                 };
             }
             if (!s.sharedAnswers) {
@@ -116,13 +116,13 @@ async function checkAI(): Promise<CheckOutcome> {
                 : {
                     status: 'fail',
                     message: 'The app’s built-in AI key is missing or expired.',
-                    detail: 'This is a server-side setting, not something you can fix here — please report it.',
+                    detail: 'This is a server-side setting, not something you can fix here. Please report it.',
                 };
         }
         if (response.status === 429) {
             return {
                 status: 'warn',
-                message: 'AI is busy right now — too many recent requests.',
+                message: 'AI is busy right now: too many recent requests.',
                 detail: 'Wait a minute and try again.',
             };
         }
@@ -149,7 +149,7 @@ async function checkLiveData(): Promise<CheckOutcome> {
             return {
                 status: 'fail',
                 message: 'Live national unemployment data is not loading right now.',
-                detail: 'Try again in a few minutes. This check is only the US unemployment rate — not occupation employment by SOC code.',
+                detail: 'Try again in a few minutes. This check is only the US unemployment rate.',
             };
         }
         const json = await response.json();
@@ -157,7 +157,7 @@ async function checkLiveData(): Promise<CheckOutcome> {
             const series = json.Results?.series?.[0] || json.result?.series?.[0];
             const latest = series?.data?.[0];
             const detail = latest
-                ? `US unemployment rate: ${latest.value}% (${latest.periodName} ${latest.year}). This is the national CPS rate only — not individual BLS job counts by occupation.`
+                ? `US unemployment rate: ${latest.value}% (${latest.periodName} ${latest.year}). This is the national CPS rate only.`
                 : 'Connected to BLS CPS unemployment feed.';
             return {
                 status: 'pass',
@@ -168,7 +168,6 @@ async function checkLiveData(): Promise<CheckOutcome> {
         return {
             status: 'warn',
             message: 'Live unemployment feed answered, but the response looked unusual.',
-            detail: 'The unemployment chip in the header may be slightly out of date.',
         };
     } catch {
         return {
@@ -211,10 +210,7 @@ async function checkAppData(): Promise<CheckOutcome> {
 
     return {
         status: 'pass',
-        message: `All ${initialJobs.length} jobs and the US map data are ready.`,
-        detail:
-            'Both the 3D terrain (per-job employment) and the 2D US map (state-level employment) ' +
-            'come from the bundled BLS OEWS May 2025 extract — separate from the live unemployment check above.',
+        message: 'Ready.',
     };
 }
 
@@ -279,13 +275,13 @@ export const HEALTH_CHECKS: CheckRunner[] = [
     {
         id: 'live-data',
         name: 'Live Unemployment',
-        description: 'National US unemployment rate only (BLS CPS series LNS14000000). Not per-job or per-SOC employment.',
+        description: 'National US unemployment rate (BLS CPS).',
         run: checkLiveData,
     },
     {
         id: 'app-data',
         name: 'App Data',
-        description: 'Bundled occupation employment and US map data (BLS OEWS May 2025) — separate from live unemployment.',
+        description: 'Bundled job and US map data.',
         run: checkAppData,
     },
     {

@@ -20,8 +20,6 @@ interface HeaderProps {
     onOpenStudentGuide: () => void;
     onOpenHealthCheck: () => void;
     onShowMethodology: () => void;
-    /** Opens IntroModal (what the map shows) from the Help menu and the More sheet; the landing replaced it as the first screen. */
-    onOpenIntro: () => void;
 }
 
 /**
@@ -35,7 +33,7 @@ interface HeaderProps {
  * More sheet (and under Sources). Every button is the one glass control
  * (index.css .glass-item inside the .glass-group dock).
  */
-export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology, onOpenIntro }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology }) => {
     const mapView = useStore((state) => state.mapView);
     const setMapView = useStore((state) => state.setMapView);
     const openCareerPaths = useWorldStore((state) => state.openCareerPaths);
@@ -117,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
                         <ButtonGroupItem
                             data-tour="tour-startup-ideas"
                             onClick={onOpenStartupIdeasModal}
-                            title="Startup Ideas — personalized startup opportunities from your resume"
+                            title="Startup ideas from your resume"
                             aria-label="Startup Ideas"
                             className={DOCK_BUTTON}
                         >
@@ -161,7 +159,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
                         {/* Always in this slot; greyed out when the view is already at its start. */}
                         <ResetViewButton className={DOCK_ICON} />
                         <HelpMenuButton
-                            onOpenIntro={onOpenIntro}
                             onOpenStudentGuide={onOpenStudentGuide}
                             onStartTour={onStartTour}
                             onOpenRescore={canRescore ? () => openRescoreModal() : undefined}
@@ -176,8 +173,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
                                 aria-label={authStatus === 'identified' ? 'Account' : 'Saved'}
                                 title={
                                     authStatus === 'identified'
-                                        ? 'Your activity — saved roles, history and reports'
-                                        : 'Your activity — saved to this browser; add an email to keep it'
+                                        ? 'Saved roles, history and reports'
+                                        : 'Saved to this browser. Add an email to keep it.'
                                 }
                                 className={`${DOCK_ICON} ${savedCount > 0 ? 'gap-1.5 px-3' : ''}`}
                             >
@@ -195,7 +192,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
             onOpenSkillsModal={onOpenSkillsModal}
             onOpenStartupIdeasModal={onOpenStartupIdeasModal}
             onOpenStudentGuide={onOpenStudentGuide}
-            onOpenIntro={onOpenIntro}
             onStartTour={onStartTour}
             onShowMethodology={onShowMethodology}
             onOpenHealthCheck={onOpenHealthCheck}

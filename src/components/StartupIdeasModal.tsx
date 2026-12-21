@@ -272,7 +272,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
             {step === 'input' && (
                 <div className="space-y-4">
                     <p className="text-ink-muted text-body-medium">
-                        Upload your resume or paste your experience to get a <strong className="text-ink">personalized startup opportunity dashboard</strong> — tailored ideas, resume-fit scores, and a 90-day action plan, powered by AI.
+                        Upload or paste your resume for startup ideas, resume-fit scores and a 90-day action plan.
                     </p>
 
                     <ResumePrivacyNote />
@@ -295,7 +295,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     </div>
 
                     <textarea
-                        className="dark-field w-full h-32 border border-glass-edge rounded-lg p-3 focus:border-accent-ink/40 focus:ring-1 focus:ring-accent-ink/20 outline-none transition-all motion-reduce:transition-none text-body-medium resize-none"
+                        className="dark-field w-full h-32 border border-glass-edge rounded-lg p-3 focus:border-accent-ink/40 focus:ring-1 focus:ring-accent-ink/20 outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/60 transition-[border-color,box-shadow] motion-reduce:transition-none text-body-medium resize-none"
                         placeholder="Paste your CV, work history, or a summary of your skills and experience..."
                         value={resumeText}
                         onChange={(e) => setResumeText(e.target.value)}
@@ -510,7 +510,7 @@ export const StartupIdeasModal: React.FC<StartupIdeasModalProps> = ({ isOpen, on
                     <p className="text-ink-muted text-body-medium max-w-xs">{errorMessage}</p>
                     {/quota|rate limit/i.test(errorMessage) && (
                         <div className="p-3 bg-surface-tint rounded-lg border border-exposure-mid/20 text-caption-1-regular text-exposure-mid text-left max-w-sm">
-                            <strong>Tip:</strong> The shared AI quota may be exhausted. Wait a minute and retry. To use your own key for a full map re-score, open the AI Scores badge in the header.
+                            <strong>Tip:</strong> The shared AI quota may be exhausted. Wait a minute and retry.
                         </div>
                     )}
                     <button
