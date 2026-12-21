@@ -27,6 +27,7 @@
  * - A target is scrolled to only when it is off screen, and only as far as needed ("nearest", not "center"): centring a
  *   header button scrolled the whole app sideways on a phone.
  * - While the step text scrolls (a phone on its side), it takes a tab stop, so it can be scrolled from the keyboard.
+ * - Iteration 2, Step 4c: the step card is the app's window colour, the ground navy at 85% over a blur (was the raised surface).
  */
 /* ---- source file: 21st.dev/r/laziekiki/product-tour (src/components/ui/product-tour.tsx) ---- */
 "use client";
@@ -317,7 +318,7 @@ export function Tour({
 
           <motion.div
             ref={cardRef}
-            className="absolute w-[320px] max-w-[calc(100vw-24px-var(--safe-left)-var(--safe-right))] flex max-h-[calc(100dvh-24px-var(--safe-top)-var(--safe-bottom))] flex-col rounded-2xl border border-glass-edge bg-surface-raised p-4 shadow-2xl shadow-black/40"
+            className="absolute w-[320px] max-w-[calc(100vw-24px-var(--safe-left)-var(--safe-right))] flex max-h-[calc(100dvh-24px-var(--safe-top)-var(--safe-bottom))] flex-col rounded-2xl border border-glass-edge bg-ground/85 backdrop-blur-xl p-4 shadow-2xl shadow-black/40"
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, left, top }}
             transition={reduce ? { duration: 0 } : SPRING}

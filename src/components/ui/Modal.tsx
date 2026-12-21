@@ -36,7 +36,10 @@ const SIZE_MAP = {
     xl: 'max-w-6xl'
 } as const;
 
-const PANEL = 'bg-surface-panel border border-glass-edge-strong rounded-panel shadow-glass w-full flex flex-col max-h-[calc(90vh-var(--safe-top)-var(--safe-bottom))] overflow-hidden';
+// Window glass (Iteration 2, Step 4c): the job panel's colour, the ground navy, at 80% over a 14px blur, set on
+// the window itself (its unfold animation clips it, so a glass layer inside could not see behind it). 80%, not the
+// panel's 62%: where a browser draws no blur, what is under a window stays too faint to read.
+const PANEL = 'bg-ground/80 backdrop-blur-[14px] border border-glass-edge-strong rounded-panel shadow-glass w-full flex flex-col max-h-[calc(90vh-var(--safe-top)-var(--safe-bottom))] overflow-hidden';
 
 type Opening = { kit: KitModule | null; origin: { x: number; y: number } | null };
 
@@ -85,7 +88,7 @@ function Frame({ titleId, title, onClose, chrome, footer, children }: Pick<Modal
             {/* chrome sits outside the scroller so list rows can never paint
                 over search/filters (sticky-inside-scroll was the bleed). */}
             {chrome && (
-                <div className="shrink-0 bg-surface-panel border-b border-glass-edge overflow-hidden">
+                <div className="shrink-0 border-b border-glass-edge overflow-hidden">
                     {chrome}
                 </div>
             )}

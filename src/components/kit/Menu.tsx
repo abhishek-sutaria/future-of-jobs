@@ -12,6 +12,7 @@
  * - shadcn colour names pointed at FOJ token utilities: popover -> surface-raised with a glass-edge border, foreground -> ink, accent (row highlight) -> surface-hover, accent-foreground -> ink, muted-foreground -> ink-muted, border -> glass-edge, primary -> accent, input -> surface-active, background -> ground.
  * - Positioner layer z-50 -> z-[150] (Z.sidebar, where the old Help menu sat), so the menu opens above the header and the year slider.
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
+ * - Iteration 2, Step 4c: the menu is the app's window colour, the ground navy at 85% over a blur (was the raised surface).
  */
 /* ---- source file: components/ui/menu.tsx ---- */
 "use client";
@@ -47,7 +48,7 @@ export function MenuPopup({
       <MenuPrimitive.Positioner align={align} alignOffset={alignOffset} anchor={anchor} className="z-[150]" data-slot="menu-positioner" side={side} sideOffset={sideOffset}>
         <MenuPrimitive.Popup
           className={cn(
-            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-lg border border-glass-edge bg-surface-raised not-dark:bg-clip-padding shadow-lg/5 outline-none before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] focus:outline-none dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-lg border border-glass-edge bg-ground/85 backdrop-blur-xl not-dark:bg-clip-padding shadow-lg/5 outline-none before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] focus:outline-none dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
             className,
           )}
           data-slot="menu-popup"

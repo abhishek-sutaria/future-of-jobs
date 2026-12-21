@@ -25,8 +25,8 @@ export const color = {
   },
   /** Surfaces that sit on the ground. */
   surface: {
-    /** Dialogs and the role panel (gray-900 at 95%). */
-    panel: 'rgba(17, 24, 39, 0.95)',
+    /** Dialogs and the role panel: the ground navy at 95% (Iteration 2, Step 4c: one dark, slightly blue colour for every window; was gray-900). */
+    panel: 'rgba(10, 14, 23, 0.95)',
     /** Opaque raised surface: tooltips, the selected segment, menus. */
     raised: '#1b2436',
     /** A faint tint for tracks and grouped controls (white at 3%). */
@@ -36,7 +36,7 @@ export const color = {
   },
   /** Glass chrome floating over the 3D scene (year slider, legend). */
   glass: {
-    fill: 'rgba(17, 24, 39, 0.6)',
+    fill: 'rgba(10, 14, 23, 0.6)',
     /** The 1px hairline edge every glass surface carries. */
     edge: 'rgba(255, 255, 255, 0.08)',
     edgeStrong: 'rgba(255, 255, 255, 0.14)',

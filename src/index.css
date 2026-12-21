@@ -37,12 +37,12 @@
   --color-ground: #0a0e17;
   --color-ground-base: #101828;
   --color-ground-inner: #111b2b;
-  --color-surface-panel: rgba(17, 24, 39, 0.95);
+  --color-surface-panel: rgba(10, 14, 23, 0.95);
   --color-surface-raised: #1b2436;
   --color-surface-tint: rgba(255, 255, 255, 0.03);
   --color-surface-hover: rgba(255, 255, 255, 0.06);
   --color-surface-active: rgba(255, 255, 255, 0.09);
-  --color-glass-fill: rgba(17, 24, 39, 0.6);
+  --color-glass-fill: rgba(10, 14, 23, 0.6);
   --color-glass-edge: rgba(255, 255, 255, 0.08);
   --color-glass-edge-strong: rgba(255, 255, 255, 0.14);
   --color-glass-edge-accent: rgba(34, 211, 238, 0.25);

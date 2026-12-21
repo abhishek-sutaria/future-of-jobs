@@ -345,7 +345,7 @@ export default function CareerPathsView({ layoutWidth }: Props) {
             tabIndex={-1}
             data-career-paths
             data-layout={desktop ? 'desktop' : 'stacked'}
-            className="fixed inset-0 flex flex-col bg-gray-950 text-gray-200 focus:outline-none"
+            className="fixed inset-0 flex flex-col bg-ground text-gray-200 focus:outline-none"
             style={{ zIndex: Z.page }}
         >
             {backdrop && (
