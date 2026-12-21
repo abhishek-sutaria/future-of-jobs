@@ -43,14 +43,15 @@ export function composeMaps(outer: PlaneMap, inner: PlaneMap): PlaneMap {
     return { sx: outer.sx * inner.sx, sz: outer.sz * inner.sz, tx: outer.sx * inner.tx + outer.tx, tz: outer.sz * inner.tz + outer.tz };
 }
 
-/** The map's magnification, the same on both axes unless a field was stretched. */
+/** The map's magnification (a stage map's is the same on both axes). */
 export const mapScale = (m: PlaneMap): number => Math.sqrt(m.sx * m.sz);
 
 export const isIdentityMap = (m: PlaneMap): boolean => m.sx === 1 && m.sz === 1 && m.tx === 0 && m.tz === 0;
 
 /**
  * The box every stage is fitted into, in stage units, around the middle of the
- * live 3D view. 50 across is what a 390px phone shows with room at both edges
+ * live 3D view, across the screen and into it (so a stage seen from its side,
+ * stageTurned, fits its depth into the width). 50 across is what a 390px phone shows with room at both edges
  * from its portrait camera, and the live disc's reach on a desktop; 38 deep
  * keeps the near edge clear of the year slider on a 1920x958 desktop. Shorter
  * laptop windows slide the picture up to clear it (stageFitView).
@@ -58,40 +59,27 @@ export const isIdentityMap = (m: PlaneMap): boolean => m.sx === 1 && m.sz === 1 
 export const STAGE_FIT = { width: 50, depth: 38 } as const;
 
 /**
- * Every stage, family or field, takes the fit box's own shape, wider than deep
- * (Iteration 2, Step 4d): its long side faces the camera and it fills the
- * width of the view, where a deep field (Office & Admin is 1:1.39) used to
- * stand as a narrow column with its short side in front. Until then only a
- * field was stretched, and only toward 1.2:1 either way; families never were.
+ * A stage deeper than it is wide is seen from its side (Iteration 2, Step 4e):
+ * the camera turns a quarter round it (stageFraming), so its long side always
+ * faces the viewer and runs across the screen. Its shape is never changed: the
+ * stage is its rectangle on the world map, magnified, nothing stretched. (Until
+ * then a field more than 1.2 times as long one way as the other had its short
+ * side stretched toward a square, which padded thin fields with empty room.)
  */
-export const STAGE_ASPECT = STAGE_FIT.width / STAGE_FIT.depth;
-
-/**
- * How much a stage's rectangle is stretched, per axis, to take STAGE_ASPECT:
- * one axis only, about the centre. One positive scale per axis, so every job
- * keeps its neighbours, every tile keeps its share of the area, and every hill
- * stays round and only moves apart from its neighbours (stageSigma takes the
- * unstretched axis's scale).
- */
-export function stageStretch(rect: Rect): { x: number; z: number } {
-    const a = rectWidth(rect) / rectDepth(rect);
-    return {
-        x: a < STAGE_ASPECT ? STAGE_ASPECT / a : 1,
-        z: a > STAGE_ASPECT ? a / STAGE_ASPECT : 1,
-    };
-}
+export const stageTurned = (outline: Rect): boolean => rectDepth(outline) > rectWidth(outline);
 
 /**
  * The stage map for a world rectangle: the rectangle's centre goes to the
- * middle of the view, where the camera looks and orbits, stretched to
- * STAGE_ASPECT and magnified to fill STAGE_FIT.
+ * middle of the view, where the camera looks and orbits, and one uniform scale
+ * magnifies it to fill STAGE_FIT, measured as the camera sees it: across the
+ * screen is the rectangle's width, or its depth when it is seen from its side.
  */
 export function stageMapFor(rect: Rect): PlaneMap {
-    const stretch = stageStretch(rect);
-    const s = Math.min(STAGE_FIT.width / (rectWidth(rect) * stretch.x), STAGE_FIT.depth / (rectDepth(rect) * stretch.z));
-    const sx = s * stretch.x;
-    const sz = s * stretch.z;
-    return { sx, sz, tx: -sx * (rect.x0 + rect.x1) / 2, tz: -sz * (rect.z0 + rect.z1) / 2 };
+    const turned = stageTurned(rect);
+    const across = turned ? rectDepth(rect) : rectWidth(rect);
+    const deep = turned ? rectWidth(rect) : rectDepth(rect);
+    const s = Math.min(STAGE_FIT.width / across, STAGE_FIT.depth / deep);
+    return { sx: s, sz: s, tx: -s * (rect.x0 + rect.x1) / 2, tz: -s * (rect.z0 + rect.z1) / 2 };
 }
 
 /**

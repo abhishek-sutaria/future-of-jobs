@@ -13,8 +13,9 @@ import { INDEX_CONTINENT_BY_CODE } from '../../utils/occupationIndex';
 import { familyOf } from '../../config/socFamilies';
 import { regionAt } from '../../utils/worldLayout';
 import { clickAction, isOnStage, levelKind, type StageHit, type WorldLevel } from '../../utils/worldLevel';
-import { rayToSurface } from '../../utils/stageBake';
-import { stageKey, type Stage } from '../../utils/stageLayout';
+import { rayToSurface, stageJobHeight, stageMaxEmployment } from '../../utils/stageBake';
+import { stageKey, type Stage, type StageJob } from '../../utils/stageLayout';
+import { mapX, mapZ } from '../../utils/stageMap';
 import { formatGrowth, formatWorkersShort, growthColor } from '../../utils/roleFormat';
 import { socPartnerTitles } from '../../utils/onet';
 import { HIDDEN_LABEL_POSITION, isHiddenLabelPosition, layoutLabelsByWeight, type LabelBand, type LabelCandidate } from '../../utils/labelLayout';
@@ -40,6 +41,11 @@ const toScreenGround: GroundMap = (x, z) => ({ x: toDisplayX(x), z: toDisplayZ(z
  */
 export const STAGE_LABEL_CAP = 50;
 const PEAK_HIT_RADIUS_PX = 28;
+/**
+ * A pointer on a hill's flank points at that job when its own hill still
+ * stands at least this share of its full height there (Iteration 2, Step 4e).
+ */
+const HILL_HIT_SHARE = 0.25;
 /** A family name's tap target reaches at least this far above and below its centre (44px in all). */
 const FAMILY_HIT_HALF_HEIGHT_PX = 22;
 
@@ -71,7 +77,9 @@ const groundHit = new Vector3();
  * mean a field. A field: labels for its largest
  * occupations, capped at STAGE_LABEL_CAP, in the live view's style; any other
  * job gets its label on hover, or on a first tap on touch screens; and its
- * minor groups' names, faintly, wherever the job labels leave room. With the
+ * minor groups' names, faintly, wherever the job labels leave room. A hover
+ * anywhere on a job's hill, or a first tap on it, lights that job's label
+ * (Iteration 2, Step 4e); a click on the hill, or a second tap, opens it. With the
  * Kelley filter on, the job labels are the Kelley roles on stage, as the map has
  * always shown them.
  *
@@ -171,7 +179,6 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const tappablePeaksRef = useRef<ScenePeak[]>([]);
     // Read by the canvas listeners, which must not rebind mid-gesture.
     const tappedKeyRef = useRef<string | null>(null);
-    const labelledKeysRef = useRef<Set<string>>(new Set());
     // The hovered or tapped label, whose line is drawn bright (Iteration 2, Step 4d).
     const frontIdRef = useRef<string | null>(null);
     const familyNodes = useRef<Map<string, HTMLElement>>(new Map());
@@ -323,7 +330,6 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         itemsRef.current = items;
         tappablePeaksRef.current = tappablePeaks;
         tappedKeyRef.current = tappedKey;
-        labelledKeysRef.current = labelledPeakKeys;
         frontIdRef.current = hoveredId ?? tappedKey;
         stageRef.current = stage;
         pathsSelectionRef.current = pathsSelection;
@@ -355,7 +361,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             return null;
         };
 
-        const hitPeak = (x: number, y: number): ScenePeak | null => {
+        // A peak's top, within PEAK_HIT_RADIUS_PX, or anywhere on its hill in a field.
+        const hitPeak = (x: number, y: number, w: number, h: number): ScenePeak | null => {
             const level = useWorldStore.getState();
             let best: ScenePeak | null = null;
             let bestDist = PEAK_HIT_RADIUS_PX;
@@ -369,7 +376,52 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                     best = p;
                 }
             }
-            return best;
+            return best ?? hitHill(x, y, w, h);
+        };
+
+        // Where the pointer meets a stage's drawn surface, as a world point.
+        const surfacePoint = (x: number, y: number, w: number, h: number, stage: Stage): { x: number; z: number } | null => {
+            const surface = worldView.surfaces.get(stage.key);
+            if (!surface) return null;
+            ndc.set((x / w) * 2 - 1, -(y / h) * 2 + 1);
+            raycaster.setFromCamera(ndc, getThree().camera);
+            const { origin, direction } = raycaster.ray;
+            const hit = rayToSurface(
+                [origin.x, origin.y, origin.z],
+                [direction.x, direction.y, direction.z],
+                GROUND_Y,
+                (px, pz) => {
+                    const p = displayToWorld(px, pz);
+                    return stageSurfaceAt(surface, p.x, p.z);
+                },
+            );
+            return hit ? displayToWorld(hit.x, hit.z) : null;
+        };
+
+        // In a field, the hill under the pointer: the job whose own hill stands
+        // tallest where the pointer meets the surface, if it stands there at all
+        // (HILL_HIT_SHARE). Only a job that can be hovered or tapped counts, so a
+        // hill sunk by a school filter names nothing (Iteration 2, Step 4e).
+        const hitHill = (x: number, y: number, w: number, h: number): ScenePeak | null => {
+            const stage = stageRef.current;
+            if (stage?.kind !== 'field') return null;
+            const p = surfacePoint(x, y, w, h, stage);
+            if (!p) return null;
+            const sx = mapX(stage.map, p.x);
+            const sz = mapZ(stage.map, p.z);
+            const scale = stageMaxEmployment(stage.jobs);
+            let best: StageJob | null = null;
+            let bestHeight = 0;
+            for (const job of stage.jobs) {
+                const share = Math.exp(-((job.x - sx) ** 2 + (job.z - sz) ** 2) / (2 * job.sigma * job.sigma));
+                if (share < HILL_HIT_SHARE) continue;
+                const height = stageJobHeight(job, worldView.yearMix, scale) * share;
+                if (height > bestHeight) {
+                    bestHeight = height;
+                    best = job;
+                }
+            }
+            return best ? (tappablePeaksRef.current.find((tp) => tp.entry.key === best.key) ?? null) : null;
         };
 
         // Where the pointer meets the ground plane, on screen (for the cursor glow).
@@ -389,22 +441,8 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         // family's tiles are its world fields, magnified, so the field under the
         // point is the world region there.
         const hitStage = (x: number, y: number, w: number, h: number, stage: Stage): string | null => {
-            const surface = worldView.surfaces.get(stage.key);
-            if (!surface) return null;
-            ndc.set((x / w) * 2 - 1, -(y / h) * 2 + 1);
-            raycaster.setFromCamera(ndc, getThree().camera);
-            const { origin, direction } = raycaster.ray;
-            const hit = rayToSurface(
-                [origin.x, origin.y, origin.z],
-                [direction.x, direction.y, direction.z],
-                GROUND_Y,
-                (px, pz) => {
-                    const p = displayToWorld(px, pz);
-                    return stageSurfaceAt(surface, p.x, p.z);
-                },
-            );
-            if (!hit) return null;
-            const p = displayToWorld(hit.x, hit.z);
+            const p = surfacePoint(x, y, w, h, stage);
+            if (!p) return null;
             const code = regionAt(scene.layout.regions, p.x, p.z)?.code ?? null;
             return code && stage.tiles.some((t) => t.code === code) ? code : null;
         };
@@ -456,7 +494,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 return;
             }
             const label = hitLabel(x, y);
-            const peak = label ? null : hitPeak(x, y);
+            const peak = label ? null : hitPeak(x, y, w, h);
             const stage = stageRef.current;
             const g = label || peak || stage ? null : hitGround(x, y, w, h);
             const hit: StageHit = {
@@ -474,7 +512,6 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 fieldNames: world.labels.fields,
                 touch: e.pointerType === 'touch',
                 tappedKey: tappedKeyRef.current,
-                labelledKeys: labelledKeysRef.current,
             });
             if (action?.kind === 'reveal') {
                 setTappedKey(action.key);
@@ -497,7 +534,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 return;
             }
             const label = hitLabel(x, y);
-            const peak = label ? null : hitPeak(x, y);
+            const peak = label ? null : hitPeak(x, y, w, h);
             const hoverPeak = label?.kind === 'peak' ? label.peak : peak;
             const world = useWorldStore.getState();
             if (world.pathsFrom) {

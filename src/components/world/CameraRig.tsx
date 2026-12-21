@@ -6,15 +6,15 @@ import { useWorldStore } from '../../worldStore';
 import { FIELD_ARRIVAL_ZOOM, labelsAt } from '../../utils/labelLevel';
 import { EP_PATH_MAX } from '../../utils/occupationIndex';
 import { stageKey } from '../../utils/stageLayout';
-import { mapRect } from '../../utils/stageMap';
-import { beginTransition, levelViewOf, viewAt, WORLD_LAYER, worldLevelView } from '../../utils/stageTransition';
+import { mapRect, stageTurned } from '../../utils/stageMap';
+import { beginTransition, levelViewOf, viewAt, WORLD_LAYER, worldLevelView, type LevelView } from '../../utils/stageTransition';
 import { WORLD_BOUNDS, type Rect } from '../../utils/worldLayout';
 import { levelKind, zoomedOutOfLevel } from '../../utils/worldLevel';
 import { attachWheelGate, flyingGate, landedGate, pressGate, releaseGate, stepGate, UNLANDED_GATE, WORLD_BASE, type ZoomOutGate } from '../../utils/zoomOutGate';
 import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
 import { prefersReducedMotion, stopInertia, worldCamera } from './worldCamera';
 import {
-    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, stageFitView, WORLD_BAND_MARGIN, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
+    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, stageFitView, WORLD_BAND_MARGIN, stageFraming, stageViewOffset, viewedRect, worldFraming, type Framing, type StageView,
 } from './framing';
 import type { WorldScene } from './worldScene';
 import type { PathsSelection } from '../../utils/mapPaths';
@@ -45,6 +45,31 @@ function worldBand(): { top: number; bottom: number } | null {
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** The camera's compass bearing round its target, in radians: 0 from the south (+z), a quarter from the east. */
+const bearingOf = (offset: Vector3) => Math.atan2(offset.x, offset.z);
+const UP = new Vector3(0, 1, 0);
+const flightFrom = new Vector3();
+const flightTo = new Vector3();
+const offsetFrom = new Vector3();
+const offsetTo = new Vector3();
+const flightOut = new Vector3();
+
+/**
+ * The camera's offset from its target k of the way through a flight. Both ends
+ * are brought to one bearing, blended as straight lines, as every flight always
+ * was, and the result turned to the bearing k of the way round by the short
+ * way: a flight onto a stage seen from its side (stageTurned) swings round it
+ * at the distance it is flying, rather than cutting across (Iteration 2, Step 4e).
+ */
+function flightOffset(from: Vector3, to: Vector3, k: number, out: Vector3): Vector3 {
+    const a = bearingOf(from);
+    let turn = bearingOf(to) - a;
+    turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+    flightFrom.copy(from).applyAxisAngle(UP, -a);
+    flightTo.copy(to).applyAxisAngle(UP, -(a + turn));
+    return out.lerpVectors(flightFrom, flightTo, k).applyAxisAngle(UP, a + turn * k);
+}
 
 interface Flight {
     fromT: Vector3;
@@ -138,10 +163,10 @@ export const CameraRig: React.FC<{
         baseDistanceRef.current = baseDistance;
     }, [baseDistance]);
 
-    // Where the current level lands.
-    const landing = useCallback((): Framing => {
+    // Where the current level lands: a stage deeper than it is wide, from its side.
+    const landing = useCallback((to: LevelView): Framing => {
         const world = useWorldStore.getState();
-        if (levelKind(world) !== 'world') return stageFraming(camera.fov);
+        if (levelKind(world) !== 'world') return stageFraming(camera.fov, stageTurned(to.rect));
         const home = worldFraming(camera.fov, aspect);
         // The Kelley filter needs job labels, which the broad view does not have.
         return world.kelleyZoom ? atDistance(home, baseDistance / FIELD_ARRIVAL_ZOOM) : home;
@@ -155,8 +180,8 @@ export const CameraRig: React.FC<{
     const fly = useCallback((sticky: boolean) => {
         const controls = controlsRef.current;
         if (!controls) return;
-        const framing = landing();
         const to = levelViewOf(useWorldStore.getState(), scene);
+        const framing = landing(to);
         const now = performance.now();
         const ms = prefersReducedMotion() ? 1 : FLY_MS;
         worldView.transition = beginTransition(worldView.level ?? worldLevelView(EP_PATH_MAX), to, worldView);
@@ -273,7 +298,8 @@ export const CameraRig: React.FC<{
             const t = Math.min(1, (now - f.start) / f.ms);
             const k = ease(t);
             controls.target.lerpVectors(f.fromT, f.toT, k);
-            camera.position.lerpVectors(f.fromP, f.toP, k);
+            flightOffset(offsetFrom.subVectors(f.fromP, f.fromT), offsetTo.subVectors(f.toP, f.toT), k, flightOut);
+            camera.position.copy(controls.target).add(flightOut);
             controls.update();
             if (t >= 1) {
                 flight.current = null;
@@ -324,7 +350,9 @@ export const CameraRig: React.FC<{
             // Before the first flight the view has no level yet: it is the world's.
             const level = worldView.level ?? worldLevelView(EP_PATH_MAX);
             const atLevel = (stageKey(world) ?? WORLD_LAYER) === level.key ? level : null;
-            const outline = atLevel && kind !== 'world' ? mapRect(atLevel.map, atLevel.rect) : null;
+            const onStage = atLevel && kind !== 'world' ? mapRect(atLevel.map, atLevel.rect) : null;
+            // Measured as the landing camera sees the stage: from its side when it is deeper than wide.
+            const outline = onStage ? viewedRect(onStage, stageTurned(onStage)) : null;
             let goal: StageView = !band || !outline
                 ? NO_STAGE_VIEW
                 : isMobile
