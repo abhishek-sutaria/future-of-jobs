@@ -60,7 +60,7 @@ export const YearSlider: React.FC = () => {
                             tickEvery={1}
                             majorEvery={TENTHS}
                             formatTick={(u) => String(u / TENTHS)}
-                            ariaLabel={`Year selector, currently ${year.toFixed(0)}`}
+                            ariaLabel={`Timeline Slider, currently ${year.toFixed(0)}`}
                             ariaValueText={(u) => String(Math.round(u / TENTHS))}
                             className="year-scrub"
                         />

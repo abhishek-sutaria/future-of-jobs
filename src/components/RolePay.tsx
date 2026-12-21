@@ -41,9 +41,9 @@ export const PayLine: React.FC<{ entry: PayFields; baseNote: string; scopeNote?:
                 )}
             </p>
             {headline.topcoded && (
-                <p className="text-caption-2-regular text-ink-muted mt-0.5">BLS does not publish wages above this cap.</p>
+                <p className="text-caption-1-regular text-ink-muted mt-0.5">BLS does not publish wages above this cap.</p>
             )}
-            {scopeNote && <p className="text-caption-2-regular text-ink-muted mt-0.5">{scopeNote}</p>}
+            {scopeNote && <p className="text-caption-1-regular text-ink-muted mt-0.5">{scopeNote}</p>}
         </div>
     );
 };

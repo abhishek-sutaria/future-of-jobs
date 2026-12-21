@@ -20,6 +20,8 @@
  *   `hints` (false drops the footer's result count and its "move" / "open" words, which are not app copy) and
  *   `enabled` (false: Cmd/Ctrl+K does nothing, while the landing is up).
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion), as the Step 1 BoardUI components have.
+ * - Iteration 2, Step 4c: the palette window is the app's window colour, the ground navy at 85% over a blur (was the raised
+ *   surface), and its sticky group labels the ground at 90%.
  * - Iteration 2, for the dock's Search button: `openRequest` (each new number opens the palette) and `returnFocus`
  *   (where focus goes when it closes, instead of its own trigger; the trigger when it returns null).
  */
@@ -170,7 +172,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
               onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); px.set(e.clientX - b.left); py.set(e.clientY - b.top) }}
               initial={{ opacity: 0, scale: reduce ? 1 : 0.9, y: reduce ? 0 : -24, rotateX: reduce ? 0 : 12 }} animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : -10 }}
               transition={reduce ? { duration: 0.1 } : { type: "spring", stiffness: 380, damping: 26 }} style={{ transformPerspective: 1000 }}
-              className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-glass-edge bg-surface-raised text-ink shadow-[0_50px_100px_-30px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_oklab,var(--color-accent)_10%,transparent)]">
+              className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-glass-edge bg-ground/85 backdrop-blur-xl text-ink shadow-[0_50px_100px_-30px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_oklab,var(--color-accent)_10%,transparent)]">
               {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: glow }} />}
               <div className="relative flex items-center gap-3 border-b border-glass-edge px-4">
                 <Search className="size-5 text-accent-ink" aria-hidden />
@@ -186,7 +188,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                   {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">{emptyText ?? <>Nothing matches “{q}”. Try fewer letters.</>}</li>}
                   {results.map((g) => (
                     <li key={g.name} role="presentation">
-                      <p className="sticky top-0 z-10 bg-surface-raised/90 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted backdrop-blur">{g.name}</p>
+                      <p className="sticky top-0 z-10 bg-ground/90 px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted backdrop-blur">{g.name}</p>
                       <ul role="group" aria-label={g.name}>
                         {g.rows.map(({ it, idx }) => {
                           counter++

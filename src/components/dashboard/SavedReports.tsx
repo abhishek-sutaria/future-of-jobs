@@ -12,11 +12,13 @@ import { SkillsReport } from '../reports/SkillsReport';
 import { StartupIdeasReport } from '../reports/StartupIdeasReport';
 import { DataTable } from '../kit/DataTable';
 
+// Kind chips are one neutral style (Iteration 2, Step 4): green, amber and red mean AI Exposure
+// levels everywhere else, so the icon alone tells the kinds apart.
 const KIND_META: Record<ArtifactKind, { label: string; icon: React.ReactNode; color: string }> = {
-    scenario: { label: 'Day in the Life', icon: <IconSparkles size={13} />, color: 'text-violet-300 border-violet-500/25 bg-violet-500/[0.06]' },
-    roadmap: { label: 'Career Roadmap', icon: <IconTarget size={13} />, color: 'text-blue-300 border-blue-500/25 bg-blue-500/[0.06]' },
-    startup_ideas: { label: 'Startup Ideas', icon: <IconRocket size={13} />, color: 'text-amber-300 border-amber-500/25 bg-amber-500/[0.06]' },
-    skills_analysis: { label: 'Skills Analysis', icon: <IconShield size={13} />, color: 'text-emerald-300 border-emerald-500/25 bg-emerald-500/[0.06]' },
+    scenario: { label: 'Scenario', icon: <IconSparkles size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
+    roadmap: { label: 'Roadmap', icon: <IconTarget size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
+    startup_ideas: { label: 'Startup Ideas', icon: <IconRocket size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
+    skills_analysis: { label: 'My Skills', icon: <IconShield size={13} />, color: 'text-gray-300 border-white/[0.08] bg-white/[0.04]' },
 };
 
 function formatDate(iso: string): string {
@@ -68,7 +70,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
         return (
             <Empty>
                 Scenarios and roadmaps are saved automatically when you generate them. Startup Ideas
-                and Skills analyses are saved only when you choose to.
+                and My Skills are saved only when you choose to.
             </Empty>
         );
     }
@@ -94,7 +96,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                             return (
                                 <div className="py-1.5 whitespace-normal">
                                     <button onClick={() => setViewing(artifact)} className="text-left w-full">
-                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 mb-2 rounded text-[11px] font-semibold uppercase tracking-wider border ${meta.color}`}>
+                                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 mb-2 rounded text-xs font-semibold border ${meta.color}`}>
                                             {meta.icon} {meta.label}
                                         </span>
                                         {artifact.jobTitle && <span className="block text-white font-medium text-sm mb-1">{artifact.jobTitle}</span>}
@@ -103,7 +105,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                                     {isRoleBased && artifact.jobId && artifact.jobTitle && (
                                         <button
                                             onClick={() => onOpenJob(artifact.jobId!, artifact.jobTitle!)}
-                                            className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-300 transition-colors motion-reduce:transition-none"
+                                            className="mt-2 text-xs font-semibold text-gray-400 hover:text-gray-300 transition-colors motion-reduce:transition-none"
                                         >
                                             Open this role &rsaquo;
                                         </button>
@@ -116,7 +118,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                         id: 'date',
                         header: 'Saved',
                         className: 'w-[7.5rem] text-right !align-top',
-                        cell: (artifact) => <span className="inline-block pt-2 text-[11px] text-gray-400 tabular-nums">{formatDate(artifact.updatedAt)}</span>,
+                        cell: (artifact) => <span className="inline-block pt-2 text-xs text-gray-400 tabular-nums">{formatDate(artifact.updatedAt)}</span>,
                     },
                 ]}
                 rows={artifacts}
@@ -134,7 +136,7 @@ export const SavedReports: React.FC<SavedReportsProps> = ({ artifacts, onOpenJob
                     printable
                     footer={
                         <div className="flex items-center justify-between gap-4">
-                            <p className="text-gray-400 text-[11px]">futureofjobs.vercel.app</p>
+                            <p className="text-gray-400 text-xs">futureofjobs.vercel.app</p>
                             <div className="flex gap-2 print:hidden">
                                 <button
                                     onClick={() => downloadMarkdown(viewing)}

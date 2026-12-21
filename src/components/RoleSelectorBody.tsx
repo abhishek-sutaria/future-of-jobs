@@ -82,13 +82,13 @@ export function RoleFilterChrome({
                     onClick={onSelectAll}
                     className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
-                    Select All
+                    Select all
                 </button>
                 <button
                     onClick={onClearAll}
                     className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
-                    Clear All
+                    Clear all
                 </button>
             </div>
 

@@ -62,7 +62,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({ label, provena
             <button
                 ref={btnRef}
                 type="button"
-                className="relative inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium uppercase tracking-wide bg-white/[0.06] text-gray-400 border border-white/[0.08] hover:bg-white/[0.1] hover:text-gray-200 transition-colors max-md:after:absolute max-md:after:-inset-y-3 max-md:after:-inset-x-1 max-md:after:content-['']"
+                className="relative inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-white/[0.06] text-gray-400 border border-white/[0.08] hover:bg-white/[0.1] hover:text-gray-200 transition-colors max-md:after:absolute max-md:after:-inset-y-3 max-md:after:-inset-x-1 max-md:after:content-['']"
                 aria-describedby={open ? tipId : undefined}
                 onPointerDown={(e) => { viaTouch.current = e.pointerType !== 'mouse'; }}
                 onMouseEnter={() => { if (!viaTouch.current) show(); }}
@@ -87,7 +87,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({ label, provena
                     }}
                     className="pointer-events-none rounded-lg border border-cyan-400/40 bg-gray-950 px-3 py-2.5 text-[12px] leading-snug text-gray-100 shadow-2xl shadow-black/60"
                 >
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300 mb-1">
+                    <div className="text-xs font-semibold text-cyan-300 mb-1">
                         {label}
                     </div>
                     {explanation}

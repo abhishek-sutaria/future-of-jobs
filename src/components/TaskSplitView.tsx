@@ -7,7 +7,6 @@ import type { Job } from '../types';
 import { useIsCompact } from '../hooks/useIsMobile';
 import { RISK_THRESHOLDS, MAP_SIDEBAR } from '../config/constants';
 import { RISK_BAND_COLORS } from '../config/theme';
-import { IconLayers } from './ui/Icons';
 import {
     averageRiskPct,
     findContrastPair,
@@ -108,12 +107,6 @@ export const TaskSplitView: React.FC = () => {
           >
             <div className="mx-auto w-full max-w-4xl px-5 md:px-8 pt-1 pb-28">
 
-                <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                    <IconLayers size={16} className="text-cyan-400" />
-                    <p className="text-[11px] uppercase tracking-widest text-cyan-400/90 font-semibold">
-                        Task view
-                    </p>
-                </div>
                 <h2 className="text-2xl md:text-3xl font-semibold text-white tracking-tight">
                     Inside each job
                 </h2>
@@ -124,7 +117,7 @@ export const TaskSplitView: React.FC = () => {
 
                 <div className="mt-5 bg-gray-900/60 backdrop-blur-xl border border-cyan-400/25 rounded-2xl p-5 md:p-6 shadow-lg shadow-cyan-500/5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-[11px] uppercase tracking-widest text-gray-400 font-semibold">
+                        <p className="text-xs text-gray-400 font-semibold">
                             Average of the {scored.length} role{scored.length === 1 ? '' : 's'} below &middot;{' '}
                             <span title={WORKERS_NOTE} data-testid="task-view-workers">{totals.workers.toLocaleString('en-US')} workers</span>
                         </p>
@@ -142,19 +135,19 @@ export const TaskSplitView: React.FC = () => {
                     <div className="flex justify-between mt-3">
                         <div>
                             <div className="text-2xl font-bold tabular-nums" style={{ color: AI }}>{pct(totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-400">AI-capable share</div>
+                            <div className="text-xs text-gray-400">AI-capable share</div>
                         </div>
                         <div className="text-right">
                             <div className="text-2xl font-bold tabular-nums" style={{ color: HUMAN }}>{pct(100 - totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-400">still needs a person</div>
+                            <div className="text-xs text-gray-400">still needs a person</div>
                         </div>
                     </div>
                 </div>
 
                 <div className="mt-8">
                     <div className="flex items-baseline justify-between gap-3">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Role by role</h3>
-                        <p className="text-[11px] uppercase tracking-widest text-gray-400 text-right leading-tight">
+                        <h3 className="text-sm font-semibold text-white">Role by role</h3>
+                        <p className="text-xs text-gray-400 text-right leading-tight">
                             AI-capable
                         </p>
                     </div>
@@ -164,7 +157,7 @@ export const TaskSplitView: React.FC = () => {
 
                 {contrast && (
                     <div className="mt-10">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
+                        <h3 className="text-sm font-semibold text-white">
                             Same score, different jobs
                         </h3>
                         <p className="text-sm text-gray-400 leading-relaxed mt-2 max-w-2xl">
@@ -182,7 +175,7 @@ export const TaskSplitView: React.FC = () => {
                                             {job.title}
                                         </p>
                                     </button>
-                                    <p className="text-[11px] text-gray-400 mb-3 tabular-nums">
+                                    <p className="text-xs text-gray-400 mb-3 tabular-nums">
                                         {(job.epEmployment2025 ?? 0).toLocaleString('en-US')} workers &middot; tasks spanning{' '}
                                         {percentOf(Math.min(...job.tasks.map((t) => t.aiCapabilityScore)))}% to{' '}
                                         {percentOf(Math.max(...job.tasks.map((t) => t.aiCapabilityScore)))}%
@@ -194,7 +187,7 @@ export const TaskSplitView: React.FC = () => {
                                                 <li key={task.name}>
                                                     <div className="flex items-baseline gap-2">
                                                         <span
-                                                            className="text-[11px] font-mono tabular-nums shrink-0 w-9"
+                                                            className="text-xs font-mono tabular-nums shrink-0 w-9"
                                                             style={{ color: task.aiCapabilityScore >= RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE ? AI : HUMAN }}
                                                         >
                                                             {percentOf(task.aiCapabilityScore)}%
@@ -214,7 +207,7 @@ export const TaskSplitView: React.FC = () => {
                     </div>
                 )}
 
-                <p className="mt-10 text-[11px] text-gray-400 leading-relaxed max-w-2xl">
+                <p className="mt-10 text-xs text-gray-400 leading-relaxed max-w-2xl">
                     O*NET tasks, BLS employment, Claude ratings.
                 </p>
             </div>
@@ -263,7 +256,7 @@ const RoleTable: React.FC<{ roles: Job[]; onOpen: (job: Job) => void }> = ({ rol
             className: 'w-[64px] text-right',
             cell: (r) => (
                 <span
-                    className="vrb-val block text-[11px] text-right tabular-nums"
+                    className="vrb-val block text-xs text-right tabular-nums"
                     title={`${r.exposed} of ${r.job.tasks.length} tasks are rated at or above ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}%`}
                     style={{ color: AI, '--i': Math.min(index.get(r.job.id) ?? 0, 20) } as React.CSSProperties}
                 >

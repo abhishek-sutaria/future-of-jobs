@@ -18,6 +18,8 @@
  *   panel's own text into the glass, so every line showed twice, a few pixels apart (seen in WebKit 27.2; Chrome
  *   uses the SVG renderer and is unchanged). An explicit renderer="mirror" still gets it. There the frosted glass
  *   takes the SVG glass's fill (black at backgroundOpacity) instead of the lighter frost, so the drawer reads as in Chrome.
+ * - Dark-side glass fill (Iteration 2, Step 4c): black at `backgroundOpacity` -> the FOJ ground navy (`--color-ground`) at the same
+ *   opacity, so the job panel's glass is the same dark, slightly blue colour as every other window.
  * - Everything else (SVG / WebGL / mirror renderers, defaults) unchanged. Its `light-dark()` colours resolve to their dark side because the page is `color-scheme: dark`.
  */
 'use client';
@@ -1824,14 +1826,14 @@ const GlassSurface = ({
       ? { boxShadow: WEBGL_SHADOW }
       : refractive
         ? {
-            background: `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), hsl(0 0% 0% / ${backgroundOpacity}))`,
+            background: `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), color-mix(in srgb, var(--color-ground) ${backgroundOpacity * 100}%, transparent))`,
             backdropFilter: `url(#${filterId}) saturate(${saturation})`,
             boxShadow: SVG_SHADOW
           }
         : {
             // FOJ: in WebKit the frosted glass keeps the SVG glass's own fill, so panels read as dark as in Chrome.
             background: engine?.webkit && blurSupported
-              ? `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), hsl(0 0% 0% / ${backgroundOpacity}))`
+              ? `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), color-mix(in srgb, var(--color-ground) ${backgroundOpacity * 100}%, transparent))`
               : frost,
             WebkitBackdropFilter: fallbackFilter,
             backdropFilter: fallbackFilter,
@@ -1946,7 +1948,7 @@ const GlassSurface = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-[inherit]"
           style={{
-            background: `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), hsl(0 0% 0% / ${backgroundOpacity}))`,
+            background: `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), color-mix(in srgb, var(--color-ground) ${backgroundOpacity * 100}%, transparent))`,
             boxShadow: outline ? 'none' : FRAME_SHADOW
           }}
         />

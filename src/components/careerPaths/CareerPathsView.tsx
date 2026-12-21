@@ -345,7 +345,7 @@ export default function CareerPathsView({ layoutWidth }: Props) {
             tabIndex={-1}
             data-career-paths
             data-layout={desktop ? 'desktop' : 'stacked'}
-            className="fixed inset-0 flex flex-col bg-gray-950 text-gray-200 focus:outline-none"
+            className="fixed inset-0 flex flex-col bg-ground text-gray-200 focus:outline-none"
             style={{ zIndex: Z.page }}
         >
             {backdrop && (
@@ -462,14 +462,14 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                         </div>
                     </>
                 )}
-                {!desktop && <Attribution className="mx-auto max-w-[640px] mt-8 text-[11px] text-gray-400 leading-relaxed" />}
+                {!desktop && <Attribution className="mx-auto max-w-[640px] mt-8 text-xs text-gray-400 leading-relaxed" />}
             </main>
 
             <footer ref={footerRef} className={`relative flex-none border-t border-white/[0.06] pt-2.5 pb-[calc(0.625rem+var(--safe-bottom))] ${padX}`}>
-                <p className="text-[11px] text-gray-400 leading-snug" data-testid="career-source-line">
+                <p className="text-xs text-gray-400 leading-snug" data-testid="career-source-line">
                     {CAREER_PATHS_SOURCE_LINE}
                 </p>
-                {desktop && <Attribution className="mt-1 text-[11px] text-gray-400 leading-snug" />}
+                {desktop && <Attribution className="mt-1 text-xs text-gray-400 leading-snug" />}
             </footer>
         </div>
     );
@@ -752,7 +752,7 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                         <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/20">Chosen job</span>
                         <span className="text-gray-400 normal-case tracking-normal font-normal">{CONTINENT_DISPLAY_NAMES[continentOf(centre.soc)]}</span>
                         <span className="text-gray-400 font-mono normal-case tracking-normal font-normal">BLS {centre.soc}</span>
@@ -772,12 +772,12 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
             {/* The three figures in kit Stat Card tiles (same text; the card's height is the layout's). */}
             <dl className="mt-auto pt-2 grid grid-cols-3 gap-2 md:gap-3">
                 <StatTile className="px-2.5 py-1.5">
-                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Median pay</dt>
+                    <dt className="text-xs text-gray-400 font-semibold">Median pay</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100 tabular-nums" data-testid="career-centre-pay">{centre.median}</dd>
                     <dd className="text-[11px] text-gray-400">{centre.median === NO_DATA ? 'BLS publishes none' : 'a year, BLS May 2025'}</dd>
                 </StatTile>
                 <StatTile className="px-2.5 py-1.5">
-                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">AI Exposure</dt>
+                    <dt className="text-xs text-gray-400 font-semibold">AI Exposure</dt>
                     <dd className="text-sm md:text-base font-semibold tabular-nums flex items-center gap-1.5" style={{ color: centre.ai.color }} data-testid="career-centre-ai" data-band={centre.ai.band}>
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: centre.ai.color }} aria-hidden="true" />
                         {centre.ai.percentText}
@@ -785,7 +785,7 @@ const CentreCard = React.forwardRef<HTMLElement, { centre: CentreView; ready: bo
                     <dd className="text-[11px] text-gray-400">{centre.ai.band === 'not scored' ? 'no published score' : `${centre.ai.band} on the map`}</dd>
                 </StatTile>
                 <StatTile className="px-2.5 py-1.5">
-                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">Level</dt>
+                    <dt className="text-xs text-gray-400 font-semibold">Level</dt>
                     <dd className="text-sm md:text-base font-semibold text-gray-100" data-testid="career-centre-zone">
                         {ready ? (centre.zone != null ? `Job Zone ${centre.zone}` : centre.zoneText.replace('Job Zone: ', '')) : '…'}
                     </dd>
@@ -897,7 +897,7 @@ function Arrows({ layout, hot }: { layout: DesktopLayout; hot: string | null }) 
 function GroupHeading({ group, count, levels, id, hidden }: { group: CareerGroupId; count: number; levels: boolean; id?: string; hidden?: boolean }) {
     return (
         <div aria-hidden={hidden || undefined}>
-            <h3 id={id} className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-gray-300">
+            <h3 id={id} className="flex items-center gap-2 text-xs font-semibold text-gray-300">
                 <GroupGlyph group={group} />
                 {GROUP_LABEL[group]}
                 <span className="px-1.5 py-px rounded bg-white/[0.06] text-gray-400 tabular-nums normal-case tracking-normal font-medium">{count}</span>

@@ -12,8 +12,8 @@ import { useKit } from '../kitChunk';
 export type SourceChip = { key: string; label: string; provenance: DataProvenance };
 
 /**
- * The data sources of a role: beUI Citations, folded to one line of the
- * source names, opening to one row per source with the explanation
+ * The data sources of a role: beUI Citations, folded to one line that reads
+ * "Sources" (Iteration 2, Step 4b, owner's wording), opening to one row per source with the explanation
  * ProvenanceBadge shows in its popup (provenanceLabel, the same text). Without
  * the kit: the ProvenanceBadge chips and their "tap a badge" hint, as before.
  */
@@ -24,7 +24,7 @@ export function SourceBadges({ chips, label, hint }: { chips: SourceChip[]; labe
             <div className="mt-2" aria-label={label} data-testid="source-citations">
                 <kit.Citations
                     citations={chips.map((c) => ({ id: c.key, title: c.label, domain: provenanceLabel(c.provenance) }))}
-                    title={chips.map((c) => c.label).join(' · ')}
+                    title="Sources"
                     showCount={false}
                     numbered={false}
                     wrap
@@ -40,7 +40,7 @@ export function SourceBadges({ chips, label, hint }: { chips: SourceChip[]; labe
                     <ProvenanceBadge key={c.key} label={c.label} provenance={c.provenance} />
                 ))}
             </div>
-            {hint && <p className="text-caption-2-regular text-ink-muted mt-1.5">{hint}</p>}
+            {hint && <p className="text-caption-1-regular text-ink-muted mt-1.5">{hint}</p>}
         </>
     );
 }

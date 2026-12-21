@@ -7,8 +7,8 @@ import type { DashboardFilters, SortKey, SortDirection } from '../../utils/dashb
 import { UI } from '../../config/constants';
 
 const RISK_BANDS: { value: RiskBand; label: string; color: string }[] = [
-    { value: 'safe', label: 'Safe / Human-Centric', color: 'text-emerald-400' },
-    { value: 'hybrid', label: 'Hybrid / Augmented', color: 'text-amber-400' },
+    { value: 'safe', label: 'Human-Centric', color: 'text-emerald-400' },
+    { value: 'hybrid', label: 'Hybrid', color: 'text-amber-400' },
     { value: 'high', label: 'High AI Exposure', color: 'text-red-400' },
 ];
 
@@ -88,7 +88,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <div className="relative">
                 <button
                     onClick={() => { setClusterOpen((v) => !v); setRiskOpen(false); }}
-                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors min-h-[44px] ${
                         filters.clusters.size > 0
                             ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
                             : 'border-white/[0.08] bg-white/[0.03] text-gray-300 hover:bg-white/10'
@@ -112,7 +112,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <div className="relative">
                 <button
                     onClick={() => { setRiskOpen((v) => !v); setClusterOpen(false); }}
-                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors min-h-[44px] ${
                         filters.riskBands.size > 0
                             ? 'border-red-500/30 bg-red-500/10 text-red-300'
                             : 'border-white/[0.08] bg-white/[0.03] text-gray-300 hover:bg-white/10'

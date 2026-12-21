@@ -35,7 +35,7 @@ export const TaskCompositionChart: React.FC<TaskCompositionChartProps> = ({ task
 
     return (
         <div className="w-full">
-            <h4 className="text-xs uppercase text-ink-muted mb-1">Task Composition</h4>
+            <h4 className="text-xs text-ink-muted mb-1">Task composition</h4>
             <svg width="100%" height="40" viewBox="0 0 300 40" className="w-full rounded overflow-hidden bg-gray-800">
                 {segments.map((seg, i) => (
                     <g key={i}>

@@ -35,7 +35,7 @@ export const CareerPathsHost: React.FC = () => {
 
     if (!open) return null;
     const shell = (body: React.ReactNode) => (
-        <div role="dialog" aria-modal="true" aria-label="Career Paths" className="fixed inset-0 bg-gray-950 text-gray-300 flex items-center justify-center" style={{ zIndex: Z.page }}>
+        <div role="dialog" aria-modal="true" aria-label="Career Paths" className="fixed inset-0 bg-ground text-gray-300 flex items-center justify-center" style={{ zIndex: Z.page }}>
             <div className="absolute top-[calc(0.75rem+var(--safe-top))] right-[calc(0.75rem+var(--safe-right))]">
                 <CloseButton onClick={() => close()} label="Close Career Paths" />
             </div>

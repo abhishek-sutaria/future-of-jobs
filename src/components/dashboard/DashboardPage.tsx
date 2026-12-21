@@ -26,7 +26,7 @@ import {
 type Tab = 'saved' | 'explored' | 'training' | 'reports' | 'account';
 
 const TABS: { id: Tab; label: string }[] = [
-    { id: 'saved', label: 'Saved Roles' },
+    { id: 'saved', label: 'Saved roles' },
     { id: 'explored', label: 'Explored' },
     { id: 'training', label: 'Training' },
     { id: 'reports', label: 'Reports' },
@@ -127,10 +127,10 @@ export const DashboardPage: React.FC = () => {
     }, [close]);
 
     return (
-        <div className="absolute inset-0 bg-gray-900 flex flex-col pointer-events-auto pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)]" style={{ zIndex: Z.page }}>
+        <div className="absolute inset-0 bg-ground flex flex-col pointer-events-auto pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)]" style={{ zIndex: Z.page }}>
             {/* Header */}
             <div className="flex-none flex items-center justify-between gap-3 pl-5 md:pl-8 pr-3 md:pr-6 py-3 border-b border-white/[0.06]">
-                <h1 className="text-lg font-semibold text-white tracking-wide">Your Dashboard</h1>
+                <h1 className="text-lg font-semibold text-white tracking-wide">Your dashboard</h1>
                 <CloseButton onClick={close} />
             </div>
 
@@ -143,7 +143,7 @@ export const DashboardPage: React.FC = () => {
                             className="py-10"
                             headingLevel={2}
                             title="Accounts aren’t set up for this build"
-                            description="There’s nothing to show here yet — see README “Individual user activity” to enable saving."
+                            description="There’s nothing to show here yet. See README “Individual user activity” to enable saving."
                         />
                     ) : (
                         <>
@@ -153,7 +153,7 @@ export const DashboardPage: React.FC = () => {
                             <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as Tab)} className="gap-6">
                             <TabList className="gap-1 overflow-x-auto border-white/[0.06]">
                                 {TABS.map((t) => (
-                                    <KitTab key={t.id} id={t.id} className="px-4 py-2.5 [&>span]:text-xs [&>span]:font-semibold [&>span]:uppercase [&>span]:tracking-wider" data-dashboard-tab={t.id}>
+                                    <KitTab key={t.id} id={t.id} className="px-4 py-2.5 [&>span]:text-xs [&>span]:font-semibold" data-dashboard-tab={t.id}>
                                         {t.label}
                                     </KitTab>
                                 ))}
@@ -165,7 +165,7 @@ export const DashboardPage: React.FC = () => {
                             {!isLoadingActivity && tab === 'saved' && (
                                 <Section title="Saved roles" count={activity.savedRoles.length}>
                                     {activity.savedRoles.length === 0 ? (
-                                        <Empty>No saved roles yet — open a role and choose Save.</Empty>
+                                        <Empty>No saved roles yet. Open a role and choose Save.</Empty>
                                     ) : (
                                         <>
                                             <FilterBar

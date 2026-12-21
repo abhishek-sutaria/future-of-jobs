@@ -302,7 +302,7 @@ describe('résumé upload (BoardUI File Upload on useResumeInput)', () => {
         const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
         expect(input.getAttribute('accept')).toBe('.txt,.md,.json,.pdf');
         expect(input.getAttribute('aria-label')).toBe('Upload resume file');
-        for (const words of ['Upload your Resume', 'Drag & drop or click to browse', 'PDF', 'TXT / MD']) expect(document.body.textContent).toContain(words);
+        for (const words of ['Upload your resume', 'Drag & drop or click to browse', 'PDF', 'TXT / MD']) expect(document.body.textContent).toContain(words);
     });
 
     it('accepts a text résumé (dropped or picked) and rejects Word and binary files with the same messages', async () => {

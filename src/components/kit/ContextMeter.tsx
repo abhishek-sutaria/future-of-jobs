@@ -26,6 +26,7 @@
  *   imported and is removed): no card fill, width or padding (the panel holds it), chips on the glass tint,
  *   focus ring in the accent, body font. Each kind's colour comes from the caller (`--k`), so the panel paints
  *   its two kinds in the AI Exposure red and the human green its columns already use.
+ * - Chips (Iteration 2, Step 4): sentence case at 12px with normal letter spacing (were 11px uppercase, 0.05em).
  */
 /* ---- source file: registry/bencho/context-meter/ContextMeter.tsx ---- */
 "use client";

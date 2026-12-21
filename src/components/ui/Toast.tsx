@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { UI } from '../../config/constants';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { toast as stackToast } from '../kit/support/beui/animated-toast-stack/toast-store';
 
 /**
@@ -27,13 +28,16 @@ export const toast = {
     warning: show('warning'),
 };
 
-/** Same edge gap as before (1.5rem) plus the safe areas; on a phone the stack spans the width less 1rem a side. */
+/** Same edge gap as before (1.5rem) plus the safe areas; on a phone the stack spans the width less 1rem a side, and sits under the dock. */
 const OFFSET = { bottom: 'calc(1.5rem + var(--safe-bottom))', right: 'calc(1.5rem + var(--safe-right))', left: 'calc(1rem + var(--safe-left))', top: 'calc(1rem + var(--safe-top))' };
-const PHONE_OFFSET = { bottom: 'calc(1.5rem + var(--safe-bottom))', right: 'calc(1rem + var(--safe-right))', left: 'calc(1rem + var(--safe-left))', top: 'calc(1rem + var(--safe-top))' };
+const PHONE_OFFSET = { bottom: 'calc(1.5rem + var(--safe-bottom))', right: 'calc(1rem + var(--safe-right))', left: 'calc(1rem + var(--safe-left))', top: 'calc(4.5rem + var(--safe-top))' };
 
 const Toaster = React.lazy(() => import('../kit/AnimatedToastStack').then((m) => ({ default: m.Toaster })));
 
 export function ToastContainer() {
+    // On a phone the stack sits at the top (Iteration 2, Step 4, layout only): at the bottom it
+    // covered the job drawer's Roadmap / Scenario row for the whole toast.
+    const isMobile = useIsMobile();
     // Mount (and so fetch) the stack right after the app's first paint.
     const [on, setOn] = useState(false);
     useEffect(() => {
@@ -44,7 +48,7 @@ export function ToastContainer() {
     return (
         <Suspense fallback={null}>
             <Toaster
-                position="bottom-right"
+                position={isMobile ? 'top-center' : 'bottom-right'}
                 offset={OFFSET}
                 mobileOffset={PHONE_OFFSET}
                 duration={UI.TOAST_DURATION_MS}

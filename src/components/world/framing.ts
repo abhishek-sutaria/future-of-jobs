@@ -57,11 +57,25 @@ export function worldFraming(fovDeg: number, aspect: number): Framing {
  * Every family and field: the live 3D view's camera, the same numbers every
  * time, looking at the middle of the stage's rectangle (the stage map puts it
  * at the origin), so orbiting turns it about its own centre. Portrait and
- * landscape as the live view picks them, from the camera's fov.
+ * landscape as the live view picks them, from the camera's fov. A stage deeper
+ * than it is wide (stageTurned) is seen from its east side instead: the same
+ * camera turned a quarter round the centre, so its long side runs across the
+ * screen (Iteration 2, Step 4e).
  */
-export function stageFraming(fovDeg: number): Framing {
-    const position = fovDeg === SCENE.CAMERA_PORTRAIT_FOV ? SCENE.CAMERA_PORTRAIT_POSITION : SCENE.CAMERA_INITIAL_POSITION;
-    return { target: [0, 0, 0], position: [position[0], position[1], position[2]] };
+export function stageFraming(fovDeg: number, turned = false): Framing {
+    const [x, y, z] = fovDeg === SCENE.CAMERA_PORTRAIT_FOV ? SCENE.CAMERA_PORTRAIT_POSITION : SCENE.CAMERA_INITIAL_POSITION;
+    return { target: [0, 0, 0], position: turned ? [z, y, 0 - x] : [x, y, z] };
+}
+
+/**
+ * A stage's rectangle as its own camera sees it: unchanged from the south; for
+ * a stage seen from its east side (stageFraming turned), turned the opposite
+ * quarter, so the side nearest the camera is the near edge (z1) and the width
+ * across the screen is the stage's depth. stageFitView and stageViewOffset
+ * measure in this frame, with the unturned camera.
+ */
+export function viewedRect(outline: Rect, turned: boolean): Rect {
+    return turned ? { x0: -outline.z1, x1: -outline.z0, z0: outline.x0, z1: outline.x1 } : outline;
 }
 
 /**

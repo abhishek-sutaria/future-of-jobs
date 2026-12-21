@@ -13,7 +13,7 @@ import { SCENE, SHADER, YEAR_MAX, YEAR_MIN } from '../config/constants';
 import { RISK_UNSCORED_RGB } from '../config/theme';
 import { SOC_FAMILIES } from '../config/socFamilies';
 import { buildWorldScene, GROUND_Y, peakEmploymentAt } from '../components/world/worldScene';
-import { applyStageView, framingDistance, stageFitView, stageFraming, stageGroundY, stageViewOffset, type StageView } from '../components/world/framing';
+import { applyStageView, framingDistance, stageFitView, stageFraming, stageGroundY, stageViewOffset, viewedRect, type StageView } from '../components/world/framing';
 import { MAX_STAGE_TILES, STAGE_SEGMENTS, stageFragmentShader, stageVertexShader } from '../components/world/stageShaders';
 import { INDEX_CONTINENTS, INDEX_OCCUPATION_BY_SOC } from '../utils/occupationIndex';
 import {
@@ -22,7 +22,7 @@ import {
 } from '../utils/stageBake';
 import { buildStage, stageEdgeBand, stageKey, STAGE_SIGMA_MAX, STAGE_SIGMA_MIN, type Stage, type StageJob } from '../utils/stageLayout';
 import {
-    blendMaps, composeMaps, FIELD_MAX_ASPECT, fieldStretch, IDENTITY_MAP, invertMap, mapPoint, mapRect, mapX, mapZ, STAGE_FIT, stageMapFor, type PlaneMap,
+    blendMaps, composeMaps, IDENTITY_MAP, invertMap, mapPoint, mapRect, mapX, mapZ, STAGE_FIT, stageMapFor, stageTurned, type PlaneMap,
 } from '../utils/stageMap';
 import { beginTransition, INNER_FADE, levelViewOf, OUTER_FADE, restState, viewAt, WORLD_LAYER, type ViewState } from '../utils/stageTransition';
 import { rectDepth, rectWidth, regionAt, WORLD_BOUNDS, type Rect } from '../utils/worldLayout';
@@ -68,8 +68,8 @@ describe('one map per stage', () => {
         const { map } = stage;
         expect(map.sx).toBeGreaterThan(0);
         expect(map.sz).toBeGreaterThan(0);
-        // A family is a uniform scale and a translation; only a field may stretch, and only past FIELD_MAX_ASPECT.
-        if (stage.kind === 'family') expect(Math.abs(map.sx / map.sz - 1)).toBeLessThan(1e-12);
+        // A uniform scale and a translation: no stage is stretched (Iteration 2, Step 4e).
+        expect(Math.abs(map.sx / map.sz - 1)).toBeLessThan(1e-12);
         for (const j of stage.jobs) {
             const p = world(j.key);
             expect(Math.abs(mapX(map, p.x) - j.x), j.key).toBeLessThan(1e-6);
@@ -94,27 +94,28 @@ describe('one map per stage', () => {
         expect(stage.tiles.length).toBeLessThanOrEqual(MAX_STAGE_TILES);
     });
 
-    it('stretches only fields too thin to read, toward a square, and never past FIELD_MAX_ASPECT', () => {
-        const stretched: string[] = [];
-        for (const r of scene.layout.regions) {
-            const s = fieldStretch(r.rect);
-            const stage = stageOf(fieldLevel(r.code));
+    it('keeps every stage\'s own shape, and turns the deep ones so their long side runs across the screen', () => {
+        const turned: string[] = [];
+        for (const stage of STAGES) {
             const aspect = rectWidth(stage.outline) / rectDepth(stage.outline);
-            expect(aspect, r.code).toBeGreaterThanOrEqual(1 / FIELD_MAX_ASPECT - 1e-9);
-            expect(aspect, r.code).toBeLessThanOrEqual(FIELD_MAX_ASPECT + 1e-9);
-            if (s.x !== 1 || s.z !== 1) stretched.push(r.code);
-            else expect(Math.abs(stage.map.sx / stage.map.sz - 1), r.code).toBeLessThan(1e-12);
+            const world = rectWidth(stage.worldOutline) / rectDepth(stage.worldOutline);
+            expect(aspect, stage.key).toBeCloseTo(world, 9);
+            const seen = viewedRect(stage.outline, stageTurned(stage.outline));
+            expect(rectWidth(seen), stage.key).toBeGreaterThanOrEqual(rectDepth(seen) - 1e-9);
+            if (stageTurned(stage.outline)) turned.push(stage.key);
         }
-        // At 1.2 every field but the two already near square (Personal Care 1.05, Production 0.92):
-        // the deep ones (Business & Finance 1:1.77, Farming, Fishing & Forestry 1:4) and the wide ones (Construction 1.83).
-        expect(stretched).toEqual(['11', '13', '15', '17', '19', '21', '23', '25', '27', '29', '31', '33', '35', '37', '41', '43', '45', '47', '49', '53']);
-        expect(FIELD_MAX_ASPECT).toBe(1.2);
+        // Iteration 2, Step 4e: the Service family and the 13 fields deeper than wide (Office & Admin 1:1.39,
+        // Farming, Fishing & Forestry 1:4) are seen from their side; the rest from the south, as always.
+        expect(turned).toEqual([
+            'family:2', 'field:11', 'field:13', 'field:15', 'field:21', 'field:27', 'field:33', 'field:35', 'field:37', 'field:41', 'field:43', 'field:45', 'field:51',
+        ]);
     });
 
-    it('fills the fit box: every stage touches it on one side and stays inside it', () => {
+    it('fills the fit box: every stage, as its camera sees it, touches it on one side and stays inside it', () => {
         for (const stage of STAGES) {
-            const w = rectWidth(stage.outline);
-            const d = rectDepth(stage.outline);
+            const seen = viewedRect(stage.outline, stageTurned(stage.outline));
+            const w = rectWidth(seen);
+            const d = rectDepth(seen);
             expect(w, stage.key).toBeLessThanOrEqual(STAGE_FIT.width + 1e-9);
             expect(d, stage.key).toBeLessThanOrEqual(STAGE_FIT.depth + 1e-9);
             expect(Math.max(w / STAGE_FIT.width, d / STAGE_FIT.depth), stage.key).toBeCloseTo(1, 9);
@@ -260,6 +261,16 @@ describe('the camera', () => {
         expect(stageFraming(70)).toEqual({ target: [0, 0, 0], position: [0, 74, 58] });
     });
 
+    it('sees a stage deeper than wide from its east side: the same camera a quarter round, and its rectangle as that camera sees it', () => {
+        expect(stageFraming(45, true)).toEqual({ target: [0, 0, 0], position: [55, 35, 0] });
+        expect(stageFraming(70, true)).toEqual({ target: [0, 0, 0], position: [58, 74, 0] });
+        // The side nearest the camera (east, x1) is the near edge; the depth runs across the screen.
+        expect(viewedRect({ x0: -18, x1: 18, z0: -25, z1: 25 }, true)).toEqual({ x0: -25, x1: 25, z0: -18, z1: 18 });
+        expect(viewedRect({ x0: -25, x1: 25, z0: -19, z1: 19 }, false)).toEqual({ x0: -25, x1: 25, z0: -19, z1: 19 });
+        // Same distance and height as the south camera, so the zoom-out rule and the labels read it alike.
+        expect(framingDistance(stageFraming(45, true))).toBeCloseTo(framingDistance(stageFraming(45)), 12);
+    });
+
     it('orbits about the centre of the focused rectangle, on all 27 stages', () => {
         for (const stage of STAGES) {
             const c = centre(stage.worldOutline);
@@ -280,9 +291,9 @@ describe('the camera', () => {
 });
 
 describe('what the camera sees', () => {
-    const cameraAt = (width: number, height: number, fov: number, offset = 0) => {
+    const cameraAt = (width: number, height: number, fov: number, offset = 0, turned = false) => {
         const camera = new PerspectiveCamera(fov, width / height, 0.1, 2000);
-        const { position, target } = stageFraming(fov);
+        const { position, target } = stageFraming(fov, turned);
         camera.position.set(...position);
         camera.lookAt(new Vector3(...target));
         camera.updateMatrixWorld();
@@ -305,9 +316,10 @@ describe('what the camera sees', () => {
     // The free band at a family or field on a 390x844 phone, as WorldMarkers measures it (chrome to 312, slider from 642).
     it('fits every stage\'s rectangle in a 390x844 phone\'s free band, with the camera unmoved', () => {
         for (const stage of STAGES) {
-            const offset = stageViewOffset(70, 844, 312, 642, stage.outline);
-            const camera = cameraAt(390, 844, 70, offset);
-            expect(camera.position.toArray()).toEqual([0, 74, 58]);
+            const turned = stageTurned(stage.outline);
+            const offset = stageViewOffset(70, 844, 312, 642, viewedRect(stage.outline, turned));
+            const camera = cameraAt(390, 844, 70, offset, turned);
+            expect(camera.position.toArray()).toEqual(stageFraming(70, turned).position);
             for (const c of corners(stage.outline)) {
                 const s = screen(camera, 390, 844, c);
                 expect(s.x, stage.key).toBeGreaterThanOrEqual(8);
@@ -341,8 +353,8 @@ describe('what the camera sees', () => {
     const DESKTOP_BAND_TOP = 220;
     const sliderTop = (height: number) => height - 156.75;
     const DESKTOPS = [[1280, 680], [1470, 723], [1470, 746], [1920, 958]] as const;
-    const cameraWith = (width: number, height: number, view: StageView) => {
-        const camera = cameraAt(width, height, 45);
+    const cameraWith = (width: number, height: number, view: StageView, turned = false) => {
+        const camera = cameraAt(width, height, 45, 0, turned);
         applyStageView(camera, width, height, view);
         return camera;
     };
@@ -356,10 +368,11 @@ describe('what the camera sees', () => {
     it('shows every stage\'s whole rectangle between the chrome and the slider on desktops down to 1280x680, by a slide alone', () => {
         for (const [width, height] of DESKTOPS) {
             for (const stage of STAGES) {
-                const view = stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), stage.outline);
+                const turned = stageTurned(stage.outline);
+                const view = stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), viewedRect(stage.outline, turned));
                 expect(view.scale, `${stage.key} ${width}x${height}`).toBe(1);
-                const camera = cameraWith(width, height, view);
-                expect(camera.position.toArray()).toEqual([0, 35, 55]);
+                const camera = cameraWith(width, height, view, turned);
+                expect(camera.position.toArray()).toEqual(stageFraming(45, turned).position);
                 for (const c of corners(stage.outline)) {
                     const s = screen(camera, width, height, c);
                     const what = `${stage.key} ${width}x${height}`;
@@ -373,7 +386,7 @@ describe('what the camera sees', () => {
     });
 
     it('slides only as far as it must: nothing on 1920x958, about 30px on 1280x680', () => {
-        const deepest = (height: number) => Math.max(...STAGES.map((stage) => stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), stage.outline).offsetY));
+        const deepest = (height: number) => Math.max(...STAGES.map((stage) => stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), viewedRect(stage.outline, stageTurned(stage.outline))).offsetY));
         expect(deepest(958)).toBe(0);
         expect(deepest(680)).toBeGreaterThan(25);
         expect(deepest(680)).toBeLessThan(35);
@@ -382,10 +395,12 @@ describe('what the camera sees', () => {
     it('shows a little more of the scene, centred, only on a window too short for a slide, and still fits', () => {
         const [width, height] = [1280, 600];
         for (const stage of STAGES) {
-            const view = stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), stage.outline);
-            const camera = cameraWith(width, height, view);
-            if (rectDepth(stage.outline) > 37) expect(view.scale, stage.key).toBeGreaterThan(1);
-            expect(camera.position.toArray()).toEqual([0, 35, 55]);
+            const turned = stageTurned(stage.outline);
+            const seen = viewedRect(stage.outline, turned);
+            const view = stageFitView(45, height, DESKTOP_BAND_TOP, sliderTop(height), seen);
+            const camera = cameraWith(width, height, view, turned);
+            if (rectDepth(seen) > 37) expect(view.scale, stage.key).toBeGreaterThan(1);
+            expect(camera.position.toArray()).toEqual(stageFraming(45, turned).position);
             for (const c of corners(stage.outline)) {
                 const s = screen(camera, width, height, c);
                 expect(s.x, stage.key).toBeGreaterThanOrEqual(8);
@@ -412,8 +427,8 @@ describe('what the camera sees', () => {
 
     // With no view at all, as a 1920x958 window keeps it: header to 144px, slider from 801px.
     it('shows every stage\'s rectangle whole on a 1920x958 desktop, clear of the header and the slider', () => {
-        const camera = cameraAt(1920, 958, 45);
         for (const stage of STAGES) {
+            const camera = cameraAt(1920, 958, 45, 0, stageTurned(stage.outline));
             for (const c of corners(stage.outline)) {
                 const s = screen(camera, 1920, 958, c);
                 expect(s.x, stage.key).toBeGreaterThan(0);
@@ -501,10 +516,11 @@ describe('heights', () => {
 
 /** Recorded by the test above: stage key → jobs whose blended surface moves against their own BLS number. */
 const RECORDED_SURFACE_OPPOSITE: Record<string, number> = {
-    'family:1': 20, 'family:2': 4, 'family:3': 2, 'family:4': 12, 'family:5': 5,
-    // Fields at FIELD_MAX_ASPECT 1.2: more of them stretch toward a square, which moves hills relative to their neighbours
-    // (at 1.5 it was 11: 2, 27: 1, 33: 1, 47: 5 and nothing on 53; 14 field jobs then, 18 now, all under the bound above).
-    'field:11': 1, 'field:27': 2, 'field:33': 2, 'field:39': 1, 'field:41': 1, 'field:43': 1, 'field:47': 7, 'field:49': 1, 'field:51': 1, 'field:53': 1,
+    'family:1': 20, 'family:2': 3, 'family:3': 2, 'family:4': 12, 'family:5': 5,
+    // Iteration 2, Step 4e: no stage is stretched any more, and a deep one is seen from its side at its own shape
+    // (at FIELD_MAX_ASPECT 1.2 it was family 2: 4 and fields 11: 1, 27: 2, 33: 2, 39: 1, 41: 1, 43: 1, 47: 7, 49: 1,
+    // 51: 1, 53: 1; 61 jobs in all then, 54 now, all under the bound above).
+    'field:11': 2, 'field:33': 1, 'field:39': 1, 'field:41': 1, 'field:43': 1, 'field:47': 4, 'field:49': 1, 'field:51': 1,
 };
 
 describe.each(named)('the bake of %s', (_key, stage) => {
@@ -833,6 +849,6 @@ describe('the flight', () => {
         expect(rest.map).toEqual(IDENTITY_MAP);
         expect(WORLD.rect).toEqual(WORLD_BOUNDS);
         expect(blendMaps(IDENTITY_MAP, IDENTITY_MAP, 0.5, { x: 3, z: 4 })).toEqual(IDENTITY_MAP);
-        expect(stageMapFor(WORLD_BOUNDS, 'family').sx).toBeGreaterThan(0);
+        expect(stageMapFor(WORLD_BOUNDS).sx).toBeGreaterThan(0);
     });
 });

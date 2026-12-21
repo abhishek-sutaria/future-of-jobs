@@ -192,7 +192,7 @@ describe('Esc', () => {
 
 describe('click rules', () => {
     const MISS: StageHit = { label: null, peak: null, ground: null };
-    const CTX: ClickContext = { fieldNames: true, touch: false, tappedKey: null, labelledKeys: new Set() };
+    const CTX: ClickContext = { fieldNames: true, touch: false, tappedKey: null };
     const BROAD: ClickContext = { ...CTX, fieldNames: false };
 
     describe('world, broad', () => {
@@ -235,8 +235,7 @@ describe('click rules', () => {
         });
 
         it('never opens a job: anything job-shaped there leads to its field', () => {
-            const kelley = { ...CTX, labelledKeys: new Set(['k']) };
-            expect(clickAction(FAMILY, { ...MISS, label: { kind: 'peak', key: 'k', code: '53' } }, kelley)).toEqual({ kind: 'field', code: '53' });
+            expect(clickAction(FAMILY, { ...MISS, label: { kind: 'peak', key: 'k', code: '53' } }, CTX)).toEqual({ kind: 'field', code: '53' });
             expect(clickAction(FAMILY, { ...MISS, label: { kind: 'peak', key: 'h', code: '53' } }, CTX)).toEqual({ kind: 'field', code: '53' });
         });
 
@@ -260,14 +259,17 @@ describe('click rules', () => {
             expect(clickAction(FIELD, { ...MISS, peak }, CTX)).toEqual({ kind: 'role', key: 'p' });
         });
 
-        it('on touch the first tap names an unlabelled peak and the second opens it', () => {
+        it('on touch the first tap on a peak lights (or names) its label and the second opens it', () => {
             const touch = { ...CTX, touch: true };
             expect(clickAction(FIELD, { ...MISS, peak }, touch)).toEqual({ kind: 'reveal', key: 'p' });
             expect(clickAction(FIELD, { ...MISS, peak }, { ...touch, tappedKey: 'p' })).toEqual({ kind: 'role', key: 'p' });
         });
 
-        it('on touch a labelled peak opens on the first tap', () => {
-            expect(clickAction(FIELD, { ...MISS, peak }, { ...CTX, touch: true, labelledKeys: new Set(['p']) })).toEqual({ kind: 'role', key: 'p' });
+        it('on touch a labelled peak lights its label on the first tap too, and its label opens it at once', () => {
+            // Iteration 2, Step 4e: a labelled peak used to open on the first tap.
+            const touch = { ...CTX, touch: true };
+            expect(clickAction(FIELD, { ...MISS, peak }, touch)).toEqual({ kind: 'reveal', key: 'p' });
+            expect(clickAction(FIELD, { ...MISS, label: { kind: 'peak', ...peak } }, touch)).toEqual({ kind: 'role', key: 'p' });
         });
 
         it('its own ground and the empty area do nothing', () => {

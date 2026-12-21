@@ -57,8 +57,8 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
         void recordUpskillCompletion(jobId, taskName, mode);
         toast.success(
             mode === 'defend'
-                ? `Logged. You're building oversight on "${taskName}" — tracked in your dashboard.`
-                : `Logged. You're deepening "${taskName}" as a human strength — tracked in your dashboard.`
+                ? `Logged. You're building oversight on "${taskName}". Tracked in your dashboard.`
+                : `Logged. You're deepening "${taskName}" as a human strength. Tracked in your dashboard.`
         );
         onClose();
     };
@@ -84,7 +84,7 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                     <IconAward size={56} />
                 </div>
                 <div>
-                    <p className="text-ink-secondary text-caption-1-bold uppercase tracking-wider mb-1">
+                    <p className="text-ink-secondary text-caption-1-bold mb-1">
                         {mode === 'defend' ? `Defending this task · ${Math.round(aiRiskPercent)}% AI exposure` : 'Building on a human strength'}
                     </p>
                     <h2 className="text-title-2-semibold font-heading text-ink leading-snug pr-16">{taskName}</h2>
@@ -102,8 +102,8 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
 
                 {/* Course list */}
                 <div>
-                    <p className="text-caption-2-semibold text-ink-muted uppercase tracking-widest mb-3 flex items-center gap-1.5">
-                        <IconBook size={11} /> Courses & Certifications
+                    <p className="text-caption-1-semibold text-ink-muted mb-3 flex items-center gap-1.5">
+                        <IconBook size={11} /> Courses & certifications
                     </p>
 
                     {isLoading ? (
@@ -137,7 +137,7 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                                                 <span className="text-caption-1-regular text-ink-muted">{course.provider}</span>
                                                 <span className="text-ink-muted text-caption-1-regular">·</span>
                                                 <span className="text-caption-1-regular text-ink-muted">{course.duration}</span>
-                                                <span className={`px-1.5 py-0.5 rounded text-caption-2-semibold border ${levelColor(course.level)}`}>
+                                                <span className={`px-1.5 py-0.5 rounded text-caption-1-semibold border ${levelColor(course.level)}`}>
                                                     {course.level}
                                                 </span>
                                             </div>
@@ -147,7 +147,7 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                                 </div>
                             ))}
                             {courses.whyTheseCourses && (
-                                <p className="text-caption-2-regular text-ink-muted italic px-1">{courses.whyTheseCourses}</p>
+                                <p className="text-caption-1-regular text-ink-muted italic px-1">{courses.whyTheseCourses}</p>
                             )}
                         </Reveal>
                     ) : (
@@ -161,8 +161,8 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                         <IconInfo size={14} className="shrink-0 mt-0.5" />
                         <span>
                             Marking this complete records it against <strong>your</strong> profile and adds it
-                            to your dashboard's training log. The role's own AI Exposure scores stay as measured —
-                            they describe the occupation, not your progress against it.
+                            to your dashboard's training log. The role's own AI Exposure scores stay as measured.
+                            They describe the occupation, not your progress against it.
                         </span>
                     </p>
                 </div>
@@ -181,7 +181,7 @@ export const UpskillModal: React.FC<UpskillModalProps> = ({ isOpen, onClose, job
                     title={!courses?.courses?.length && !isLoading ? 'Load courses before completing training' : undefined}
                     className="px-6 py-2 rounded-lg bg-accent hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent text-on-accent text-body-bold transition-colors motion-reduce:transition-none min-h-[44px]"
                 >
-                    Complete Training
+                    Complete training
                 </button>
             </div>
         </Modal>

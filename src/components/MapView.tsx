@@ -416,23 +416,23 @@ function StateCard({ tooltip, pending }: { tooltip: TooltipState; pending: boole
             <div className="flex justify-between items-baseline border-b border-white/[0.06] pb-2 mb-2">
                 <span className="text-white text-xs font-bold truncate">{tooltip.name}</span>
                 {tooltip.hasData ? (
-                    <span className="text-cyan-400 text-[11px] font-mono ml-2 shrink-0">
+                    <span className="text-cyan-400 text-xs font-mono ml-2 shrink-0">
                         {tooltip.totalEmployment.toLocaleString()}
                     </span>
                 ) : (
-                    <span className="text-gray-400 text-[11px] ml-2 shrink-0">no data</span>
+                    <span className="text-gray-400 text-xs ml-2 shrink-0">no data</span>
                 )}
             </div>
 
             {tooltip.hasData ? (
                 <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
                     <TooltipRows bySoc={tooltip.bySoc} />
-                    <p className="text-[11px] text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
+                    <p className="text-xs text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
                         BLS OEWS May 2025 · TOT_EMP by SOC
                     </p>
                 </div>
             ) : (
-                <p className="text-[11px] text-gray-400 italic">
+                <p className="text-xs text-gray-400 italic">
                     {pending ? 'Loading BLS state data…' : 'No data from BLS for the selected roles in this state.'}
                 </p>
             )}
@@ -451,27 +451,27 @@ const TooltipRows = React.memo(function TooltipRows({ bySoc }: { bySoc: StateAgg
             {bySoc.map((entry) => (
                 <div key={entry.soc} className="space-y-0.5">
                     <div className="flex justify-between items-baseline">
-                        <span className="text-[11px] text-gray-300 truncate max-w-[140px]">
+                        <span className="text-xs text-gray-300 truncate max-w-[140px]">
                             {entry.titles.length > 1
                                 ? `${entry.titles[0]} +${entry.titles.length - 1}`
                                 : entry.titles[0]}
                         </span>
-                        <span className="text-[11px] text-gray-400 font-mono ml-2 shrink-0">
+                        <span className="text-xs text-gray-400 font-mono ml-2 shrink-0">
                             {entry.employment.toLocaleString()}
                         </span>
                     </div>
                     <div className="flex items-center gap-2 pl-0.5">
-                        <span className="text-[11px] text-gray-400 font-mono">{entry.soc}</span>
+                        <span className="text-xs text-gray-400 font-mono">{entry.soc}</span>
                         {entry.lq !== null && entry.lq > 0 && (
                             <span
-                                className={`text-[11px] font-mono ${
+                                className={`text-xs font-mono ${
                                     entry.lq >= 1.5
                                         ? 'text-cyan-500'
                                         : entry.lq >= 1.0
                                         ? 'text-gray-400'
                                         : 'text-gray-400'
                                 }`}
-                                title="BLS Location Quotient — ratio of this occupation's share of state employment to its national share. >1 = concentration above national average."
+                                title="BLS Location Quotient: ratio of this occupation's share of state employment to its national share. >1 = concentration above national average."
                             >
                                 LQ {entry.lq.toFixed(2)}
                             </span>
@@ -494,7 +494,7 @@ function StateDataStatus({ loading, failed }: { loading: boolean; failed: string
     };
     return (
         <div className="absolute left-1/2 -translate-x-1/2 bottom-[calc(6rem+var(--safe-bottom))] md:bottom-[calc(1.5rem+var(--safe-bottom))] z-20" role="status" data-testid="state-data-status">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900/90 border border-white/[0.08] text-[11px] text-gray-400 shadow-lg">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-900/90 border border-white/[0.08] text-xs text-gray-400 shadow-lg">
                 {failed.length > 0 ? (
                     <>
                         <span>Could not load some BLS state data.</span>

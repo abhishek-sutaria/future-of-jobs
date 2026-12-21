@@ -9,7 +9,7 @@ export const Section: React.FC<{ title: string; count?: number; children: React.
     title, count, children,
 }) => (
     <section className="mb-6 last:mb-0">
-        <h3 className="text-[11px] uppercase tracking-wider font-semibold text-gray-400 mb-2">
+        <h3 className="text-xs font-semibold text-gray-400 mb-2">
             {title}
             {typeof count === 'number' && <span className="ml-2 text-gray-400">({count})</span>}
         </h3>

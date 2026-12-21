@@ -211,7 +211,7 @@ export const useUserStore = create<UserState>((set, get) => ({
                             ok: true,
                             message:
                                 `${trimmed} is already linked to an account. We sent a sign-in link ` +
-                                `instead — note that activity saved in this browser as a guest won't ` +
+                                `instead. Note that activity saved in this browser as a guest won't ` +
                                 `automatically transfer to it.`,
                         };
                     }

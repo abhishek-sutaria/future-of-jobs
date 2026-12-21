@@ -94,7 +94,7 @@ export const SchoolJobs: React.FC<{ school: SchoolFilter; roles: readonly RoleEn
 
     if (roles.length === 0) {
         return (
-            <p data-testid="school-empty" className="pointer-events-auto text-[11px] text-rose-100 bg-[#990000]/25 border border-[#990000]/50 backdrop-blur-sm rounded-md pl-2 pr-1 py-0.5 leading-snug max-w-full flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p data-testid="school-empty" className="pointer-events-auto text-xs text-rose-100 bg-[#990000]/25 border border-[#990000]/50 backdrop-blur-sm rounded-md pl-2 pr-1 py-0.5 leading-snug max-w-full flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span>No {school.name} jobs {scopeName ? `in ${scopeName}` : 'here'}.</span>
                 <button
                     type="button"
@@ -157,7 +157,7 @@ export const SchoolJobs: React.FC<{ school: SchoolFilter; roles: readonly RoleEn
                     return (
                         <span data-school-job={role.key} className="flex w-full min-w-0 items-center justify-between gap-3">
                             <span className="text-[13px] text-ink min-w-0">{role.title}</span>
-                            <span className="text-[11px] text-ink-muted tabular-nums shrink-0">{riskText(risk)}</span>
+                            <span className="text-xs text-ink-muted tabular-nums shrink-0">{riskText(risk)}</span>
                         </span>
                     );
                 }}

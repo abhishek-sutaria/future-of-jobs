@@ -111,10 +111,10 @@ describe('a scored BLS occupation in the common role panel', () => {
 
     it('splits the rated tasks into the two columns, with both scores on each', () => {
         expect(text).toContain('Fixture task A');
-        expect(text).toContain('80% AI EXPOSURE');
-        expect(text).toContain('20% HUMAN');
+        expect(text).toContain('80% AI Exposure');
+        expect(text).toContain('20% human');
         expect(text).toContain('Fixture task B');
-        expect(text).toContain('90% HUMAN');
+        expect(text).toContain('90% human');
     });
 
     it('offers every role feature, with no Kelley label', () => {
@@ -134,7 +134,7 @@ describe('an unscored occupation in the numbers-only panel', () => {
 
     it('says Not scored and offers no Claude feature', () => {
         expect(doc.querySelector('[data-testid="ai-soon"]')!.textContent).toContain('Not scored');
-        for (const word of ['Strategic Insight', 'Roadmap', 'Scenario', 'Analyze', 'Defend', 'Likely Replacements', 'AI Exposure']) {
+        for (const word of ['Strategic Insight', 'Roadmap', 'Scenario', 'Analyze', 'Defend', 'Likely replacements', 'AI Exposure']) {
             expect(text, word).not.toContain(word);
         }
         expect(doc.querySelector('button[title="Own the judgment around this task"], button[title="Deepen this"]')).toBeNull();

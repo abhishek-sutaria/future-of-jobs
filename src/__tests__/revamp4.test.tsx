@@ -255,8 +255,8 @@ describe('Saved page: same sections, columns and rows', () => {
     it('the five sections in the kit Tabs; Saved roles and Recently viewed in kit Data Tables, same columns and order', async () => {
         const jobs = useStore.getState().jobs;
         await act(async () => root.render(<DashboardPage />));
-        expect(qa('[role="tab"]').map((t) => t.textContent)).toEqual(['Saved Roles', 'Explored', 'Training', 'Reports', 'Account']);
-        expect(q('[role="tab"][aria-selected="true"]')!.textContent).toBe('Saved Roles');
+        expect(qa('[role="tab"]').map((t) => t.textContent)).toEqual(['Saved roles', 'Explored', 'Training', 'Reports', 'Account']);
+        expect(q('[role="tab"][aria-selected="true"]')!.textContent).toBe('Saved roles');
         // Saved: newest first (the default sort), same headers as before.
         const headers = () => qa('[role="grid"] [role="columnheader"]').map((h) => h.textContent);
         expect(headers()).toEqual(['Role', 'Cluster', 'AI Exposure', 'Growth', 'Saved', '']);
@@ -278,8 +278,9 @@ describe('Saved page: same sections, columns and rows', () => {
         await until(() => qa('[data-report-row]').length === 2, 'the reports');
         const rows = qa('[data-report-row]');
         expect(rows.map((r) => r.getAttribute('data-report-row'))).toEqual(['r1', 'r2']);
-        expect(rows[0].textContent).toContain('Day in the Life');
-        expect(rows[1].textContent).toContain('Career Roadmap');
+        expect(rows[0].textContent).toContain('Scenario');
+        expect(rows[1].textContent).toContain('Roadmap');
+        expect(rows.some((r) => /Day in the Life|Career Roadmap/.test(r.textContent ?? ''))).toBe(false);
         expect(rows[1].textContent).toContain('First phase');
         expect(rows.map((r) => [...r.querySelectorAll('button')].map((b) => b.textContent!.includes('Open this role')))).toEqual([[false, true], [false, true]]);
 

@@ -37,12 +37,12 @@
   --color-ground: #0a0e17;
   --color-ground-base: #101828;
   --color-ground-inner: #111b2b;
-  --color-surface-panel: rgba(17, 24, 39, 0.95);
+  --color-surface-panel: rgba(10, 14, 23, 0.95);
   --color-surface-raised: #1b2436;
   --color-surface-tint: rgba(255, 255, 255, 0.03);
   --color-surface-hover: rgba(255, 255, 255, 0.06);
   --color-surface-active: rgba(255, 255, 255, 0.09);
-  --color-glass-fill: rgba(17, 24, 39, 0.6);
+  --color-glass-fill: rgba(10, 14, 23, 0.6);
   --color-glass-edge: rgba(255, 255, 255, 0.08);
   --color-glass-edge-strong: rgba(255, 255, 255, 0.14);
   --color-glass-edge-accent: rgba(34, 211, 238, 0.25);
@@ -603,6 +603,26 @@ canvas {
 .foj-job-label--recessed {
   z-index: 1 !important;
   opacity: 0.28;
+}
+/* With a mouse, job labels rest faded and only the hovered one lights up
+   (Iteration 2, Step 4d). Touch screens have no hover, and a tap on a
+   labelled job opens it, so there they stay lit. */
+@media (hover: hover) {
+  .foj-job-label--resting {
+    opacity: 0.28;
+  }
+}
+.foj-job-label--resting,
+.foj-job-label--recessed,
+.foj-job-label--front {
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foj-job-label--resting,
+  .foj-job-label--recessed,
+  .foj-job-label--front {
+    transition: none;
+  }
 }
 
 /* Family names, field names and job labels swap with zoom: the old set fades

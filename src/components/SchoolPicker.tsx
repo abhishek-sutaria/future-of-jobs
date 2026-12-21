@@ -198,7 +198,7 @@ export const SchoolPicker: React.FC<{ onOpenChange?: (open: boolean) => void }> 
                         accentColor={BLUSH}
                         highlightColor={CRIMSON}
                         menuClassName="max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar"
-                        triggerClassName={`overflow-hidden max-w-[min(18rem,calc(100vw-2rem))] whitespace-nowrap ${animating ? '' : 'backdrop-blur-sm'} [box-shadow:inset_0_0_0_1px_rgba(153,0,0,0.7)]`}
+                        triggerClassName={`!rounded-full overflow-hidden max-w-[min(18rem,calc(100vw-2rem))] whitespace-nowrap ${animating ? '' : 'backdrop-blur-sm'} [box-shadow:inset_0_0_0_1px_rgba(153,0,0,0.7)]`}
                         triggerLabel={
                             <span className="flex items-center gap-1.5 min-w-0 text-xs font-semibold text-rose-50">
                                 <IconGraduationCap size={13} className="shrink-0 text-[#ff6b6b]" />

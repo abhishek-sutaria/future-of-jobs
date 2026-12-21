@@ -274,13 +274,13 @@ export const HEALTH_CHECKS: CheckRunner[] = [
     },
     {
         id: 'live-data',
-        name: 'Live Unemployment',
+        name: 'Live unemployment',
         description: 'National US unemployment rate (BLS CPS).',
         run: checkLiveData,
     },
     {
         id: 'app-data',
-        name: 'App Data',
+        name: 'App data',
         description: 'Bundled job and US map data.',
         run: checkAppData,
     },

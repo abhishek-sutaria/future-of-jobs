@@ -113,7 +113,7 @@ describe('toasts', () => {
 
 describe('guided tour', () => {
     // Iteration 2, Step 3 (B18-B26): the steps' words are cut; the order and targets are the same.
-    const TITLES = ['Quick tour', 'Fields', 'Number of Jobs', 'Tasks view', 'Search', 'My Skills', 'Switch view', 'Data & sources'];
+    const TITLES = ['Quick tour', 'Fields', 'Timeline Slider', 'Tasks view', 'Search', 'My Skills', 'Switch view', 'Data & sources'];
     const targets = ['tour-fields', 'tour-slider', 'tour-tasks', 'tour-search', 'tour-skills', 'tour-toggle', 'tour-methodology'];
 
     /** Puts every target on screen (jsdom has no layout), except those named. */
@@ -196,25 +196,25 @@ describe('error, no-3D and empty screens', () => {
         expect(q('h2')!.textContent).toBe('3D View Unavailable');
         expect(container.textContent).toContain("Your browser doesn't support WebGL or the 3D renderer encountered an error. You can still use the 2D map view.");
         const btn = qa('button');
-        expect(btn.map((b) => b.textContent)).toEqual(['Switch to Map View']);
+        expect(btn.map((b) => b.textContent)).toEqual(['Switch to Map view']);
         await act(async () => { btn[0].click(); });
         expect(setMapView).toHaveBeenCalledWith('map');
     });
 
-    it('error: same heading, line and button (Reload Application)', async () => {
+    it('error: same heading, line and button (Reload application)', async () => {
         const Boom = () => { throw new Error('boom'); };
         const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
         await render(<ErrorBoundary><Boom /></ErrorBoundary>);
         quiet.mockRestore();
         expect(q('h1')!.textContent).toBe('Something went wrong');
         expect(container.textContent).toContain('The application encountered an unexpected error. This has been logged automatically.');
-        expect(qa('button').map((b) => b.textContent)).toEqual(['Reload Application']);
+        expect(qa('button').map((b) => b.textContent)).toEqual(['Reload application']);
     });
 
     it('the Saved page’s “Accounts aren’t set up” screen keeps its two lines and has no button', () => {
         const src = read('src/components/dashboard/DashboardPage.tsx');
         expect(src).toContain('title="Accounts aren’t set up for this build"');
-        expect(src).toContain('description="There’s nothing to show here yet — see README “Individual user activity” to enable saving."');
+        expect(src).toContain('description="There’s nothing to show here yet. See README “Individual user activity” to enable saving."');
         expect(src).not.toMatch(/NotFoundStacked[^>]*primary=/);
     });
 });
