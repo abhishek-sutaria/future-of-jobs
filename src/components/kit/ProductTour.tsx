@@ -13,12 +13,14 @@
  * - Colours: the zinc light/dark pairs and the `dark` prop are removed; the card, ink, overlay and spotlight read FOJ tokens
  *   (surface-raised, glass-edge, ink, ink-muted, accent, accent-ink, ground).
  * - Layer: z-[100] -> Z.modal (250), the layer the app's windows use, so the tour covers the header and year slider.
- * - Text: the app's own words are passed in (`labels`): the step counter ("1 / 8") shows next to the progress dots, and the
- *   buttons read "← Back", "Next →" and "Done ✓" as before; the source's arrow icons are dropped so the text is unchanged.
+ * - Text: the app's own words are passed in (`labels`): the step counter ("1 / 8") shows above the title, as the old tour
+ *   had it (the source showed it only in place of the dots), and the buttons read "← Back", "Next →" and "Done ✓" as
+ *   before; the source's arrow icons are dropped so the text is unchanged. Buttons are 44px tall and never wrap.
  * - A click on the dimmed page closes the tour (as the old tour did); the source only advanced on it, with `clickToNext`.
  * - Enter is no longer caught on the window: in the source it went to the next step even with focus on Back.
  * - Focus goes back to the element that had it (the Help button) when the tour closes.
- * - The card fits short screens: at most the viewport height less 24px and the safe areas, and scrolls inside; its
+ * - The card fits short screens: at most the viewport height less 24px and the safe areas, the step text scrolls and the
+ *   buttons stay in view; its
  *   position is clamped inside the safe areas too (installed phone app).
  * - `motion-reduce:transition-none` added after the progress dots' CSS transition.
  * - useTour (its localStorage "seen" flag) is removed: the app opens the tour only from Help > Take the tour.
@@ -308,7 +310,7 @@ export function Tour({
 
           <motion.div
             ref={cardRef}
-            className="absolute w-[320px] max-w-[calc(100vw-24px-var(--safe-left)-var(--safe-right))] max-h-[calc(100dvh-24px-var(--safe-top)-var(--safe-bottom))] overflow-y-auto overscroll-contain rounded-2xl border border-glass-edge bg-surface-raised p-4 shadow-2xl shadow-black/40"
+            className="absolute w-[320px] max-w-[calc(100vw-24px-var(--safe-left)-var(--safe-right))] flex max-h-[calc(100dvh-24px-var(--safe-top)-var(--safe-bottom))] flex-col rounded-2xl border border-glass-edge bg-surface-raised p-4 shadow-2xl shadow-black/40"
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, left, top }}
             transition={reduce ? { duration: 0 } : SPRING}
@@ -316,9 +318,14 @@ export function Tour({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-[15px] font-semibold leading-snug text-ink">
-                {step.title}
-              </h3>
+              <div className="min-w-0">
+                <p className="mb-1 text-[11px] font-bold uppercase tracking-widest tabular-nums text-accent-ink">
+                  {index + 1} / {count}
+                </p>
+                <h3 className="text-[15px] font-semibold leading-snug text-ink">
+                  {step.title}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={skip}
@@ -329,35 +336,30 @@ export function Tour({
               </button>
             </div>
 
-            <div className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+            <div className="mt-1.5 min-h-0 overflow-y-auto overscroll-contain text-sm leading-relaxed text-ink-muted">
               {step.content}
             </div>
 
-            <div className="mt-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                {showProgress && (
-                  <div className="flex items-center gap-1.5" aria-hidden>
-                    {steps.map((_, i) => (
-                      <span
-                        key={i}
-                        className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
-                          i === index ? "w-4 bg-accent-ink" : i < index ? "w-1.5 bg-accent-deep" : "w-1.5 bg-glass-edge-strong"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
-                <span className="text-[11px] font-bold uppercase tracking-widest tabular-nums text-accent-ink">
-                  {index + 1} / {count}
-                </span>
-              </div>
+            <div className="mt-4 flex shrink-0 items-center justify-between">
+              {showProgress ? (
+                <div className="flex items-center gap-1.5" aria-hidden>
+                  {steps.map((_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                        i === index ? "w-4 bg-accent-ink" : i < index ? "w-1.5 bg-accent-deep" : "w-1.5 bg-glass-edge-strong"
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : <span />}
 
               <div className="flex items-center gap-1.5">
                 {!isFirst && (
                   <button
                     type="button"
                     onClick={back}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-ink"
+                    className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-ink"
                   >
                     {text.back}
                   </button>
@@ -366,7 +368,7 @@ export function Tour({
                   type="button"
                   data-tour-primary
                   onClick={next}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
+                  className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
                 >
                   {isLast ? text.done : text.next}
                 </button>

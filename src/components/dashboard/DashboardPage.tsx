@@ -16,6 +16,7 @@ import { useWorldStore } from '../../worldStore';
 import { roleScaleFor } from '../../utils/allRoleScale';
 import { blsSummaryJob, socOfBlsRoleId } from '../../utils/blsRoleJob';
 import type { Job } from '../../types';
+import { NotFoundStacked } from '../kit/NotFound';
 import {
     buildJobIndex, enrichSavedRoles, enrichViewedRoles, filterRows, sortRows,
     computePortfolioStats, groupTrainingByRole,
@@ -137,12 +138,13 @@ export const DashboardPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-8 py-6">
                 <div className="max-w-5xl mx-auto space-y-6">
                     {authStatus === 'disabled' ? (
-                        <div className="bg-white/[0.03] rounded-xl p-6 border border-white/[0.06] text-center">
-                            <p className="text-white font-medium">Accounts aren’t set up for this build</p>
-                            <p className="text-gray-400 text-sm mt-2">
-                                There’s nothing to show here yet — see README “Individual user activity” to enable saving.
-                            </p>
-                        </div>
+                        // The kit's beUI Not Found block (revamp Step 5): same two lines, no action, as before.
+                        <NotFoundStacked
+                            className="py-10"
+                            headingLevel={2}
+                            title="Accounts aren’t set up for this build"
+                            description="There’s nothing to show here yet — see README “Individual user activity” to enable saving."
+                        />
                     ) : (
                         <>
                             <StatTiles stats={stats} riskScale={riskScale} />

@@ -220,7 +220,7 @@ describe('standalone mode: edge controls clear the notch and the home bar', () =
         ['src/components/WorldBar.tsx', ['var(--safe-left)', 'var(--safe-right)']],
         ['src/components/YearSlider.tsx', ['bottom-[calc(1.5rem+var(--safe-bottom))]', '[@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))]']],
         ['src/components/Legend.tsx', ['bottom-[calc(1.5rem+var(--safe-bottom))]', 'right-[calc(1.5rem+var(--safe-right))]']],
-        ['src/components/ui/Toast.tsx', ['bottom-[calc(1.5rem+var(--safe-bottom))]']],
+        ['src/components/ui/Toast.tsx', ['calc(1.5rem + var(--safe-bottom))', 'calc(1.5rem + var(--safe-right))']],
         ['src/components/RoleFilterButton.tsx', ['top-[calc(12rem+var(--safe-top))]']],
         ['src/components/MapView.tsx', ['top-[calc(8rem+var(--safe-top))]', 'bottom-[calc(6rem+var(--safe-bottom))]']],
         ['src/components/JobDetailPanel.tsx', ['safe-pad', 'max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))]']],
