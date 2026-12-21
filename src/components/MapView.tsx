@@ -36,7 +36,7 @@ const StateLabels: React.FC<{
     markers: ReadonlyArray<[string, StateAggregate]>;
     zoom: number;
     center: [number, number];
-    frame: { width: number; height: number };
+    frame: { width: number; height: number; top: number };
 }> = ({ markers, zoom, center, frame }) => {
     const { projection } = useMapContext();
     const scale = Math.min(frame.width / MAP_BOX.width, frame.height / MAP_BOX.height);
@@ -106,18 +106,23 @@ export const MapView: React.FC = () => {
     useEffect(() => { void loadHoverCard(); }, []);
     // How many screen pixels one map unit is, from the size the svg is drawn at.
     const [frame, setFrame] = useState<HTMLDivElement | null>(null);
-    const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({ width: MAP_BOX.width, height: MAP_BOX.height });
+    const [frameSize, setFrameSize] = useState<{ width: number; height: number; top: number }>({ width: MAP_BOX.width, height: MAP_BOX.height, top: 0 });
     useEffect(() => {
         const el = frame;
         if (!el) return;
+        // `top`: where the glass header ends, in the frame's pixels. The map runs on under the
+        // header, but no state label is placed there (one used to show through the glass).
+        const header = document.querySelector('[data-header]');
         const measure = () => {
-            const { width, height } = el.getBoundingClientRect();
-            if (width > 0 && height > 0) setFrameSize((was) => (was.width === width && was.height === height ? was : { width, height }));
+            const { width, height, top: frameTop } = el.getBoundingClientRect();
+            const top = header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom - frameTop)) : 0;
+            if (width > 0 && height > 0) setFrameSize((was) => (was.width === width && was.height === height && was.top === top ? was : { width, height, top }));
         };
         measure();
         if (typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(measure);
         observer.observe(el);
+        if (header) observer.observe(header);
         return () => observer.disconnect();
     }, [frame]);
     const [position, setPosition] = useState<{ coordinates: [number, number]; zoom: number }>({

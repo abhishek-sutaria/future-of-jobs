@@ -27,7 +27,7 @@ export interface PlacedLabel extends LabelPoint { text: string }
  */
 export function placeStateLabels(
     markers: ReadonlyArray<LabelPoint>,
-    frame: { width: number; height: number },
+    frame: { width: number; height: number; top?: number },
     fontPx: number = STATE_LABEL_PX,
 ): PlacedLabel[] {
     const placed: LabelBox[] = [];
@@ -38,7 +38,8 @@ export function placeStateLabels(
         const h = fontPx * 1.25;
         const bottom = m.y - m.radius - 3;
         const box: LabelBox = { x0: m.x - w / 2, x1: m.x + w / 2, y0: bottom - h, y1: bottom };
-        if (box.x0 < 2 || box.x1 > frame.width - 2 || box.y0 < 2) continue;
+        // `top`: the band the header covers (the map runs on under its glass); none is placed there.
+        if (box.x0 < 2 || box.x1 > frame.width - 2 || box.y0 < (frame.top ?? 0) + 2) continue;
         if (placed.some((o) => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) continue;
         placed.push(box);
         shown.push({ ...m, text });
