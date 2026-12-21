@@ -1,3 +1,26 @@
+/**
+ * Kit component (revamp Step 5).
+ *
+ * Source:   https://beui.dev/components/motion/animated-toast-stack
+ * Obtained: registry JSON https://beui.dev/r/animated-toast-stack.json (shadcn registry schema) with its lib files, fetched 2026-12-20;
+ *           file content copied unchanged (commit f23a892), then the edits below.
+ * Library:  beUI (https://beui.dev), by Saurabh Chauhan
+ * License:  MIT (https://github.com/starc007/ui-components/blob/main/LICENSE; beui.dev: "The public beUI library is MIT licensed")
+ *
+ * Changes from the published source (the stack, its tuck-and-fan motion, swipe to dismiss, timers that hold while
+ * someone reads or the tab is hidden, the polite sr-only live region and the reduced-motion fade are kept):
+ * - Sound removed: the `sound` prop, its four sounds and the effect that played them (off by default in the source;
+ *   the app never played sounds, so lib/sound, lib/sounds/* and lib/audio-context are not vendored).
+ * - Layer: fixed `z-[200]` -> the app's toast layer, Z.toast (9000), passed as a style, so a toast shows above every
+ *   window and page, as before.
+ * - The stack's width also leaves room for the side safe areas (installed phone app): `calc(100vw-2rem-var(--safe-left)-var(--safe-right))`.
+ * - Focus ring: `outline-foreground/20` -> `outline-accent-ink` (the FOJ focus colour).
+ * - Toast bodies: see support/beui/animated-toast-stack/toast-body.tsx.
+ * - eslint-disable react-refresh/only-export-components, react-hooks/refs and react-hooks/set-state-in-effect for this
+ *   vendored file (it exports helpers beside components, reads its known-ids ref during render and sets the portal
+ *   target in an effect, as published).
+ */
+/* eslint-disable react-refresh/only-export-components, react-hooks/refs, react-hooks/set-state-in-effect */
 /* ---- source file: components/motion/animated-toast-stack.tsx ---- */
 "use client";
 // beui.dev/components/motion/animated-toast-stack
@@ -17,12 +40,8 @@ import {
 import { createPortal } from "react-dom";
 import { EASE_OUT } from "./support/beui/ease";
 import { useMessages } from "./support/beui/i18n";
-import { useSound } from "./support/beui/sound";
-import { errorSound } from "./support/beui/sounds/error";
-import { notifySound } from "./support/beui/sounds/notify";
-import { popSound } from "./support/beui/sounds/pop";
-import { successSound } from "./support/beui/sounds/success";
 import { cn } from "./support/utils";
+import { Z } from "../../config/layers";
 import { renderContent, ToastBody, toastShape, toastSurface } from "./support/beui/animated-toast-stack/toast-body";
 import { toastStore } from "./support/beui/animated-toast-stack/toast-store";
 import type {
@@ -105,14 +124,6 @@ export interface AnimatedToastStackProps {
   renderToast?: (toast: AnimatedToast) => ReactNode;
   /** Override any built-in string. */
   labels?: Partial<AnimatedToastStackMessages>;
-  /**
-   * Play a sound for each status: rising mallet notes for success, falling
-   * wooden knocks for an error, a bell for info, warning and neutral, and a
-   * soft pop when a loading toast appears. A loading toast that turns into
-   * success or an error plays that result. One sound per update, error first.
-   * Off by default; a `SoundProvider` can mute it app-wide. Default: false
-   */
-  sound?: boolean;
   /** Called when someone starts reading the stack (hover, focus or a tap). Countdowns hold until it closes. */
   onPause?: () => void;
   /** Called when they stop and the countdowns run again. */
@@ -168,16 +179,6 @@ function offsetVars(offset: ToastOffset, mobile: ToastOffset): CSSProperties {
   return vars as CSSProperties;
 }
 
-/** Which status wins when one update brings several: an error is never drowned out. */
-const SOUND_RANK: Record<ToastStatus, number> = {
-  loading: 0,
-  neutral: 1,
-  info: 1,
-  warning: 1,
-  success: 2,
-  error: 3,
-};
-
 const HOTKEY_NAMES: Record<string, string> = { altKey: "Alt", ctrlKey: "Control", metaKey: "Meta", shiftKey: "Shift" };
 const keyshortcut = (hotkey: string[]) =>
   hotkey.map((key) => HOTKEY_NAMES[key] ?? key.replace(/^Key|^Digit/, "")).join("+");
@@ -205,40 +206,12 @@ export function AnimatedToastStack({
   icons,
   renderToast,
   labels,
-  sound = false,
   onPause,
   onResume,
 }: AnimatedToastStackProps) {
   const t = useMessages("animatedToastStack", animatedToastStackMessages, labels);
   const [portalTarget, setPortalTarget] = useState<Element | null>(null);
   const [reading, setReading] = useState(false);
-  const playSuccess = useSound(successSound, { enabled: sound });
-  const playError = useSound(errorSound, { enabled: sound });
-  const playNotify = useSound(notifySound, { enabled: sound });
-  const playLoading = useSound(popSound, { enabled: sound, volume: 0.6 });
-  // Toasts present on the first render are already on screen, so only toasts
-  // that arrive later, or change status later, make a sound: the most
-  // important one per update, so a batch never plays a chord of sounds.
-  const seen = useRef<Map<string, ToastStatus> | null>(null);
-  useEffect(() => {
-    const previous = seen.current;
-    seen.current = new Map(toasts.map((toast) => [toast.id, toast.status ?? "neutral"]));
-    if (!previous) return;
-    let loudest = -1;
-    for (const toast of toasts) {
-      const status = toast.status ?? "neutral";
-      const before = previous.get(toast.id);
-      if (before === status) continue;
-      // A status change only sounds once it settles on a result.
-      if (before !== undefined && status === "loading") continue;
-      loudest = Math.max(loudest, SOUND_RANK[status]);
-    }
-    if (loudest === SOUND_RANK.error) playError();
-    else if (loudest === SOUND_RANK.success) playSuccess();
-    else if (loudest === SOUND_RANK.info) playNotify();
-    else if (loudest === SOUND_RANK.loading) playLoading();
-  }, [toasts, playSuccess, playError, playNotify, playLoading]);
-
   // Countdowns hold while someone reads the stack and while the tab is hidden.
   useToastTimers(toasts, {
     duration,
@@ -280,16 +253,15 @@ export function AnimatedToastStack({
 
   const layer = (
     <div
-      style={resolvedPlacement === "static" ? undefined : offsetVars(offset, mobileOffset)}
+      style={resolvedPlacement === "static" ? undefined : { ...offsetVars(offset, mobileOffset), ...(resolvedPlacement === "fixed" ? { zIndex: Z.toast } : null) }}
       className={cn(
         // A constant width, the widest a toast gets: the stack never resizes
         // or re-centres under a toast, so one that is leaving, measured from
         // the stack's edge, stays exactly where it was drawn.
-        "pointer-events-none flex w-[min(22.5rem,calc(100vw-2rem))] flex-col",
+        "pointer-events-none flex w-[min(22.5rem,calc(100vw-2rem-var(--safe-left)-var(--safe-right)))] flex-col",
         ALIGN_CLASS[position],
-        // Above dialogs and menus (z-[100]), so a toast fired from one shows;
-        // below tooltips and popovers (z-[9999]).
-        resolvedPlacement === "fixed" && "fixed z-[200]",
+        // On the app's toast layer (Z.toast, in `style`), above every window and page.
+        resolvedPlacement === "fixed" && "fixed",
         resolvedPlacement === "absolute" && "absolute z-20",
         resolvedPlacement !== "static" && cn(EDGE_CLASS[y], EDGE_CLASS[x]),
         classNames?.root,
@@ -520,7 +492,7 @@ function Stack({
         // Full width but click-through: only the toasts themselves take the
         // pointer, and hovering one still opens the stack.
         "pointer-events-none relative flex w-full flex-col rounded-[22px] outline-none",
-        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground/20",
+        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-ink",
         ALIGN_CLASS[position],
       )}
     >

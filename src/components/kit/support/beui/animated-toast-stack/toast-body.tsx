@@ -1,11 +1,27 @@
+/**
+ * Support file for kit/AnimatedToastStack.tsx (revamp Step 5), from beUI's registry item
+ * https://beui.dev/r/animated-toast-stack.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
+ * Changes from the published source:
+ * - Icon: 'lucide-react' X replaced by ../../icons RiCloseLine (Remix Icon close-line); no icon pack is added.
+ * - The close button's hover Tooltip ("Dismiss toast") is removed, so no new visible text appears; the button keeps its
+ *   aria-label. (The tooltip and its lib files are not vendored.)
+ * - shadcn colour names pointed at FOJ token utilities: background -> surface-raised, border-strong -> glass-edge-strong,
+ *   foreground -> ink, muted-foreground -> ink-muted, primary -> accent-ink; rich colours mix the status token into
+ *   surface-raised (success -> exposure-low, warning -> exposure-mid, error/destructive -> exposure-high, info -> accent).
+ * - Titles wrap instead of being cut with an ellipsis (the app's messages run to two lines on a phone), so the one-line
+ *   pill is `min-h-9` with vertical padding and an 18px radius (a pill at one line, a rounded card at two).
+ * - Close button: 28px to see, 44px to tap (an invisible ::after hit area); focus ring in the accent token.
+ * - `motion-reduce:transition-none` added after the CSS colour transitions.
+ * - eslint-disable react-refresh/only-export-components (it exports helpers beside components, as published).
+ */
+/* eslint-disable react-refresh/only-export-components */
 /* ---- source file: components/motion/animated-toast-stack/toast-body.tsx ---- */
 "use client";
 
-import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { isValidElement, type MouseEvent, type ReactNode } from "react";
-import { Tooltip } from "../tooltip";
 import { EASE_OUT } from "../ease";
+import { RiCloseLine as X } from "../../icons";
 import { cn } from "../../utils";
 import { StatusIcon } from "./status-icon";
 import type { AnimatedToast, AnimatedToastAction, ToastClassNames, ToastContent, ToastStatus } from "./types";
@@ -14,21 +30,21 @@ import type { AnimatedToast, AnimatedToastAction, ToastClassNames, ToastContent,
  * The surface every toast and the stack's back layers share: the page
  * colour, not the gray card fill, with the border doing the separation.
  */
-export const TOAST_SURFACE = "border border-border-strong bg-background text-foreground";
+export const TOAST_SURFACE = "border border-glass-edge-strong bg-surface-raised text-ink shadow-[var(--glass-shadow)]";
 /** One line: a 36px pill. A description makes it a small card instead. */
-export const toastShape = (toast: AnimatedToast) => (toast.description ? "rounded-2xl" : "rounded-full");
+export const toastShape = (toast: AnimatedToast) => (toast.description ? "rounded-2xl" : "rounded-[18px]");
 
 // Rich colors tint the whole surface in the status colour. Mixed into the
 // page colour, not layered on it, so the surface stays opaque over the back
 // layers behind it.
 const RICH: Partial<Record<ToastStatus, string>> = {
   success:
-    "border-success/30 bg-[color-mix(in_oklab,var(--color-success)_12%,var(--color-background))]",
-  info: "border-primary/30 bg-[color-mix(in_oklab,var(--color-primary)_10%,var(--color-background))]",
+    "border-exposure-low/30 bg-[color-mix(in_oklab,var(--color-exposure-low)_12%,var(--color-surface-raised))]",
+  info: "border-accent/30 bg-[color-mix(in_oklab,var(--color-accent)_10%,var(--color-surface-raised))]",
   warning:
-    "border-warning/35 bg-[color-mix(in_oklab,var(--color-warning)_14%,var(--color-background))]",
+    "border-exposure-mid/35 bg-[color-mix(in_oklab,var(--color-exposure-mid)_14%,var(--color-surface-raised))]",
   error:
-    "border-destructive/30 bg-[color-mix(in_oklab,var(--color-destructive)_10%,var(--color-background))]",
+    "border-exposure-high/30 bg-[color-mix(in_oklab,var(--color-exposure-high)_10%,var(--color-surface-raised))]",
 };
 
 /** The surface classes for a toast, tinted when rich colors are on. */
@@ -139,10 +155,10 @@ export function ToastBody({
         type="button"
         onClick={press(kind)}
         className={cn(
-          "inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1",
+          "inline-flex h-7 items-center rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-1",
           kind === "action"
-            ? "bg-primary/10 text-primary hover:bg-primary/15 focus-visible:outline-primary"
-            : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-foreground/30",
+            ? "bg-accent-soft text-accent-ink hover:bg-accent/25 focus-visible:outline-accent-ink"
+            : "text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-accent-ink",
           classNames[kind],
         )}
       >
@@ -161,7 +177,7 @@ export function ToastBody({
 
   const title = (
     <span className={cn("relative block min-w-0 text-[13px] leading-[18px] font-medium", classNames.title)}>
-      <Swap id={`${status}-${String(titleText)}`} reduce={reduce} className="block truncate">
+      <Swap id={`${status}-${String(titleText)}`} reduce={reduce} className="block break-words">
         {titleText}
       </Swap>
     </span>
@@ -172,19 +188,17 @@ export function ToastBody({
       {button("cancel")}
       {button("action")}
       {canClose ? (
-        <Tooltip content={dismissLabel} side="top">
-          <button
-            type="button"
-            onClick={() => onClose?.(toast)}
-            aria-label={dismissLabel}
-            className={cn(
-              "inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground/30",
-              classNames.close,
-            )}
-          >
-            <X aria-hidden="true" className="size-3.5" />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          onClick={() => onClose?.(toast)}
+          aria-label={dismissLabel}
+          className={cn(
+            "relative inline-flex size-7 items-center justify-center rounded-full text-ink-muted transition-colors motion-reduce:transition-none after:absolute after:-inset-2 after:content-[''] hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-ink",
+            classNames.close,
+          )}
+        >
+          <X aria-hidden="true" className="size-3.5" />
+        </button>
       ) : null}
     </span>
   ) : null;
@@ -210,7 +224,7 @@ export function ToastBody({
             <Swap id={`${status}-${String(descriptionText)}`} reduce={reduce} className="block">
               <span
                 className={cn(
-                  "line-clamp-2 text-[13px] leading-[18px] text-muted-foreground",
+                  "line-clamp-2 text-[13px] leading-[18px] text-ink-muted",
                   classNames.description,
                 )}
               >
@@ -228,7 +242,7 @@ export function ToastBody({
     <div
       className={cn(
         surface,
-        "flex h-9 items-center gap-2 rounded-full",
+        "flex min-h-9 items-center gap-2 rounded-[18px] py-2",
         hasIcon ? "pl-2.5" : "pl-3.5",
         trailing ? "pr-1" : "pr-3.5",
         classNames.surface,

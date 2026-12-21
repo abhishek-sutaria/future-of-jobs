@@ -1,23 +1,30 @@
+/**
+ * Support file for kit/AnimatedToastStack.tsx (revamp Step 5), from beUI's registry item
+ * https://beui.dev/r/animated-toast-stack.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: status colours pointed at FOJ tokens (success -> exposure-low, error/destructive -> exposure-high,
+ * warning -> exposure-mid, info/primary -> accent-ink, foreground -> ink); the cut-out mark reads surface-raised
+ * (the toast's surface) instead of background; the loading spinner stops with reduced motion.
+ */
 /* ---- source file: components/motion/animated-toast-stack/status-icon.tsx ---- */
 import type { ToastStatus } from "./types";
 
 // The glyph is filled with the status colour; its mark is cut out in the
 // toast's own surface colour, so it reads the same in light and dark.
-const MARK = "var(--color-background, #fff)";
+const MARK = "var(--color-surface-raised, #1b2436)";
 
 /** The 16px status glyph. `neutral` has none. */
 export function StatusIcon({ status }: { status: ToastStatus }) {
   switch (status) {
     case "success":
       return (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-success">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-exposure-low">
           <circle cx="8" cy="8" r="7" fill="currentColor" />
           <path d="M5 8.2l2 2 4-4.2" stroke={MARK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case "error":
       return (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-destructive">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-exposure-high">
           <circle cx="8" cy="8" r="7" fill="currentColor" />
           <path d="M8 4.6v4" stroke={MARK} strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="8" cy="11.2" r="0.9" fill={MARK} />
@@ -25,7 +32,7 @@ export function StatusIcon({ status }: { status: ToastStatus }) {
       );
     case "warning":
       return (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-warning">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-exposure-mid">
           <path
             d="M7.13 1.9a1 1 0 0 1 1.74 0l6.1 10.6a1 1 0 0 1-.87 1.5H1.9a1 1 0 0 1-.87-1.5z"
             fill="currentColor"
@@ -36,7 +43,7 @@ export function StatusIcon({ status }: { status: ToastStatus }) {
       );
     case "info":
       return (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-primary">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-accent-ink">
           <circle cx="8" cy="8" r="7" fill="currentColor" />
           <path d="M8 7.4v3.8" stroke={MARK} strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="8" cy="4.9" r="0.9" fill={MARK} />
@@ -44,7 +51,7 @@ export function StatusIcon({ status }: { status: ToastStatus }) {
       );
     case "loading":
       return (
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="animate-spin text-foreground">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" className="animate-spin motion-reduce:animate-none text-ink">
           <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeOpacity="0.15" strokeWidth="1.8" />
           <path d="M8 1.8a6.2 6.2 0 0 1 6.2 6.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>

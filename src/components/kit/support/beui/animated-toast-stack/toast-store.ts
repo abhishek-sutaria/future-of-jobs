@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/AnimatedToastStack.tsx (revamp Step 5), from beUI's registry item
+ * https://beui.dev/r/animated-toast-stack.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only.
+ */
 /* ---- source file: components/motion/animated-toast-stack/toast-store.ts ---- */
 import { isValidElement, type ReactNode } from "react";
 import type {

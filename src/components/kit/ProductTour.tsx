@@ -1,8 +1,34 @@
+/**
+ * Kit component (revamp Step 5).
+ *
+ * Source:   https://21st.dev/@laziekiki/components/product-tour ("Product Tour")
+ * Obtained: shadcn registry JSON https://21st.dev/r/laziekiki/product-tour (with the 21st API key; the same code the 21st MCP
+ *           returns for component 26918), fetched 2026-12-20; file content copied unchanged (commit f23a892), then the edits below.
+ * Library:  21st.dev community component by Kiki (@laziekiki)
+ * License:  MIT, as shown on its 21st.dev page ("License: MIT License"; 21st.dev's own terms also ask for credit to the author; kept here)
+ *
+ * Changes from the published source (the dimmed page with a spotlight that glides between targets, the card placed
+ * beside each target and kept on screen, the focus trap, Esc to skip, arrow keys, and the reduced-motion stop are kept):
+ * - framer-motion imports point at motion/react (the same library under its current name, already a dependency).
+ * - Colours: the zinc light/dark pairs and the `dark` prop are removed; the card, ink, overlay and spotlight read FOJ tokens
+ *   (surface-raised, glass-edge, ink, ink-muted, accent, accent-ink, ground).
+ * - Layer: z-[100] -> Z.modal (250), the layer the app's windows use, so the tour covers the header and year slider.
+ * - Text: the app's own words are passed in (`labels`): the step counter ("1 / 8") shows next to the progress dots, and the
+ *   buttons read "← Back", "Next →" and "Done ✓" as before; the source's arrow icons are dropped so the text is unchanged.
+ * - A click on the dimmed page closes the tour (as the old tour did); the source only advanced on it, with `clickToNext`.
+ * - Enter is no longer caught on the window: in the source it went to the next step even with focus on Back.
+ * - Focus goes back to the element that had it (the Help button) when the tour closes.
+ * - The card fits short screens: at most the viewport height less 24px and the safe areas, and scrolls inside; its
+ *   position is clamped inside the safe areas too (installed phone app).
+ * - `motion-reduce:transition-none` added after the progress dots' CSS transition.
+ * - useTour (its localStorage "seen" flag) is removed: the app opens the tour only from Help > Take the tour.
+ */
 /* ---- source file: 21st.dev/r/laziekiki/product-tour (src/components/ui/product-tour.tsx) ---- */
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Z } from "../../config/layers";
 import { createPortal } from "react-dom";
 
 export type TourPlacement = "top" | "bottom" | "left" | "right" | "auto" | "center";
@@ -25,8 +51,17 @@ export type TourProps = {
   onSkip?: () => void;
   showProgress?: boolean;
   clickToNext?: boolean;
-  dark?: boolean;
   className?: string;
+  /** The app's words for the controls. */
+  labels?: Partial<TourLabels>;
+};
+
+export type TourLabels = { back: string; next: string; done: string; close: string; dialog: string };
+const DEFAULT_LABELS: TourLabels = { back: "Back", next: "Next", done: "Done", close: "Close tour", dialog: "Product tour" };
+
+const safe = (side: "top" | "right" | "bottom" | "left") => {
+  if (typeof window === "undefined") return 0;
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0;
 };
 
 type Rect = { top: number; left: number; width: number; height: number };
@@ -43,9 +78,10 @@ export function Tour({
   onSkip,
   showProgress = true,
   clickToNext = false,
-  dark,
   className,
+  labels,
 }: TourProps) {
+  const text = { ...DEFAULT_LABELS, ...labels };
   const reduce = useReducedMotion();
   const [mounted, setMounted] = React.useState(false);
   const [indexState, setIndexState] = React.useState(0);
@@ -137,7 +173,7 @@ export function Tour({
       if (e.key === "Escape") {
         e.preventDefault();
         skip();
-      } else if (e.key === "ArrowRight" || e.key === "Enter") {
+      } else if (e.key === "ArrowRight") {
         e.preventDefault();
         next();
       } else if (e.key === "ArrowLeft") {
@@ -165,6 +201,14 @@ export function Tour({
 
   React.useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (opener && opener.isConnected) opener.focus();
+    };
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return;
     const t = window.setTimeout(() => {
       cardRef.current?.querySelector<HTMLElement>("[data-tour-primary]")?.focus();
     }, 40);
@@ -172,8 +216,6 @@ export function Tour({
   }, [open, index]);
 
   if (!mounted || !open || !step) return null;
-
-  const isDark = dark ?? !!rootRef.current?.closest(".dark");
 
   const gap = 14;
   let place: TourPlacement = step.placement ?? "auto";
@@ -204,8 +246,8 @@ export function Tour({
       top = cy - cardSize.h / 2;
     }
   }
-  left = Math.min(Math.max(12, left), vp.w - 12 - cardSize.w);
-  top = Math.min(Math.max(12, top), vp.h - 12 - cardSize.h);
+  left = Math.min(Math.max(12 + safe("left"), left), vp.w - 12 - safe("right") - cardSize.w);
+  top = Math.min(Math.max(12 + safe("top"), top), vp.h - 12 - safe("bottom") - cardSize.h);
 
   const spot = rect
     ? {
@@ -216,14 +258,15 @@ export function Tour({
       }
     : null;
 
-  const overlayInk = isDark ? "rgba(4,4,6,0.62)" : "rgba(17,17,20,0.48)";
+  const overlayInk = "color-mix(in srgb, var(--color-ground) 82%, transparent)";
 
   return createPortal(
-    <div ref={rootRef} className={`${isDark ? "dark" : ""} ${className ?? ""}`}>
+    <div ref={rootRef} className={className}>
       <AnimatePresence>
         <motion.div
           key="tour-layer"
-          className="fixed inset-0 z-[100]"
+          className="fixed inset-0"
+          style={{ zIndex: Z.modal }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -231,9 +274,9 @@ export function Tour({
           aria-hidden={false}
           role="dialog"
           aria-modal="true"
-          aria-label={typeof step.title === "string" ? step.title : "Product tour"}
+          aria-label={typeof step.title === "string" ? step.title : text.dialog}
         >
-          <div className="absolute inset-0" onClick={() => clickToNext && next()} />
+          <div className="absolute inset-0" onClick={() => (clickToNext ? next() : skip())} />
 
           {spot ? (
             <motion.div
@@ -243,16 +286,14 @@ export function Tour({
               transition={reduce ? { duration: 0 } : SPRING}
               style={{
                 boxShadow: `0 0 0 9999px ${overlayInk}`,
-                outline: isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid rgba(255,255,255,0.85)",
+                outline: "2px solid color-mix(in srgb, var(--color-accent) 50%, transparent)",
                 outlineOffset: 2,
               }}
             >
               <span
                 className="absolute inset-0 rounded-xl"
                 style={{
-                  boxShadow: isDark
-                    ? "0 0 0 1px rgba(255,255,255,0.22), 0 8px 40px rgba(0,0,0,0.5)"
-                    : "0 0 0 1px rgba(0,0,0,0.06), 0 8px 40px rgba(0,0,0,0.18)",
+                  boxShadow: "0 0 0 1px var(--color-glass-edge-strong), 0 8px 40px rgba(0,0,0,0.5)",
                 }}
               />
             </motion.div>
@@ -267,7 +308,7 @@ export function Tour({
 
           <motion.div
             ref={cardRef}
-            className="absolute w-[320px] max-w-[calc(100vw-24px)] rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl shadow-black/20 dark:border-zinc-800 dark:bg-zinc-900"
+            className="absolute w-[320px] max-w-[calc(100vw-24px-var(--safe-left)-var(--safe-right))] max-h-[calc(100dvh-24px-var(--safe-top)-var(--safe-bottom))] overflow-y-auto overscroll-contain rounded-2xl border border-glass-edge bg-surface-raised p-4 shadow-2xl shadow-black/40"
             initial={reduce ? false : { opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, left, top }}
             transition={reduce ? { duration: 0 } : SPRING}
@@ -275,62 +316,59 @@ export function Tour({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
-              <h3 className="text-[14px] font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
+              <h3 className="text-[15px] font-semibold leading-snug text-ink">
                 {step.title}
               </h3>
               <button
                 type="button"
                 onClick={skip}
-                aria-label="Close tour"
-                className="-mr-1 -mt-1 rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                aria-label={text.close}
+                className="-mr-2.5 -mt-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-ink"
               >
                 <IconX />
               </button>
             </div>
 
-            <div className="mt-1.5 text-[13px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <div className="mt-1.5 text-sm leading-relaxed text-ink-muted">
               {step.content}
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              {showProgress ? (
-                <div className="flex items-center gap-1.5" aria-hidden>
-                  {steps.map((_, i) => (
-                    <span
-                      key={i}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        i === index
-                          ? "w-4 bg-zinc-900 dark:bg-zinc-100"
-                          : "w-1.5 bg-zinc-200 dark:bg-zinc-700"
-                      }`}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <span className="text-[11px] tabular-nums text-zinc-400">
+              <div className="flex items-center gap-2.5">
+                {showProgress && (
+                  <div className="flex items-center gap-1.5" aria-hidden>
+                    {steps.map((_, i) => (
+                      <span
+                        key={i}
+                        className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                          i === index ? "w-4 bg-accent-ink" : i < index ? "w-1.5 bg-accent-deep" : "w-1.5 bg-glass-edge-strong"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+                <span className="text-[11px] font-bold uppercase tracking-widest tabular-nums text-accent-ink">
                   {index + 1} / {count}
                 </span>
-              )}
+              </div>
 
               <div className="flex items-center gap-1.5">
                 {!isFirst && (
                   <button
                     type="button"
                     onClick={back}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-ink-muted transition-colors motion-reduce:transition-none hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-ink"
                   >
-                    <IconArrow className="rotate-180" />
-                    Back
+                    {text.back}
                   </button>
                 )}
                 <button
                   type="button"
                   data-tour-primary
                   onClick={next}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:ring-zinc-100 dark:focus-visible:ring-offset-zinc-900"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
                 >
-                  {isLast ? "Done" : "Next"}
-                  {!isLast && <IconArrow />}
+                  {isLast ? text.done : text.next}
                 </button>
               </div>
             </div>
@@ -342,48 +380,10 @@ export function Tour({
   );
 }
 
-export function useTour(storageKey?: string) {
-  const [open, setOpen] = React.useState(false);
-  const [index, setIndex] = React.useState(0);
-
-  const seen = React.useCallback(() => {
-    if (!storageKey) return false;
-    try {
-      return localStorage.getItem(storageKey) === "1";
-    } catch {
-      return false;
-    }
-  }, [storageKey]);
-
-  const start = React.useCallback(() => {
-    setIndex(0);
-    setOpen(true);
-  }, []);
-
-  const markSeen = React.useCallback(() => {
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      return;
-    }
-  }, [storageKey]);
-
-  return { open, setOpen, index, setIndex, start, seen, markSeen };
-}
-
 function IconX() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" className="h-4 w-4">
       <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-function IconArrow({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className={`h-3.5 w-3.5 ${className}`}>
-      <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
 }

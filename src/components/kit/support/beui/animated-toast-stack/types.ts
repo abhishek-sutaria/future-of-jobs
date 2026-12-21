@@ -1,3 +1,8 @@
+/**
+ * Support file for kit/AnimatedToastStack.tsx (revamp Step 5), from beUI's registry item
+ * https://beui.dev/r/animated-toast-stack.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
+ * Changes: import paths only.
+ */
 /* ---- source file: components/motion/animated-toast-stack/types.ts ---- */
 import type { MouseEvent, ReactNode } from "react";
 
