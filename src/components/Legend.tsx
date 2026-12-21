@@ -30,7 +30,7 @@ export const Legend: React.FC = () => {
         <div
             className={`absolute ${short
                 ? 'bottom-[calc(3.5rem+var(--safe-bottom))] right-[calc(0.5rem+var(--safe-right))] pointer-events-auto'
-                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} flex flex-col justify-center gap-2 select-none px-3 py-2 md:px-5 md:py-4 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-[160px] md:max-w-[210px]`}
+                : 'bottom-[calc(1.5rem+var(--safe-bottom))] right-[calc(1.5rem+var(--safe-right))] pointer-events-none'} flex flex-col justify-center gap-2 select-none px-3 py-2 md:px-5 md:py-4 rounded-2xl border border-glass-edge-accent bg-glass-fill backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] max-w-[160px] md:max-w-[220px]`}
             style={{ zIndex: Z.base }}
             role="complementary"
             data-legend

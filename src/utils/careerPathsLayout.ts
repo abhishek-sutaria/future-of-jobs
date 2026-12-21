@@ -101,6 +101,10 @@ export const CENTRE_H = 206;
 const CENTRE_LINE_H = 28;
 /** The muted "No step-up jobs listed" line on the centre card. */
 export const CENTRE_NOTE_H = 24;
+/** One more row of the centre card's top line (the "Chosen job" tag, field and BLS code) when it wraps. */
+export const CENTRE_META_LINE_H = 25;
+/** The "Chosen job" tag's padding and border, and the two 8px gaps on that line, plus 8px to spare. */
+const CENTRE_META_SIDE_PX = 16 + 2 + 8 + 8 + 8;
 /** The middle lane never grows wider than this when a side lane is missing. */
 export const MID_MAX = 780;
 export const GUTTER = 76;
@@ -322,10 +326,16 @@ export function cardHeightFor(title: string, chip: string, width: number, measur
 /** Padding, border and the "Open job details" button beside the centre title, plus 4px to spare. */
 const CENTRE_SIDE_PX = 48 + 2 + 168 + 4;
 
-/** The centre card's height at `width`: its full title, and the muted absence line when there is one. */
-export function centreHeightFor(title: string, width: number, withNote: boolean, measure: MeasureText = roughMeasure): number {
+/**
+ * The centre card's height at `width`: its full title, the muted absence line when there is one, and a second row
+ * for the top line (`meta`: the tag, the field and the BLS code) when it does not fit beside the buttons. That line
+ * is measured in the card-chip style (600 12px Inter), wider than its real 11px text, so it never comes out short.
+ */
+export function centreHeightFor(title: string, width: number, withNote: boolean, measure: MeasureText = roughMeasure, meta: string[] = []): number {
     const lines = linesFor(title, width - CENTRE_SIDE_PX, 'centre', measure);
-    return CENTRE_H + Math.max(0, lines - 2) * CENTRE_LINE_H + (withNote ? CENTRE_NOTE_H : 0);
+    const metaW = meta.length ? meta.reduce((sum, t) => sum + measure(t, 'chip'), CENTRE_META_SIDE_PX) : 0;
+    const metaRows = metaW > width - CENTRE_SIDE_PX ? CENTRE_META_LINE_H : 0;
+    return CENTRE_H + Math.max(0, lines - 2) * CENTRE_LINE_H + (withNote ? CENTRE_NOTE_H : 0) + metaRows;
 }
 
 // ---------------------------------------------------------------- checks (used by the test)

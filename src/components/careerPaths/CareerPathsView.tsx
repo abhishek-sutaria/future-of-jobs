@@ -221,6 +221,12 @@ export default function CareerPathsView({ layoutWidth }: Props) {
     const desktop = width >= DESKTOP_MIN_WIDTH;
     const centreTitle = centre?.title ?? null;
     const hasAbsent = absent.length > 0;
+    // The centre card's top line, as it shows it: the layout gives it a second row when it wraps.
+    const centreSocForMeta = centre?.soc ?? null;
+    const centreMeta = useMemo(
+        () => (centreSocForMeta ? ['CHOSEN JOB', CONTINENT_DISPLAY_NAMES[continentOf(centreSocForMeta)] ?? '', `BLS ${centreSocForMeta}`] : []),
+        [centreSocForMeta],
+    );
     const layout = useMemo<DesktopLayout | null>(() => {
         if (!desktop || !paths || centreTitle == null) return null;
         const bySoc = new Map(cards.map((c) => [c.soc, c]));
@@ -233,10 +239,10 @@ export default function CareerPathsView({ layoutWidth }: Props) {
                     const card = bySoc.get(soc)!;
                     return cardHeightFor(card.title, chipText(card), w, measure);
                 },
-                centreHeight: (w) => centreHeightFor(centreTitle, w, hasAbsent, measure),
+                centreHeight: (w) => centreHeightFor(centreTitle, w, hasAbsent, measure, centreMeta),
             },
         );
-    }, [desktop, paths, centreTitle, cards, groups, width, levels, hasAbsent, measure]);
+    }, [desktop, paths, centreTitle, centreMeta, cards, groups, width, levels, hasAbsent, measure]);
 
     // ── Walking ──
     const flipFrom = useRef<DOMRect | null>(null);
