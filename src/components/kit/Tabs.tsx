@@ -16,6 +16,8 @@
  * - `motion-reduce:transition-none` added after every CSS transition (prefers-reduced-motion).
  * - Pill tab thumb: springy `cubic-bezier(0.34,1.2,0.64,1)` -> the FOJ easing (`ease-foj`).
  * - `pointer-coarse:min-h-11` (44px) added to the interactive element (each tab and pill tab).
+ * - TabList (revamp Step 5b): a strip that scrolls sideways fades out (a 32px CSS mask) at each edge that has more
+ *   tabs past it, so a tab past the edge on a phone reads as "more". No fade when everything fits.
  */
 /* ---- source file: components/base/tabs/tabs.tsx ---- */
 "use client";
@@ -87,10 +89,18 @@ export interface TabListProps<T extends object> extends AriaTabListProps<T> {
 
 type Underline = { left: number; width: number };
 
+/** FOJ: fades the strip out over 32px at each edge with more tabs past it. */
+function fadeMask(more: { start: boolean; end: boolean }, rtl: boolean): string {
+  const left = rtl ? more.end : more.start;
+  const right = rtl ? more.start : more.end;
+  return `linear-gradient(to right, ${left ? "transparent, #000 32px" : "#000, #000"}, ${right ? "#000 calc(100% - 32px), transparent" : "#000"})`;
+}
+
 export function TabList<T extends object>({ className, ref, ...props }: TabListProps<T>) {
   const direction = useDirection();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [underline, setUnderline] = useState<Underline | null>(null);
+  const [more, setMore] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
 
   useIsomorphicLayoutEffect(() => {
     const el = wrapperRef.current;
@@ -101,6 +111,14 @@ export function TabList<T extends object>({ className, ref, ...props }: TabListP
       if (selected) {
         // FOJ: minus the strip's own scroll, so the underline stays under its tab in a strip that scrolls sideways.
         setUnderline({ left: selected.offsetLeft - (list?.scrollLeft ?? 0), width: selected.offsetWidth });
+      }
+      if (list) {
+        // FOJ: which edges have more tabs past them (scrollLeft is negative in right-to-left).
+        const max = list.scrollWidth - list.clientWidth;
+        const at = Math.abs(list.scrollLeft);
+        const start = max > 1 && at > 1;
+        const end = max > 1 && at < max - 1;
+        setMore(m => (m.start === start && m.end === end ? m : { start, end }));
       }
     };
     measure();
@@ -124,6 +142,7 @@ export function TabList<T extends object>({ className, ref, ...props }: TabListP
       <AriaTabList
         ref={ref}
         {...props}
+        style={more.start || more.end ? { maskImage: fadeMask(more, direction === "rtl"), WebkitMaskImage: fadeMask(more, direction === "rtl") } : undefined}
         className={(state) =>
           cx(
             "flex w-full items-center gap-1 border-b border-separator-border",
