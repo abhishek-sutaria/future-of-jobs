@@ -63,6 +63,15 @@
   --color-path-same: #a78bfa;
   --color-path-down: #f472b6;
   --color-path-none: #94a3b8;
+  --color-map-ground: #0f172a;
+  --color-map-low: #1e293b;
+  --color-map-high: #0e7490;
+  --color-map-no-data: #3f3f46;
+  --color-map-edge: #334155;
+  --color-map-hover: #0891b2;
+  --color-map-marker: rgba(8, 145, 178, 0.25);
+  --color-map-marker-edge: rgba(8, 145, 178, 0.6);
+  --color-map-label: #cbd5e1;
 
   --font-heading: 'Outfit', sans-serif;
   --font-body: 'Inter', sans-serif;

@@ -14,7 +14,7 @@ import { attachWheelGate, flyingGate, landedGate, pressGate, releaseGate, stepGa
 import { useIsMobile, useIsShort } from '../../hooks/useIsMobile';
 import { prefersReducedMotion, stopInertia, worldCamera } from './worldCamera';
 import {
-    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, STAGE_BAND_MARGIN, stageFitView, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
+    applyStageView, atDistance, framingDistance, NO_STAGE_VIEW, stageFitView, WORLD_BAND_MARGIN, stageFraming, stageViewOffset, worldFraming, type Framing, type StageView,
 } from './framing';
 import type { WorldScene } from './worldScene';
 import type { PathsSelection } from '../../utils/mapPaths';
@@ -314,7 +314,7 @@ export const CameraRig: React.FC<{
             if (flight.current || now < measureUntil.current) {
                 const band = world.kelleyZoom ? null : worldBand();
                 pictureGoal.current = band
-                    ? stageFitView(camera.fov, size.height, band.top, band.bottom, WORLD_BOUNDS, STAGE_BAND_MARGIN, worldFraming(camera.fov, aspect))
+                    ? stageFitView(camera.fov, size.height, band.top, band.bottom, WORLD_BOUNDS, WORLD_BAND_MARGIN, worldFraming(camera.fov, aspect))
                     : NO_STAGE_VIEW;
             }
         } else if (flight.current || now < measureUntil.current) {

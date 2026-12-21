@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { circleRadius, placeStateLabels, STATE_LABEL_PX } from '../utils/stateLabels';
-import { groundY, stageFitView, stageFraming, stageGroundY, worldFraming } from '../components/world/framing';
+import { groundY, STAGE_BAND_MARGIN, stageFitView, stageFraming, stageGroundY, WORLD_BAND_MARGIN, worldFraming } from '../components/world/framing';
 import { WORLD_BOUNDS } from '../utils/worldLayout';
 import { ROLE_LIST_DOT_COLOR } from '../config/theme';
 
@@ -37,6 +37,15 @@ describe('the whole world clears the year slider', () => {
         const near = (groundY(home, fov, 680, WORLD_BOUNDS.z1) - view.offsetY) / view.scale;
         // The offset is in the unslid picture's pixels: after it, the near edge is above the slider.
         expect(near + 0.5).toBeLessThanOrEqual(sliderTop);
+    });
+    it('keeps the near edge WORLD_BAND_MARGIN clear of the slider at 1470x801, so its caption never touches the map', () => {
+        const h = 801;
+        const at = worldFraming(fov, 1470 / h);
+        const sliderTop = 695;
+        const view = stageFitView(fov, h, 90, sliderTop, WORLD_BOUNDS, WORLD_BAND_MARGIN, at);
+        const near = (groundY(at, fov, h, WORLD_BOUNDS.z1) - view.offsetY) / view.scale;
+        expect(WORLD_BAND_MARGIN).toBeGreaterThan(STAGE_BAND_MARGIN);
+        expect(near).toBeLessThanOrEqual(sliderTop - WORLD_BAND_MARGIN + 0.01);
     });
 });
 

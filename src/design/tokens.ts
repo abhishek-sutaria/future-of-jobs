@@ -76,6 +76,22 @@ export const color = {
     down: PATH_COLORS.down,
     none: PATH_COLORS.none,
   },
+  /**
+   * The 2D US map (MapView), values as shipped (iteration 2 moved them here): the
+   * ground, the employment ramp from slate to cyan, grey for a state with no BLS
+   * number, state edges and hover, the state markers and their labels.
+   */
+  map: {
+    ground: '#0f172a',
+    low: '#1e293b',
+    high: '#0e7490',
+    noData: '#3f3f46',
+    edge: '#334155',
+    hover: '#0891b2',
+    marker: 'rgba(8, 145, 178, 0.25)',
+    markerEdge: 'rgba(8, 145, 178, 0.6)',
+    label: '#cbd5e1',
+  },
 } as const;
 
 // ── Glass ───────────────────────────────────────────────────────────────────
@@ -316,6 +332,15 @@ export function cssVariables(): Record<string, string> {
     '--color-path-same': color.path.same,
     '--color-path-down': color.path.down,
     '--color-path-none': color.path.none,
+    '--color-map-ground': color.map.ground,
+    '--color-map-low': color.map.low,
+    '--color-map-high': color.map.high,
+    '--color-map-no-data': color.map.noData,
+    '--color-map-edge': color.map.edge,
+    '--color-map-hover': color.map.hover,
+    '--color-map-marker': color.map.marker,
+    '--color-map-marker-edge': color.map.markerEdge,
+    '--color-map-label': color.map.label,
     '--font-heading': font.heading,
     '--font-body': font.body,
     '--radius-chip': radius.chip,

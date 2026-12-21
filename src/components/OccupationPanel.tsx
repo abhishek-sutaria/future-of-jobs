@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWorldStore } from '../worldStore';
-import { DATA_SOURCES, YEAR_MAX, YEAR_MIN } from '../config/constants';
+import { YEAR_MAX, YEAR_MIN } from '../config/constants';
 import { CONTINENT_DISPLAY_NAMES } from '../config/continents';
 import { continentOf, INDEX_CONTINENT_BY_CODE, type OccupationEntry } from '../utils/occupationIndex';
 import { blsEpGrowthPathPoints } from '../utils/terrainMath';
@@ -164,16 +164,15 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                             </div>
                             <p className="text-caption-2-regular text-ink-muted leading-snug mt-0.5">
                                 {o.tasks.length === 0
-                                    ? `O*NET lists no tasks for this ${o.title.includes('All Other') ? '“All Other” group' : 'occupation'}, so there is nothing to score. `
-                                    : ''}
-                                {SCORE_COVERAGE.sentence}
-                                {o.tasks.length > 0 && ' This occupation’s tasks are not rated yet.'}
+                                    ? `O*NET lists no tasks for this ${o.title.includes('All Other') ? '“All Other” group' : 'occupation'}, so there is nothing to score.`
+                                    : `${SCORE_COVERAGE.sentence} This occupation’s tasks are not rated yet.`}
                             </p>
                         </div>
                     )}
                 </div>
 
-                <div className="px-4 py-4 md:px-6 space-y-4">
+                {/* The last thing in the panel (the mono sources line is gone, iteration 2): it keeps the home indicator's room. */}
+                <div className="px-4 py-4 md:px-6 space-y-4" style={{ paddingBottom: 'max(1rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}>
                     {o.description && (
                         <section>
                             <h3 className="text-caption-2-regular uppercase tracking-widest text-ink-muted font-semibold mb-1">What they do</h3>
@@ -206,14 +205,6 @@ export const OccupationBody: React.FC<{ occupation: OccupationEntry; onClose: ()
                 </div>
             </PanelScroll>
 
-            <div
-                className="flex-none p-3 border-t border-glass-edge flex justify-end text-caption-2-regular text-ink-muted font-mono uppercase tracking-wider"
-                style={{ paddingBottom: 'max(0.75rem, calc(env(safe-area-inset-bottom) - var(--safe-bottom)))' }}
-            >
-                <span>
-                    Sources: {[ep && DATA_SOURCES.BLS_EP, DATA_SOURCES.BLS_OES_WAGES, o.description && DATA_SOURCES.ONET].filter(Boolean).join(', ')}
-                </span>
-            </div>
         </>
     );
 };
@@ -234,7 +225,7 @@ export const OccupationAbout: React.FC<{ occupation: OccupationEntry; roleTitle:
             </h3>
             {o.ep && (
                 <p className="text-caption-2-regular text-ink-muted mt-1 tabular-nums" data-testid="about-workers">
-                    {formatCount(o.ep.employment2025)} workers in {YEAR_MIN}, {formatCount(o.ep.employment2035)} projected for {YEAR_MAX} ({formatGrowth(o.ep.percentChange)}). {WORKERS_NOTE}
+                    {formatCount(o.ep.employment2025)} workers in {YEAR_MIN}, {formatCount(o.ep.employment2035)} projected for {YEAR_MAX} ({formatGrowth(o.ep.percentChange)}), self-employed included. BLS Employment Projections.
                 </p>
             )}
         </div>

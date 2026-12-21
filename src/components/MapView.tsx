@@ -9,6 +9,7 @@ import { aggregateByState, type StateAggregate } from '../utils/mapAggregation';
 import { MAP_SIDEBAR } from '../config/constants';
 import { circleRadius, fitUsMap, MAP_BOX, placeStateLabels, STATE_LABEL_PX, US_MAP_CENTER, type LabelPoint } from '../utils/stateLabels';
 import { IconInfo, IconRotateCcw } from './ui/Icons';
+import { color } from '../design/tokens';
 
 /** The hover card (kit Warm Tooltip), loaded with the map. */
 const loadHoverCard = () => import('./MapHoverCard');
@@ -22,7 +23,7 @@ const GEO_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json';
  * estimate "**" or lists no row): a flat neutral grey, apart from the
  * slate-to-cyan employment scale, so "no data" never reads as "few workers".
  */
-export const NO_DATA_FILL = '#3f3f46';
+export const NO_DATA_FILL = color.map.noData;
 
 // Maximum number of states that receive a circle marker (top by employment).
 // States beyond this still receive choropleth fill — only the marker labels are capped.
@@ -69,8 +70,8 @@ const StateLabels: React.FC<{
                         y={-(l.radius + 3) * unit}
                         data-state-label
                         style={{
-                            fill: '#cbd5e1', fontSize: STATE_LABEL_PX * unit, fontWeight: 600, pointerEvents: 'none',
-                            stroke: '#0f172a', strokeWidth: 3 * unit, paintOrder: 'stroke', strokeLinejoin: 'round',
+                            fill: color.map.label, fontSize: STATE_LABEL_PX * unit, fontWeight: 600, pointerEvents: 'none',
+                            stroke: color.map.ground, strokeWidth: 3 * unit, paintOrder: 'stroke', strokeLinejoin: 'round',
                         }}
                     >
                         {l.text}
@@ -170,7 +171,7 @@ export const MapView: React.FC = () => {
 
     // Cyan-tinted fill scale: dark slate → deep cyan
     const fillScale = useMemo(
-        () => scaleLinear<string>().domain([0, maxEmployment]).range(['#1e293b', '#0e7490']).clamp(true),
+        () => scaleLinear<string>().domain([0, maxEmployment]).range([color.map.low, color.map.high]).clamp(true),
         [maxEmployment]
     );
 
@@ -259,7 +260,7 @@ export const MapView: React.FC = () => {
 
     return (
         <div
-            className="w-full h-full bg-[#0f172a] relative overflow-hidden"
+            className="w-full h-full bg-map-ground relative overflow-hidden"
             onPointerDown={handleMapBackgroundPointerDown}
         >
             {/* Reset view — small, conditional, only appears when zoomed/panned */}
@@ -289,17 +290,18 @@ export const MapView: React.FC = () => {
                 className="hidden tall:flex absolute bottom-[calc(5.75rem+var(--safe-bottom))] z-10 flex-col gap-2"
                 style={{ left: MAP_SIDEBAR.CLEARANCE_PX }}
             >
-                <p className="text-[11px] text-gray-400 uppercase tracking-widest font-semibold">Employment volume</p>
-                <div className="flex items-center gap-2">
-                    <div className="w-28 h-2.5 rounded-full" style={{ background: 'linear-gradient(to right, #1e293b, #0e7490)' }} />
-                    <span className="text-[11px] text-gray-400">Low → High</span>
+                <p className="text-xs text-ink-secondary font-semibold">Employment volume</p>
+                <div className="flex items-center gap-2 text-xs text-ink-muted">
+                    <span>Low</span>
+                    <div className="w-28 h-2.5 rounded-full bg-linear-to-r from-map-low to-map-high" aria-hidden="true" />
+                    <span>High</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-sm" style={{ background: NO_DATA_FILL }} />
-                    <span className="text-[11px] text-gray-400">No data from BLS</span>
+                    <div className="w-2.5 h-2.5 rounded-sm bg-map-no-data" aria-hidden="true" />
+                    <span className="text-xs text-ink-muted">No data from BLS</span>
                 </div>
-                <p className="text-[11px] text-gray-400 mt-1">
-                    Circle labels: top {MARKER_CAP} states &middot; Scroll to zoom &middot; Drag to pan
+                <p className="text-xs text-ink-muted mt-1">
+                    Circle labels: top {MARKER_CAP} states
                 </p>
             </div>
 
@@ -309,8 +311,8 @@ export const MapView: React.FC = () => {
             {/* Source attribution — decorative, and redundant with the
                 interactive Sources button (UI.tsx) which the legend above
                 also defers to; hidden on mobile for the same reason. */}
-            <div className="hidden tall:block absolute bottom-6 right-6 z-10 text-[11px] text-gray-400 font-mono">
-                BLS OEWS May 2025 · Aggregated by SOC code
+            <div className="hidden tall:block absolute bottom-6 right-6 z-10 text-xs text-ink-muted">
+                BLS OEWS May 2025
             </div>
 
             {/* Composable US Map, fitted inside the free area: below the dock, right of the
@@ -348,18 +350,18 @@ export const MapView: React.FC = () => {
                                 const data = stateData[stateName];
                                 // Grey only once every selected job's rows are in: while a
                                 // field is still loading, "no data yet" is not "no data".
-                                const fill = data ? fillScale(data.totalEmployment) : pending ? '#1e293b' : NO_DATA_FILL;
+                                const fill = data ? fillScale(data.totalEmployment) : pending ? color.map.low : NO_DATA_FILL;
 
                                 return (
                                     <Geography
                                         key={geo.rsmKey}
                                         geography={geo}
                                         fill={fill}
-                                        stroke="#334155"
+                                        stroke={color.map.edge}
                                         strokeWidth={0.6}
                                         style={{
                                             default: { outline: 'none', transition: 'fill 150ms' },
-                                            hover: { fill: '#0891b2', outline: 'none', cursor: 'pointer' },
+                                            hover: { fill: color.map.hover, outline: 'none', cursor: 'pointer' },
                                             pressed: { outline: 'none' },
                                         }}
                                         onMouseEnter={(e) => handleStateEnter(e, stateName)}
@@ -377,8 +379,8 @@ export const MapView: React.FC = () => {
                         <Marker key={name} coordinates={data.coordinates}>
                             <circle
                                 r={circleRadius(data.totalEmployment) * fit.unit}
-                                fill="rgba(8,145,178,0.25)"
-                                stroke="rgba(8,145,178,0.6)"
+                                fill={color.map.marker}
+                                stroke={color.map.markerEdge}
                                 strokeWidth={0.8}
                             />
                         </Marker>
@@ -516,7 +518,7 @@ function NoStateDataNote({ roles }: { roles: MapRole[] }) {
     const one = roles.length === 1;
     const names = roles.map((r) => r.title).join(', ');
     return (
-        <div className="absolute inset-0 flex items-center justify-center p-5" style={{ background: 'radial-gradient(circle at 50% 0%, #111b2b 0%, #0a0e17 70%)' }} data-testid="no-state-data">
+        <div className="absolute inset-0 flex items-center justify-center p-5" style={{ background: 'radial-gradient(circle at 50% 0%, var(--color-ground-inner) 0%, var(--color-ground) 70%)' }} data-testid="no-state-data">
             <div className="max-w-md w-full bg-gray-900/80 backdrop-blur-xl border border-cyan-400/25 rounded-2xl p-5 md:p-6 shadow-lg" role="status">
                 <div className="flex items-center gap-2 mb-2">
                     <IconInfo size={16} className="text-cyan-400" />

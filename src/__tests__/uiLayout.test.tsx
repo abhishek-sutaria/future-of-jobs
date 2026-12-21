@@ -82,7 +82,9 @@ describe('phone chrome', () => {
         const card = parse(renderToStaticMarkup(<Legend />));
         expect(card.querySelector('[data-legend]')).not.toBeNull();
         expect(card.querySelector('[data-testid="legend-toggle"]')).toBeNull();
-        expect(card.body.textContent).toContain('Safe / Human-Centric');
+        // Iteration 2, Step 3: green is Human-Centric, never Safe.
+        expect(card.body.textContent).toContain('Human-Centric');
+        expect(card.body.textContent).not.toMatch(/\bSafe\b/);
 
         short = true;
         const folded = parse(renderToStaticMarkup(<Legend />));
@@ -97,7 +99,7 @@ describe('phone chrome', () => {
 
     it('keeps the year slider\'s caption on a short screen, as a tooltip and for screen readers', async () => {
         const { YearSlider } = await import('../components/YearSlider');
-        const caption = 'Peak height = Employment count/projection from the U.S. Bureau of Labor Statistics (BLS)';
+        const caption = 'Peak height = number of jobs (BLS)'; // B9
         const tall = parse(renderToStaticMarkup(<YearSlider />));
         expect(tall.body.textContent).toContain(caption);
         expect(tall.querySelector('[data-tour="tour-slider"]')!.getAttribute('title')).toBeNull();
@@ -105,7 +107,7 @@ describe('phone chrome', () => {
         short = true;
         const slim = parse(renderToStaticMarkup(<YearSlider />));
         expect(slim.body.textContent).toContain(caption);
-        expect(slim.querySelector('[data-tour="tour-slider"]')!.getAttribute('title')).toBe(`Number of Jobs: ${caption}`);
+        expect(slim.querySelector('[data-tour="tour-slider"]')!.getAttribute('title')).toBe(caption);
         // Iteration 2: the caption is one line above the card on a desktop, and on phone chrome only for screen readers.
         expect(slim.querySelector('[data-tour="tour-slider"] > p')!.className).toBe('sr-only');
         expect(tall.querySelector('[data-tour="tour-slider"] > p')!.className).not.toContain('sr-only');

@@ -6,7 +6,6 @@ import { STATE_MAP_COVERAGE } from '../utils/stateMapData';
 import { formatCount } from '../utils/roleFormat';
 import { BLS_SCORES_META, SCORE_COUNTS, SCORE_COVERAGE, scoredRangeLabel } from '../utils/blsScores';
 import { LEGACY_SCORES_DATE } from '../utils/bakedScores';
-import { SCORES_BADGE_MONTHS } from '../utils/scoreDates';
 import { isCombinedSoc } from '../config/onetSplitCodes';
 
 // Every figure quoted below is read from the dataset, never typed in.
@@ -62,7 +61,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     <p className="text-sm text-ink-secondary leading-relaxed">
                         Labor-market figures shown as metrics come from the bundled BLS / O*NET snapshot
                         or from Claude outputs that are explicitly conditioned on those inputs. The live
-                        BLS CPS feed powers only the national unemployment rate in the header — not
+                        BLS CPS feed powers only the national unemployment rate, not
                         per-role employment. Claude is probabilistic: treat its scores as structured
                         judgment, not additional official statistics.
                     </p>
@@ -112,7 +111,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                                     </td>
                                 </tr>
                                 <tr className="border-t border-glass-edge">
-                                    <td className="px-3 py-2">US unemployment rate (header only)</td>
+                                    <td className="px-3 py-2">US unemployment rate</td>
                                     <td className="px-3 py-2 text-ink-muted">
                                         <SourceLink href="https://www.bls.gov/cps/">BLS CPS (real-time API)</SourceLink>
                                         {' '}— national rate; does not feed per-role employment or peak height.
@@ -223,7 +222,7 @@ export const MethodologyModal: React.FC<MethodologyModalProps> = ({ isOpen, onCl
                     </p>
                     <ul className="list-disc list-inside text-xs text-ink-muted ml-1 space-y-1">
                         <li><strong>Relative labels</strong> grade each role against all {n(SCORE_COUNTS.ranked)} scored occupations (each BLS code once) rather than against absolute thresholds. Human Resilience ranks a role&apos;s average human-criticality score among all of them (top quarter Future-Proof, middle half High, bottom quarter At Risk), and peak colours grade its AI Exposure in thirds of the same {n(SCORE_COUNTS.ranked)}. The two are rated separately, so a role can be Future-Proof and still red; hover a label on the role page to see its cut-offs. The scores themselves never change; only where a role sits among the others.</li>
-                        <li>Every score is published with the app, so every visitor sees the same figures; the &ldquo;AI Scores&rdquo; badge in the header shows the months they were made{SCORES_BADGE_MONTHS ? ` (${SCORES_BADGE_MONTHS})` : ''}. Opening a role adds Claude&apos;s reasoning (<strong>Analyze</strong>) without changing any score. Re-scoring from that badge uses your own Claude key, re-scores the Kelley roles and changes the figures only in your browser, until a newer published set arrives or 30 days pass.</li>
+                        <li>Every score is published with the app, so every visitor sees the same figures. Opening a role adds Claude&apos;s reasoning (<strong>Analyze</strong>) without changing any score. Re-scoring uses your own Claude key, re-scores the Kelley roles and changes the figures only in your browser, until a newer published set arrives or 30 days pass.</li>
                         <li><strong>Saved shared answers.</strong> Strategic Insight, Scenario, Roadmap and Defend / Build are written by Claude the first time anyone asks for them on a role, and checked. When saving is on, the answer is saved on the server and every later visitor sees that same answer, with no new Claude call; a note under each answer says whether it was saved. An answer is tied to the role&apos;s exact inputs and the prompt version, so if either changes, a new answer is written. A visitor can ask for only so many new answers per hour and per day (an answer that fails does not count); saved answers always open.</li>
                     </ul>
                 </div>

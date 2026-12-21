@@ -112,7 +112,8 @@ describe('toasts', () => {
 });
 
 describe('guided tour', () => {
-    const TITLES = ['Welcome — quick tour', 'Fields', 'AI Timeline', 'Tasks view', 'Search any role', 'My Skills', 'Switch view', 'Data & sources'];
+    // Iteration 2, Step 3 (B18-B26): the steps' words are cut; the order and targets are the same.
+    const TITLES = ['Quick tour', 'Fields', 'Number of Jobs', 'Tasks view', 'Search', 'My Skills', 'Switch view', 'Data & sources'];
     const targets = ['tour-fields', 'tour-slider', 'tour-tasks', 'tour-search', 'tour-skills', 'tour-toggle', 'tour-methodology'];
 
     /** Puts every target on screen (jsdom has no layout), except those named. */
@@ -130,7 +131,7 @@ describe('guided tour', () => {
     const dialog = () => q('[role="dialog"][aria-modal="true"]');
     const button = (text: string) => qa('[role="dialog"] button').find((b) => b.textContent === text);
 
-    it('walks the same eight steps, with the same words, in the same order', async () => {
+    it('walks the same eight steps, in the same order', async () => {
         placeTargets();
         const onClose = vi.fn();
         await render(<GuidedTour isActive onClose={onClose} />);
@@ -142,20 +143,21 @@ describe('guided tour', () => {
             expect(d.textContent).toContain(`${i + 1} / ${TITLES.length}`);
             seen.push(d.querySelector('h3')!.textContent!);
             if (i < TITLES.length - 1) {
-                expect(button('Next →')).toBeDefined();
-                if (i > 0) expect(button('← Back')).toBeDefined();
-                await act(async () => { button('Next →')!.click(); });
+                expect(button('Next')).toBeDefined();
+                if (i > 0) expect(button('Back')).toBeDefined();
+                await act(async () => { button('Next')!.click(); });
             }
         }
         expect(seen).toEqual(TITLES);
-        await act(async () => { button('Done ✓')!.click(); });
+        await act(async () => { button('Done')!.click(); });
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps each step’s text exactly as it was', () => {
+    it('keeps each step’s text exactly as Section B wrote it', () => {
         const src = read('src/components/GuidedTour.tsx');
-        expect(src).toContain("description: 'Drag the slider from 2025 → 2035. Peak height is the number of jobs from BLS Employment Projections — a straight line between the official 2025 and 2035 levels.'");
-        expect(src).toContain("description: \"Paste your CV or skills list here. You'll get a personalised AI exposure score, skill gaps, and a 6-month upskilling roadmap.\"");
+        expect(src).toContain("description: 'Drag from 2025 to 2035. Peak height is the number of jobs (BLS).'");
+        expect(src).toContain("description: 'Paste your CV or skills list here.'");
+        expect(src).not.toMatch(/[→←✓—]/);
     });
 
     it('Esc ends it', async () => {
@@ -173,7 +175,7 @@ describe('guided tour', () => {
         const onClose = vi.fn();
         await render(<GuidedTour isActive onClose={onClose} />);
         await tick(60);
-        await act(async () => { button('Next →')!.click(); });
+        await act(async () => { button('Next')!.click(); });
         await act(async () => { q('[role="dialog"] button[aria-label="Close tour"]')!.click(); });
         expect(onClose).toHaveBeenCalledTimes(1);
     });

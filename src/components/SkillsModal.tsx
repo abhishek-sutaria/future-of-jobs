@@ -88,11 +88,11 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
     };
 
     return (
-        <Modal isOpen={isOpen} onClose={handleClose} title="Resume Health Check" size="md" layer="overlay">
+        <Modal isOpen={isOpen} onClose={handleClose} title="My Skills" size="md" layer="overlay">
             {step === 'input' && (
                 <div className="space-y-4">
                     <p className="text-ink-muted text-body-medium">
-                        Upload your resume or paste your skills to get a <strong className="text-ink">qualitative 5-year relevance check</strong> powered by AI.
+                        Upload or paste your skills for a <strong className="text-ink">5-year relevance check</strong>.
                     </p>
 
                     <ResumePrivacyNote />
@@ -115,7 +115,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     </div>
 
                     <textarea
-                        className="dark-field w-full h-32 border border-glass-edge rounded-lg p-3 focus:border-accent-ink/40 focus:ring-1 focus:ring-accent-ink/20 outline-none transition-all motion-reduce:transition-none text-body-medium resize-none"
+                        className="dark-field w-full h-32 border border-glass-edge rounded-lg p-3 focus:border-accent-ink/40 focus:ring-1 focus:ring-accent-ink/20 outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/60 transition-[border-color,box-shadow] motion-reduce:transition-none text-body-medium resize-none"
                         placeholder="e.g., Python, Data Analysis, Project Management, Communication..."
                         value={skillInput}
                         onChange={(e) => setSkillInput(e.target.value)}
@@ -209,7 +209,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ isOpen, onClose }) => 
                     <p className="text-ink-muted text-body-medium max-w-xs">{errorMessage}</p>
                     {(errorMessage.includes('429') || /quota|rate limit/i.test(errorMessage)) && (
                         <div className="p-3 bg-surface-tint rounded-lg border border-exposure-mid/20 text-caption-1-regular text-exposure-mid text-left max-w-sm">
-                            <strong>Tip:</strong> The shared AI quota may be exhausted. Wait a minute and retry. To use your own key for a full map re-score, open the AI Scores badge in the header.
+                            <strong>Tip:</strong> The shared AI quota may be exhausted. Wait a minute and retry.
                         </div>
                     )}
                     <button

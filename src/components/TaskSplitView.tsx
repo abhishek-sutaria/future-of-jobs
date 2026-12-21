@@ -94,7 +94,7 @@ export const TaskSplitView: React.FC = () => {
         // terrain and its labels show straight through the text.
         <div
             className="absolute inset-0"
-            style={{ background: 'radial-gradient(circle at 50% 0%, #111b2b 0%, #0a0e17 70%)' }}
+            style={{ background: 'radial-gradient(circle at 50% 0%, var(--color-ground-inner) 0%, var(--color-ground) 70%)' }}
         >
           <div
             className="absolute inset-x-0 bottom-0 overflow-y-auto custom-scrollbar"
@@ -118,7 +118,7 @@ export const TaskSplitView: React.FC = () => {
                     Inside each job
                 </h2>
                 <p className="text-sm text-gray-400 mt-2" data-testid="task-view-scope">
-                    Every scored role in {scopeLabel}, ordered by GenAI capability today — not guaranteed adoption.
+                    Every scored role in {scopeLabel}, by GenAI capability today.
                     {loading && <span className="text-gray-400"> Loading more roles…</span>}
                 </p>
 
@@ -168,7 +168,7 @@ export const TaskSplitView: React.FC = () => {
                             Same score, different jobs
                         </h3>
                         <p className="text-sm text-gray-400 leading-relaxed mt-2 max-w-2xl">
-                            Both {percentOf(publishedRisk(contrast[0]))}% overall — the tasks underneath are not.
+                            Both {percentOf(publishedRisk(contrast[0]))}% overall. The tasks underneath are not.
                         </p>
                         <div className="grid md:grid-cols-2 gap-5 mt-5">
                             {contrast.map((job) => (
@@ -215,7 +215,7 @@ export const TaskSplitView: React.FC = () => {
                 )}
 
                 <p className="mt-10 text-[11px] text-gray-400 leading-relaxed max-w-2xl">
-                    Same published scores as the map and role pages — O*NET tasks, BLS employment, Claude ratings.
+                    O*NET tasks, BLS employment, Claude ratings.
                 </p>
             </div>
           </div>

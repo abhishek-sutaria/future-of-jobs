@@ -101,6 +101,13 @@ export function stageViewOffset(fovDeg: number, viewportHeight: number, bandTop:
 /** How far inside the free band a desktop stage's near and far edges stay, in pixels. */
 export const STAGE_BAND_MARGIN = 8;
 
+/**
+ * The whole world's margin: more than a stage's, so the slider's caption, which
+ * sits just above the slider card, never touches the world's near edge on a
+ * short laptop window (1470x801; Iteration 2, Step 3).
+ */
+export const WORLD_BAND_MARGIN = 20;
+
 /** How the picture is moved on screen at a stage, without moving the camera. */
 export interface StageView {
     /** Pixels the picture slides up (negative: down), as stageViewOffset gives them. */

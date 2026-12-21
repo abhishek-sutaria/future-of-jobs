@@ -1,6 +1,5 @@
 import React, { Suspense, useState } from 'react';
 import { useStore } from '../store';
-import { IntroModal } from './IntroModal';
 import { InstallTip } from './InstallTip';
 import { SkillsModal } from './SkillsModal';
 import { useUserStore } from '../userStore';
@@ -71,8 +70,6 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
     const [showMethodologyModal, setShowMethodologyModal] = useState(false);
     const [showStudentGuide, setShowStudentGuide] = useState(false);
     const [showHealthCheck, setShowHealthCheck] = useState(false);
-    // IntroModal no longer opens on its own (the landing is the first screen); Help reopens it.
-    const [showIntro, setShowIntro] = useState(false);
     const [tourActive, setTourActive] = useState(false);
     // Mounted from the first start on, so a later start finds it loaded.
     const tourStarted = useTourStarted(tourActive);
@@ -191,13 +188,12 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
         // when this returned a bare fragment. `inert` (React 19) removes the
         // whole subtree from the accessibility tree and blocks all pointer/
         // keyboard interaction — the belt to the individual suppressions
-        // already applied to IntroModal/RescoreConfirmModal/tour.
+        // already applied to RescoreConfirmModal/tour.
         <div
             inert={dashboardOpen || landingOpen}
             data-landing-chrome={landingOpen ? 'hidden' : undefined}
             style={{ opacity: landingOpen ? 0 : 1, visibility: landingOpen ? 'hidden' : 'visible', transition: 'opacity 600ms var(--ease-foj)' }}
         >
-            <IntroModal isOpen={showIntro} onClose={() => setShowIntro(false)} />
             <MethodologyModal isOpen={showMethodologyModal} onClose={() => setShowMethodologyModal(false)} />
             {showStudentGuide && (
                 <ErrorBoundary fallback={<></>}>
@@ -216,7 +212,6 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                 onOpenStudentGuide={() => setShowStudentGuide(true)}
                 onOpenHealthCheck={() => setShowHealthCheck(true)}
                 onShowMethodology={() => setShowMethodologyModal(true)}
-                onOpenIntro={() => setShowIntro(true)}
             />
             {/* Cmd/Ctrl+K: the header's job search in the 21st command palette (Cmd/Ctrl+S stays the IU school filter). */}
             <JobPaletteLauncher onSelectRole={openRole} />
@@ -316,7 +311,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                     <span className="glass-sep !mx-0" aria-hidden="true" />
                     <button
                         onClick={() => setShowHealthCheck(true)}
-                        title="System status — check that every part of the app is working"
+                        title="Check that the app is working"
                         aria-label="System status"
                         className="glass-item flex items-center gap-2 px-3.5"
                     >

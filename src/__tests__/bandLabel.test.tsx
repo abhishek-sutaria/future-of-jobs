@@ -23,9 +23,14 @@ describe('red band label', () => {
         expect(html).not.toContain('Automation Risk');
     });
 
-    it('the in-app and printable Student Guide say High AI Exposure', () => {
-        expect(FEATURES.some((f) => f.description.includes('High AI Exposure (red)'))).toBe(true);
-        expect(read('public/student-guide.html')).toContain('High AI Exposure (red)');
+    // Iteration 2, Step 3: the guide names the colours in the legend's words; green
+    // is Human-Centric, never "Safe" (the app says green is not immune).
+    it('the in-app and printable Student Guide name the bands as the legend does', () => {
+        const bands = 'red (High), amber (Hybrid), green (Human-Centric)';
+        expect(FEATURES.some((f) => f.description.includes(bands))).toBe(true);
+        expect(read('public/student-guide.html')).toContain(bands);
+        for (const f of FEATURES) expect(`${f.title} ${f.description} ${f.tip ?? ''}`, f.title).not.toMatch(/\bSafe\b/);
+        expect(FEATURES.some((f) => (f.tip ?? '').includes('not immune'))).toBe(true);
     });
 
     it('the old label is gone from every file that showed it', () => {
@@ -39,12 +44,11 @@ describe('red band label', () => {
         }
     });
 
-    it('the intro dialog speaks of AI exposure, not risk', () => {
-        const intro = read('src/components/IntroModal.tsx');
-        expect(intro).toContain('Color Indicates Relative AI Exposure');
-        expect(intro).toContain('High AI exposure markers</span> are more exposed to AI than most of the');
-        expect(intro).toContain('not immune');
-        expect(intro).not.toMatch(/Relative Risk|High risk markers|exposed to automation/);
+    // Iteration 2, Step 3: the "AI & Future of Work" window is deleted; the legend,
+    // the slider caption, the tour and the guide already say all it said.
+    it('the intro window is gone', () => {
+        expect(fs.existsSync(path.join(ROOT, 'src/components/IntroModal.tsx'))).toBe(false);
+        expect(fs.existsSync(path.join(ROOT, 'src/components/introCopy.ts'))).toBe(false);
     });
 
     it('the dashboard table badge reads High AI exposure', () => {

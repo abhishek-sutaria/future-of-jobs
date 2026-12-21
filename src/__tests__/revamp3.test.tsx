@@ -197,7 +197,7 @@ describe('controls and their order', () => {
         const order = names.filter((n) => /Roadmap|Scenario|Close panel/.test(n ?? ''));
         expect(order).toEqual(['Roadmap', 'Scenario', 'Close panel']);
         expect(document.body.textContent).toMatch(/Career paths/i);
-        expect(document.body.textContent).toMatch(/Defend this task|Build on this/);
+        expect([...document.querySelectorAll('button')].some((b) => /^(Defend|Build)$/.test(b.textContent?.trim() ?? ''))).toBe(true);
     });
 
     it('Escape closes the panel', async () => {
