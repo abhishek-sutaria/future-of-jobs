@@ -111,34 +111,37 @@ export default function RoadmapModal({ job, riskTask, targetTask, onClose }: Roa
                     <IconBook size={16} className="text-accent-ink" /> 6-Month Learning Path
                 </h3>
 
-                {isLoading ? (
-                    <div className="space-y-4 py-4" aria-busy="true">
-                        <div className="flex justify-center mb-4">
-                            <AgentThinking label="Generating personalized curriculum..." showTimer={false} />
-                        </div>
-                        {[1, 2, 3].map(i => (
-                            <div key={i} className="space-y-2">
-                                <Skeleton className="h-5 w-40" />
-                                <SkeletonText lines={3} />
+                {/* The answer is read out once it is in (polite; busy while it is written). */}
+                <div aria-live="polite" aria-busy={isLoading}>
+                    {isLoading ? (
+                        <div className="space-y-4 py-4" aria-busy="true">
+                            <div className="flex justify-center mb-4">
+                                <AgentThinking label="Generating personalized curriculum..." showTimer={false} />
                             </div>
-                        ))}
-                    </div>
-                ) : roadmapError ? (
-                    <div className="py-6 px-2 text-center rounded-xl bg-exposure-high/[0.04] border border-exposure-high/15">
-                        <p className="text-exposure-high text-sm leading-relaxed">{roadmapError}</p>
-                    </div>
-                ) : roadmapData ? (
-                    <Reveal>
-                        <RoadmapReport result={roadmapData} />
-                        <SharedAnswerNote shared={shared} />
-                    </Reveal>
-                ) : (
-                    <div className="flex flex-col items-center py-8 text-center bg-exposure-high/[0.04] border border-exposure-high/15 rounded-xl">
-                        <IconAlertTriangle size={28} className="text-exposure-high mb-2" />
-                        <h4 className="text-exposure-high font-semibold text-sm mb-1">Service Unavailable</h4>
-                        <p className="text-ink-muted text-caption-1-regular max-w-sm">Could not generate a roadmap. Check your Claude setup or try again.</p>
-                    </div>
-                )}
+                            {[1, 2, 3].map(i => (
+                                <div key={i} className="space-y-2">
+                                    <Skeleton className="h-5 w-40" />
+                                    <SkeletonText lines={3} />
+                                </div>
+                            ))}
+                        </div>
+                    ) : roadmapError ? (
+                        <div className="py-6 px-2 text-center rounded-xl bg-exposure-high/[0.04] border border-exposure-high/15">
+                            <p className="text-exposure-high text-sm leading-relaxed">{roadmapError}</p>
+                        </div>
+                    ) : roadmapData ? (
+                        <Reveal>
+                            <RoadmapReport result={roadmapData} />
+                            <SharedAnswerNote shared={shared} />
+                        </Reveal>
+                    ) : (
+                        <div className="flex flex-col items-center py-8 text-center bg-exposure-high/[0.04] border border-exposure-high/15 rounded-xl">
+                            <IconAlertTriangle size={28} className="text-exposure-high mb-2" />
+                            <h4 className="text-exposure-high font-semibold text-sm mb-1">Service Unavailable</h4>
+                            <p className="text-ink-muted text-caption-1-regular max-w-sm">Could not generate a roadmap. Check your Claude setup or try again.</p>
+                        </div>
+                    )}
+                </div>
             </div>
 
         </Modal>

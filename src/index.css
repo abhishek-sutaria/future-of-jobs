@@ -9,7 +9,23 @@
 /* Phone chrome: a narrow screen, or a short one (a phone on its side). The complement of `tall`, and the same rule useIsCompact reads. */
 @custom-variant compact (@media (max-width: 767px), (max-height: 480px));
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+/* The two web fonts, served from public/fonts (no request to Google). The Google Fonts @import that
+   stood here came after other rules, so browsers dropped it and the site showed a system font.
+   Sources, licences and sha256: docs/fonts.md. index.html preloads both: the landing uses both. */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/OutfitVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ── Design tokens ─────────────────────────────────────────────────────────
    Mirror of src/design/tokens.ts (tokens.test.ts keeps the two equal; change
@@ -551,4 +567,8 @@ canvas {
   .year-scrub .tms-hour { display: none; }
   .year-scrub .tms-tick { top: 4px; }
   .year-scrub .tms-mark { top: 0; height: 22px; }
+}
+/* Revamp Step 5: on a touch screen the slim ruler still takes a 44px-tall touch (9px above and below, unseen). */
+@media (max-height: 480px) and (pointer: coarse) {
+  .year-scrub .tms-ruler::after { content: ''; position: absolute; inset: -9px 0; }
 }

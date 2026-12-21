@@ -17,6 +17,8 @@
  * - Long lists: the list box can scroll; the row under the pointer is measured from the list's current top, so scrubbing still lands on the right row after scrolling. On touch screens the list scrolls under a finger (touch-none only for fine pointers) and a tap picks the row on click instead of the press-drag-release scrub.
  * - It already honours prefers-reduced-motion.
  * - eslint-disable no-empty for its empty `catch {}` (as published).
+ * - List rows are at least 44px tall on touch screens (pointer: coarse), for tap targets (revamp Step 5).
+ * - Placeholder text fades to 75% instead of 60% (revamp Step 5), so accent-ink on the glass passes WCAG AA (5.4:1, was 4.0:1).
  */
 /* eslint-disable no-empty */
 /* ---- source file: GlideSelect/GlideSelect.tsx ---- */
@@ -72,6 +74,7 @@ export interface GlideSelectProps {
 
 type Phase = 'closed' | 'open' | 'closing';
 
+const COARSE = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 const SIZES: Record<string, { chip: number; row: number; font: number }> = {
   sm: { chip: 32, row: 28, font: 12 },
   md: { chip: 38, row: 34, font: 13 },
@@ -138,7 +141,9 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrub = useRef<{ id: number; top: number } | null>(null);
   const id = useId();
-  const S = SIZES[size] ?? SIZES.md;
+  const sized = SIZES[size] ?? SIZES.md;
+  // FOJ: rows are at least 44px tall on touch screens (tap targets); the glide follows the same row height.
+  const S = COARSE && sized.row < 44 ? { ...sized, row: 44 } : sized;
   const step = S.row + GAP;
   const popOut = Math.round((popDuration * 2) / 3);
   // FOJ: a touch tap picks on click (the list scrolls under a finger instead of scrubbing).
@@ -375,7 +380,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         onKeyDown={onTriggerKey}
       >
         <span
-          className="data-[empty]:opacity-60 group-data-[swap]:animate-[gs-swap_160ms_ease] motion-reduce:group-data-[swap]:animate-none"
+          className="data-[empty]:opacity-75 group-data-[swap]:animate-[gs-swap_160ms_ease] motion-reduce:group-data-[swap]:animate-none"
           key={current}
           data-empty={selected < 0 ? '' : undefined}
         >

@@ -18,6 +18,7 @@ import {
     CARD_MIN_H,
     CENTRE_H,
     CENTRE_NOTE_H,
+    CENTRE_META_LINE_H,
     cardHeightFor,
     centreHeightFor,
     DESKTOP_MIN_WIDTH,
@@ -141,6 +142,10 @@ describe('desktop layout', () => {
         // The centre card grows too, and makes room for the muted line.
         expect(centreHeightFor(long, 500, false)).toBeGreaterThan(CENTRE_H);
         expect(centreHeightFor('Electricians', 500, true)).toBe(CENTRE_H + CENTRE_NOTE_H);
+        // Its top line (tag, field, BLS code) takes a second row when it cannot fit beside the buttons.
+        const meta = ['CHOSEN JOB', 'Community & Social Service', 'BLS 21-1021'];
+        expect(centreHeightFor('Electricians', 900, false, undefined, meta)).toBe(CENTRE_H);
+        expect(centreHeightFor('Electricians', 500, false, undefined, meta)).toBe(CENTRE_H + CENTRE_META_LINE_H);
     });
 
     it('finds a crossing or an overlap when there is one (the check itself works)', () => {

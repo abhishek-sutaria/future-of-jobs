@@ -21,6 +21,7 @@
  * - `motion-reduce:transition-none` added after its CSS colour transitions.
  * - eslint-disable react-refresh/only-export-components for this vendored file (it exports helpers beside components, as published).
  * - eslint-disable react-hooks/refs for this vendored file (it reads or writes refs during render, as published).
+ * - The sources toggle is 44px tall on touch screens (`pointer-coarse:min-h-11`, revamp Step 5).
  */
 /* eslint-disable react-refresh/only-export-components, react-hooks/refs */
 /* ---- source file: components/agents/citations.tsx ---- */
@@ -420,7 +421,7 @@ export function Citations({
         aria-expanded={currentOpen}
         aria-controls={contentId}
         onClick={() => setOpen(!currentOpen)}
-        className="group -ml-1 flex min-h-8 items-center gap-2 rounded-full px-1 text-left text-ink-muted outline-none transition-colors motion-reduce:transition-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ink"
+        className="group -ml-1 flex min-h-8 pointer-coarse:min-h-11 items-center gap-2 rounded-full px-1 text-left text-ink-muted outline-none transition-colors motion-reduce:transition-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent-ink"
       >
         <IconBook size={16} className="size-4" />
         <span className="font-medium">{title ?? t("title")}</span>

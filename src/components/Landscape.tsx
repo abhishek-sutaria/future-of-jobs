@@ -176,6 +176,11 @@ export const Landscape: React.FC = () => {
 
     const handleCreated = useCallback((state: RootState) => {
         state.gl.domElement.addEventListener('webglcontextlost', handleContextLost);
+        // three checks each shader program's compile and link logs the first time it draws
+        // with it, and every such query waits for the GPU to finish all its queued work:
+        // 15-30 ms on the frame the landscape takes over after Explore (more at 4x CPU
+        // slowdown). The shaders are fixed and covered by tests; keep the check in dev only.
+        if (import.meta.env.PROD) state.gl.debug.checkShaderErrors = false;
     }, [handleContextLost]);
 
     // Pan has no built-in bound, and a two-finger touch gesture easily imparts

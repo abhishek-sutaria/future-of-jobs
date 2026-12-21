@@ -2,7 +2,8 @@
  * (MIT, fetched 2026-12-20). Changes from the published file: FOJ tokens instead of the Bencho palette;
  * no card fill, width or padding; each kind's colour from the caller (--k) instead of five fixed
  * --k-* hues; the Compact action, the rolling figure, the dot field and their animations removed
- * with the demo features (see the .tsx header). Kept rules are as published. */
+ * with the demo features (see the .tsx header). Kept rules are as published. Revamp Step 5: on touch
+ * screens each chip gets a 44px-tall hit area (an ::after 8px above and below), the look unchanged. */
 /* ══ Context meter ════════════════════════════════════════ */
 .ctx {
   --ctx-empty: var(--color-surface-hover);
@@ -69,5 +70,10 @@
 .ctx-chip[data-on] { background: var(--color-surface-hover); scale: 0.975; }
 
 .ctx-chip:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 1px; }
+
+@media (pointer: coarse) {
+  .ctx-chip { position: relative; }
+  .ctx-chip::after { content: ''; position: absolute; inset: -8px 0; }
+}
 
 .ctx-swatch { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--k); }

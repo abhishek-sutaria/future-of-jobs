@@ -249,8 +249,8 @@ const RoleTable: React.FC<{ roles: Job[]; onOpen: (job: Job) => void }> = ({ rol
             header: 'Role',
             isRowHeader: true,
             className: 'w-[48%] md:w-[200px]',
-            // Two lines on a phone (the old list gave the title the full row there), one line from md as before.
-            cell: (r) => <span className="text-[13px] leading-4 text-gray-200 line-clamp-2 break-words md:line-clamp-1">{r.job.title}</span>,
+            // The whole title, wrapped onto as many lines as it needs: never cut with "…" (revamp Step 5).
+            cell: (r) => <span data-role-title className="block py-1 text-[13px] leading-4 text-gray-200 break-words">{r.job.title}</span>,
         },
         {
             id: 'split',

@@ -350,7 +350,7 @@ const TOOL_LABEL = 'hidden min-[1400px]:inline';
 const GROUP_SHELL = 'shrink-0 items-center rounded-lg border border-glass-edge overflow-hidden';
 const GROUP_CLASS = 'shrink-0 items-center gap-0.5 p-0.5 rounded-lg border border-glass-edge bg-surface-tint';
 /** Button Group items keep the header's sizes: 40px tall (44px on touch), caps labels. */
-const GROUP_BUTTON_CLASS = 'gap-1.5 h-10 min-w-[44px] px-2.5 sm:px-3 bg-transparent text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-surface-hover [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
+const GROUP_BUTTON_CLASS = 'gap-1.5 h-10 pointer-coarse:h-11 min-w-[44px] px-2.5 sm:px-3 bg-transparent text-xs font-semibold uppercase tracking-wider text-gray-300 hover:text-white hover:bg-surface-hover [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
 
 type View = 'globe' | 'map' | 'tasks';
 

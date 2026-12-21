@@ -1,10 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Z } from '../config/layers';
-import { CloseButton } from './ui/CloseButton';
+import React, { useMemo } from 'react';
+import { Tour, type TourStep } from './kit/ProductTour';
 import { SCORE_COUNTS, SCORE_COVERAGE } from '../utils/blsScores';
 
 interface Step {
-    target: string | null; // data-tour="…" selector, or null for centered card
+    target: string | null; // data-tour="…" name, or null for a centred card
     title: string;
     description: string;
     padding?: number;
@@ -60,160 +59,51 @@ const ALL_STEPS: Step[] = [
     },
 ];
 
-interface Rect { top: number; left: number; width: number; height: number; }
-
 interface Props {
     isActive: boolean;
     onClose: () => void;
 }
 
-const CARD_W = 300;
-const CARD_H = 260;
+/** The buttons' words, as before. */
+const LABELS = { back: '← Back', next: 'Next →', done: 'Done ✓', close: 'Close tour', dialog: 'Guided tour' };
 
+/**
+ * A step's target is on screen now: drawn (a `hidden md:flex` header button is still found by
+ * querySelector, but has no box) and not scrolled or slid out of the viewport.
+ */
+function targetVisible(name: string): boolean {
+    const el = document.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+    if (!el || el.getClientRects().length === 0) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    return r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
+}
+
+/**
+ * Help > Take the tour (revamp Step 5): the same steps, words and order, shown by the kit's Product Tour
+ * (`kit/ProductTour`, 21st.dev @laziekiki). A step whose target is not on screen at this size is left out,
+ * as before. Esc, the close button and a click on the dimmed page end it; arrow keys step through it.
+ */
 export const GuidedTour: React.FC<Props> = ({ isActive, onClose }) => {
-    const [step, setStep] = useState(0);
-    const [rect, setRect] = useState<Rect | null>(null);
-    const [steps, setSteps] = useState<Step[]>(ALL_STEPS);
-
-    const current = steps[step];
-
-    const updateRect = useCallback(() => {
-        if (!current.target) { setRect(null); return; }
-        const el = document.querySelector(`[data-tour="${current.target}"]`);
-        if (!el) { setRect(null); return; }
-        const r = el.getBoundingClientRect();
-        const p = current.padding ?? 8;
-        setRect({ top: r.top - p, left: r.left - p, width: r.width + p * 2, height: r.height + p * 2 });
-    }, [current]);
-
-    // Reset to step 0 every time the tour opens, and drop any step whose
-    // target is a `hidden md:flex` header button — a `display:none` element
-    // is still found by querySelector, so without this the spotlight would
-    // land on a zero-size rect at that element's collapsed position instead
-    // of properly hiding. (offsetParent is null for display:none, but also
-    // for position:fixed elements — none of these targets are fixed, so it's
-    // a safe visibility check here.)
-    useEffect(() => {
-        if (!isActive) return;
-        setStep(0);
-        setSteps(ALL_STEPS.filter(s => {
-            if (!s.target) return true;
-            const el = document.querySelector(`[data-tour="${s.target}"]`) as HTMLElement | null;
-            return !!el && el.offsetParent !== null;
-        }));
+    // Worked out when the tour opens (and again on the next open), as before.
+    const steps: TourStep[] = useMemo(() => {
+        if (!isActive) return [];
+        return ALL_STEPS
+            .filter((s) => !s.target || targetVisible(s.target))
+            .map((s) => ({
+                target: s.target ? `[data-tour="${s.target}"]` : undefined,
+                title: s.title,
+                content: s.description,
+                padding: s.padding,
+            }));
     }, [isActive]);
 
-    // Recalculate spotlight rect on step change and window resize
-    useEffect(() => {
-        updateRect();
-        window.addEventListener('resize', updateRect);
-        return () => window.removeEventListener('resize', updateRect);
-    }, [updateRect, step]);
-
-    useEffect(() => {
-        if (!isActive) return;
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [isActive, onClose]);
-
-    if (!isActive) return null;
-
-    const isLast = step === steps.length - 1;
-
-    let cardStyle: React.CSSProperties;
-    if (rect) {
-        const below = rect.top + rect.height + 14;
-        const above = rect.top - CARD_H - 14;
-        const preferBelow = below + CARD_H < window.innerHeight - 16;
-        const rawTop = preferBelow ? below : above;
-        const top = Math.max(16, Math.min(window.innerHeight - CARD_H - 16, rawTop));
-        const left = Math.max(16, Math.min(window.innerWidth - CARD_W - 16, rect.left + rect.width / 2 - CARD_W / 2));
-        cardStyle = { position: 'fixed', top, left, width: CARD_W };
-    } else {
-        cardStyle = {
-            position: 'fixed',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: CARD_W,
-        };
-    }
-
     return (
-        <>
-            {/* Click-outside closes the tour, same as every other panel. */}
-            <div className="fixed inset-0" style={{ zIndex: Z.modal }} onClick={onClose} aria-hidden="true" />
-
-            {/* Dark overlay — spotlight punches through via box-shadow */}
-            {rect ? (
-                <div
-                    style={{
-                        position: 'fixed',
-                        zIndex: Z.modal,
-                        top: rect.top,
-                        left: rect.left,
-                        width: rect.width,
-                        height: rect.height,
-                        borderRadius: 10,
-                        boxShadow: '0 0 0 9999px rgba(0,0,0,0.82)',
-                        border: '2px solid rgba(6,182,212,0.5)',
-                        pointerEvents: 'none',
-                    }}
-                />
-            ) : (
-                <div
-                    className="fixed inset-0"
-                    style={{ zIndex: Z.modal, background: 'rgba(0,0,0,0.82)', pointerEvents: 'none' }}
-                />
-            )}
-
-            {/* Step card */}
-            <div
-                style={{ ...cardStyle, zIndex: Z.modal + 1 }}
-                className="bg-gray-900 border border-white/10 rounded-xl p-5 pt-3 shadow-2xl"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Guided tour"
-            >
-                <div className="flex items-center justify-between -mr-2 mb-2">
-                    {/* Progress dots */}
-                    <div className="flex gap-1.5">
-                        {steps.map((_, i) => (
-                            <div
-                                key={i}
-                                className={`h-1 rounded-full transition-all duration-300 ${
-                                    i === step ? 'w-6 bg-cyan-400' : i < step ? 'w-2 bg-cyan-800' : 'w-2 bg-white/15'
-                                }`}
-                            />
-                        ))}
-                    </div>
-                    <CloseButton onClick={onClose} label="Close tour" />
-                </div>
-
-                <p className="text-[11px] text-cyan-500 uppercase tracking-widest font-bold mb-1">
-                    {step + 1} / {steps.length}
-                </p>
-                <h3 className="text-white font-bold text-[15px] mb-2">{current.title}</h3>
-                <p className="text-gray-400 text-sm leading-relaxed mb-5">{current.description}</p>
-
-                <div className="flex items-center justify-between">
-                    {step > 0 ? (
-                        <button
-                            onClick={() => setStep(s => s - 1)}
-                            className="text-gray-400 text-sm hover:text-gray-300 transition-colors"
-                        >
-                            ← Back
-                        </button>
-                    ) : <span />}
-                    <button
-                        onClick={isLast ? onClose : () => setStep(s => s + 1)}
-                        className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold rounded-lg transition-colors"
-                    >
-                        {isLast ? 'Done ✓' : 'Next →'}
-                    </button>
-                </div>
-            </div>
-        </>
+        <Tour
+            steps={steps}
+            open={isActive && steps.length > 0}
+            onOpenChange={(open) => { if (!open) onClose(); }}
+            labels={LABELS}
+        />
     );
 };
