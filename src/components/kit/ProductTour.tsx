@@ -26,6 +26,7 @@
  * - useTour (its localStorage "seen" flag) is removed: the app opens the tour only from Help > Take the tour.
  * - A target is scrolled to only when it is off screen, and only as far as needed ("nearest", not "center"): centring a
  *   header button scrolled the whole app sideways on a phone.
+ * - While the step text scrolls (a phone on its side), it takes a tab stop, so it can be scrolled from the keyboard.
  */
 /* ---- source file: 21st.dev/r/laziekiki/product-tour (src/components/ui/product-tour.tsx) ---- */
 "use client";
@@ -342,9 +343,7 @@ export function Tour({
               </button>
             </div>
 
-            <div className="mt-1.5 min-h-0 overflow-y-auto overscroll-contain text-sm leading-relaxed text-ink-muted">
-              {step.content}
-            </div>
+            <TourText key={index}>{step.content}</TourText>
 
             <div className="mt-4 flex shrink-0 items-center justify-between">
               {showProgress ? (
@@ -393,5 +392,27 @@ function IconX() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" className="h-4 w-4">
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
+  );
+}
+
+/* FOJ: the step text scrolls on a short screen; while it does, it takes a tab stop so a keyboard can scroll it too. */
+function TourText({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver !== "function") return;
+    const ro = new ResizeObserver(() => setScrolls(el.scrollHeight > el.clientHeight + 1));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={scrolls ? 0 : undefined}
+      className="mt-1.5 min-h-0 overflow-y-auto overscroll-contain rounded text-sm leading-relaxed text-ink-muted focus-visible:outline-2 focus-visible:outline-accent-ink"
+    >
+      {children}
+    </div>
   );
 }
