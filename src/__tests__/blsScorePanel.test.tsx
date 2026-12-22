@@ -112,9 +112,9 @@ describe('a scored BLS occupation in the common role panel', () => {
     it('splits the rated tasks into the two columns, with both scores on each', () => {
         expect(text).toContain('Fixture task A');
         expect(text).toContain('80% AI Exposure');
-        expect(text).toContain('20% human');
+        expect(text).toContain('20% Human');
         expect(text).toContain('Fixture task B');
-        expect(text).toContain('90% human');
+        expect(text).toContain('90% Human');
     });
 
     it('offers every role feature, with no Kelley label', () => {

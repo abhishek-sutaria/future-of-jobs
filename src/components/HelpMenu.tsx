@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { IconBook, IconInfo, IconSparkles } from './ui/Icons';
+import { IconArrowRight, IconBook, IconSparkles } from './ui/Icons';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
 import { HELP_BUTTON, HelpButtonFace } from './helpButton';
 import { rescoreLabel } from '../utils/scoreDates';
@@ -68,7 +68,8 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
         const cls = 'mt-0.5 shrink-0';
         if (id === 'guide') return <IconBook size={14} className={cls} aria-hidden="true" />;
         if (id === 'rescore') return <IconSparkles size={14} className={cls} aria-hidden="true" />;
-        return <IconInfo size={14} className={cls} aria-hidden="true" />;
+        // The tour's own arrow, apart from Sources' "i" (Step 5).
+        return <IconArrowRight size={14} className={cls} aria-hidden="true" />;
     };
 
     return (

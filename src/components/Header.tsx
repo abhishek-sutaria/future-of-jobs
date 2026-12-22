@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
             {/* The dock: one glass pill, one row (BoardUI Button Group). */}
             <ButtonGroup className="glass-group pointer-events-auto shrink-0 !overflow-visible !divide-x-0 flex flex-nowrap items-center gap-0.5 p-1">
                 <ViewSwitcher view={mapView} onChange={setMapView} />
-                <span className="glass-sep" aria-hidden="true" />
+                <span className={DOCK_SEP} aria-hidden="true" />
 
                 {!compact && (
                     <>
@@ -123,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
                         </ButtonGroupItem>
                         <CareerPathsButton onClick={() => openCareerPaths()} />
                         </div>
-                        <span className="glass-sep" aria-hidden="true" />
+                        <span className={DOCK_SEP} aria-hidden="true" />
                     </>
                 )}
 
@@ -204,7 +204,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
     );
 };
 
-/** The dock's Career Paths button: words from 1280px on a desktop, the icon alone (named by aria-label) below and on a phone. */
+/** The dock's Career Paths button: words from 1024px on a desktop, the icon alone (named by aria-label) below and on a phone. */
 const CareerPathsButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
     <ButtonGroupItem
         onClick={onClick}
@@ -218,10 +218,23 @@ const CareerPathsButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
     </ButtonGroupItem>
 );
 
-/** My Skills, Startup Ideas and Career Paths show their words from 1280px; below it the icon stands alone, with its tooltip and aria-label. */
-const TOOL_LABEL = 'hidden min-[1280px]:inline';
+/**
+ * My Skills, Startup Ideas and Career Paths show their words from 1024px (a tablet on its
+ * side has no hover, so no tooltip); below it the icon stands alone, with its tooltip and
+ * aria-label. From 1024 to 1279px the dock makes the room by layout alone (COMPACT_DOCK).
+ */
+const TOOL_LABEL = 'hidden lg:inline';
+/**
+ * 1024 to 1279px (Step 5): the buttons with words, the three views included, take 8px
+ * padding and a 6px gap between icon and word, and the hairlines 2px either side, so the
+ * whole dock fits beside the title with the three words, Saved and touch-size buttons.
+ */
+const COMPACT_DOCK = 'lg:max-xl:px-2';
+const COMPACT_GAP = 'lg:max-xl:gap-1.5';
 /** A dock button with words (the one glass control, inside the dock). */
-const DOCK_BUTTON = 'glass-item gap-2 px-3 max-[1279px]:px-0 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2';
+const DOCK_BUTTON = `glass-item gap-2 px-3 max-lg:px-0 ${COMPACT_DOCK} [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2 lg:max-xl:[&>span]:gap-1.5`;
+/** The hairline between the dock's groups. */
+const DOCK_SEP = 'glass-sep lg:max-xl:!mx-0.5';
 /** A dock button that is an icon alone. */
 const DOCK_ICON = 'glass-item inline-flex items-center justify-center px-0';
 
@@ -237,7 +250,8 @@ const VIEWS: { id: View; label: string; title: string; icon: React.ReactNode; to
  * The three views are one control in one fixed place: the current view is
  * highlighted and you leave it by picking another — never by hunting for a
  * "Close map" / "Globe" / click-Tasks-again button that moves between modes.
- * Labels collapse to icons below 640px so the row fits a 320px phone.
+ * Labels collapse to icons below 640px so the row fits a 320px phone; from 1024 to
+ * 1279px the segments are compact (COMPACT_DOCK) so the tools keep their words.
  * BoardUI Segmented Control (one selection that cannot be emptied; arrow keys move between views).
  */
 const ViewSwitcher: React.FC<{ view: View; onChange: (v: View) => void }> = ({ view, onChange }) => (
@@ -257,9 +271,9 @@ const ViewSwitcher: React.FC<{ view: View; onChange: (v: View) => void }> = ({ v
                 id={v.id}
                 data-tour={v.tour}
                 aria-label={v.label}
-                className="glass-item gap-2 px-3 max-sm:px-0 [@media(max-height:480px)]:!px-0"
+                className={`glass-item gap-2 px-3 max-sm:px-0 ${COMPACT_DOCK} [@media(max-height:480px)]:!px-0`}
             >
-                <span title={v.title} className="flex items-center gap-2">
+                <span title={v.title} className={`flex items-center gap-2 ${COMPACT_GAP}`}>
                     {v.icon}
                     <span className="hidden sm:inline [@media(max-height:480px)]:!hidden">{v.label}</span>
                 </span>

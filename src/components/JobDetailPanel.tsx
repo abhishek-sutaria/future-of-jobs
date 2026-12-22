@@ -275,7 +275,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
                     title="Need for human judgment on this task. Rated separately from the AI Exposure score."
                     className={`text-caption-1-semibold px-2 py-0.5 rounded border tabular-nums ${isHumanCritical ? 'text-exposure-low bg-exposure-low/10 border-exposure-low/20' : 'text-ink-muted bg-surface-hover border-glass-edge'}`}
                 >
-                    {percentOf(task.humanCriticalityScore)}% human
+                    {percentOf(task.humanCriticalityScore)}% Human
                 </div>
             </div>
         );

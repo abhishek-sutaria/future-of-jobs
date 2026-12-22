@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from './ui/Modal';
-import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconBook, IconUser } from './ui/Icons';
+import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconBook, IconUser, IconArrowRight } from './ui/Icons';
 import { rescoreLabel } from '../utils/scoreDates';
 import { useKit, usePrefetchKit } from './kitChunk';
 
@@ -48,7 +48,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         { key: 'skills', label: 'My Skills', icon: <IconZap size={16} />, action: onOpenSkillsModal },
         { key: 'startup', label: 'Startup Ideas', icon: <IconRocket size={16} />, action: onOpenStartupIdeasModal },
         { key: 'guide', label: 'Student Guide', icon: <IconBook size={16} />, action: onOpenStudentGuide },
-        ...(onStartTour ? [{ key: 'tour', label: 'Take the tour', icon: <IconInfo size={16} />, action: onStartTour }] : []),
+        ...(onStartTour ? [{ key: 'tour', label: 'Take the tour', icon: <IconArrowRight size={16} />, action: onStartTour }] : []),
         ...(onOpenSaved ? [{ key: 'saved', label: savedLabel, icon: <IconUser size={16} />, action: onOpenSaved }] : []),
         ...(onOpenRescore ? [{ key: 'rescore', label: rescoreLabel(scoresAgeLabel), icon: <IconSparkles size={16} />, action: onOpenRescore }] : []),
         { key: 'methodology', label: 'Sources', icon: <IconInfo size={16} />, action: onShowMethodology },

@@ -7,7 +7,7 @@
  * lazy breadcrumb in worldBar.test.tsx.
  */
 
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -18,7 +18,7 @@ import {
     exploreTimeScale, landingFrame, LANDING_TIMELINE, SLOW_MIN_SAMPLES, SLOW_TIME_SCALE, useLandingStore,
 } from '../components/landing/landingStore';
 import { Scrub } from '../components/kit/TimeScrubber';
-import { JobPaletteLauncher } from '../components/JobPaletteLauncher';
+import { JobPaletteLauncher, PALETTE_TRIGGER_CLASS } from '../components/JobPaletteLauncher';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -138,12 +138,41 @@ describe('job palette', () => {
         useLandingStore.setState({ phase: 'off' });
         await mount(<JobPaletteLauncher onSelectRole={() => {}} />);
         expect(document.querySelector('[role="dialog"]')).toBeNull();
-        expect([...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Search jobs'))).toBe(true);
+        const trigger = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Search jobs'))!;
+        expect(trigger).toBeDefined();
+        // Step 5: the palette's own trigger is never shown and takes no tab stop (display: none); the dock's Search button is the way in.
+        expect(PALETTE_TRIGGER_CLASS).toBe('[&>button]:hidden');
+        expect(trigger.parentElement!.className).toBe(PALETTE_TRIGGER_CLASS);
         await act(async () => {
             window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
         });
         await act(async () => { await import('../components/JobCommandPalette'); await new Promise((r) => setTimeout(r, 50)); });
         expect(document.querySelector('[role="dialog"] input')).not.toBeNull();
+    });
+
+    it('after Cmd/Ctrl+K, closing the palette gives focus to the dock Search button (its own trigger is hidden)', async () => {
+        useLandingStore.setState({ phase: 'off' });
+        const { JobCommandPalette } = await import('../components/JobCommandPalette');
+        await mount(
+            <>
+                <button type="button" data-testid="dock-search" aria-label="Search jobs" />
+                <JobCommandPalette onSelectRole={() => {}} />
+            </>,
+        );
+        const palette = document.querySelector<HTMLElement>('[class="[&>button]:hidden"]')!;
+        expect(palette).not.toBeNull();
+        await act(async () => {
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+            await new Promise((r) => setTimeout(r, 50));
+        });
+        const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!;
+        expect(input).not.toBeNull();
+        // The palette focuses its input a moment after it opens.
+        await vi.waitFor(() => expect(document.activeElement).toBe(input));
+        await act(async () => {
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        });
+        await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector('[data-testid="dock-search"]')));
     });
 
     it('leaves the keys alone while the landing is up', async () => {

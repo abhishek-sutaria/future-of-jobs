@@ -7,14 +7,18 @@ import { onJobPaletteRequest } from '../utils/jobPalette';
 
 const JobCommandPalette = lazy(() => import('./JobCommandPalette').then((m) => ({ default: m.JobCommandPalette })));
 
-/** The palette's own trigger is for screen readers and the keyboard only: it shows while it has focus. */
-export const PALETTE_TRIGGER_CLASS = '[&>button]:sr-only [&>button:focus-visible]:not-sr-only [&>button:focus-visible]:fixed [&>button:focus-visible]:top-2 [&>button:focus-visible]:left-1/2 [&>button:focus-visible]:z-[250]';
+/**
+ * The palette's own trigger is never shown and takes no tab stop (Step 5): the dock's
+ * Search button is the one way in for a mouse, the keyboard and screen readers, and
+ * Cmd/Ctrl+K still opens it. Focus goes back to the dock's Search button on close.
+ */
+export const PALETTE_TRIGGER_CLASS = '[&>button]:hidden';
 
 /**
  * Cmd/Ctrl+K, light: the job palette (21st command palette, with motion) is a
- * chunk of its own, loaded on the first Cmd/Ctrl+K or the first press of its
- * screen-reader trigger, and it mounts already open. Until then this listens for
- * the keys and draws the same trigger. The landing is a first screen of its own:
+ * chunk of its own, loaded on the first Cmd/Ctrl+K or the first press of the
+ * dock's Search button, and it mounts already open. Until then this listens for
+ * the keys and draws the same (hidden) trigger. The landing is a first screen of its own:
  * the keys wait for the landscape, as the palette's do. The dock's Search
  * button asks for it through utils/jobPalette (it loads it the first time, and
  * opens the loaded one after that).

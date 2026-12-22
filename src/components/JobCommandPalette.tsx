@@ -11,11 +11,15 @@ import { takeJobPaletteOpener } from '../utils/jobPalette';
 /** Rows the palette shows at once: the best matches, or the largest jobs before anything is typed. */
 const PALETTE_ROWS = 40;
 
+/** Focus on close: the button that opened it, else (after Cmd/Ctrl+K) the dock's Search button, as the palette's own trigger is hidden. */
+const returnFocus = (): HTMLElement | null => takeJobPaletteOpener() ?? document.querySelector<HTMLElement>('[data-testid="dock-search"]');
+
 /**
  * Cmd/Ctrl+K: the job search in the 21st command palette. Same roles, same
  * selection (worldStore.openRole) and the old header search's own copy. Its
- * trigger is for screen readers only: the visible way in is the dock's Search
- * button (utils/jobPalette), which gets focus back when it closes.
+ * own trigger is hidden and out of the tab order: the way in is the dock's Search
+ * button (utils/jobPalette) or Cmd/Ctrl+K, and the dock's Search button gets
+ * focus back when it closes.
  * Cmd/Ctrl+S is untouched (the IU school filter, hooks/useSchoolShortcut).
  * Loaded on first use by JobPaletteLauncher, which mounts it open.
  */
@@ -52,7 +56,7 @@ export const JobCommandPalette: React.FC<{ onSelectRole: (role: RoleEntry) => vo
             enabled={enabled}
             defaultOpen={defaultOpen}
             openRequest={openRequest}
-            returnFocus={takeJobPaletteOpener}
+            returnFocus={returnFocus}
             className={PALETTE_TRIGGER_CLASS}
         />
     );

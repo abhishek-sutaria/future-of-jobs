@@ -29,6 +29,7 @@ import { pathsScreen } from './pathsScreen';
 import { displayToWorld, layerOf, stageSurfaceAt, toDisplayX, toDisplayZ, worldView } from './worldView';
 import { WORLD_LAYER } from '../../utils/stageTransition';
 import { UNSCORED_LABEL } from '../../utils/blsScores';
+import { pickLabel, type LabelHitBox } from './labelHit';
 
 /** Labels follow the view's map from the world's ground to the screen's. */
 const toScreenGround: GroundMap = (x, z) => ({ x: toDisplayX(x), z: toDisplayZ(z) });
@@ -46,8 +47,6 @@ const PEAK_HIT_RADIUS_PX = 28;
  * stands at least this share of its full height there (Iteration 2, Step 4e).
  */
 const HILL_HIT_SHARE = 0.25;
-/** A family name's tap target reaches at least this far above and below its centre (44px in all). */
-const FAMILY_HIT_HALF_HEIGHT_PX = 22;
 
 const projected = new Vector3();
 const leaderEnd = new Vector3();
@@ -347,18 +346,20 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             return { x: clientX - rect.left, y: clientY - rect.top, w: rect.width, h: rect.height };
         };
 
-        const hitLabel = (x: number, y: number): MarkerItem | null => {
+        // Family and field names take a pointer a little above and below their box (labelHit).
+        const hitLabel = (x: number, y: number, touch = false): MarkerItem | null => {
             const level = useWorldStore.getState();
-            for (const item of itemsRef.current) {
-                // Minor-group names only name their block: a click goes through to the jobs.
-                if (item.kind === 'group' || !markerOnStage(item, level)) continue;
-                const pos = placements.current.get(item.id);
-                const half = labelHalfSize.current.get(item.id);
-                if (!pos || isHiddenLabelPosition(pos) || !half) continue;
-                const halfY = item.kind === 'family' ? Math.max(half.y, FAMILY_HIT_HALF_HEIGHT_PX) : half.y;
-                if (Math.abs(x - pos[0]) <= half.x && Math.abs(y - pos[1]) <= halfY) return item;
+            function* boxes(): Generator<[MarkerItem, LabelHitBox]> {
+                for (const item of itemsRef.current) {
+                    // Minor-group names only name their block: a click goes through to the jobs.
+                    if (item.kind === 'group' || !markerOnStage(item, level)) continue;
+                    const pos = placements.current.get(item.id);
+                    const half = labelHalfSize.current.get(item.id);
+                    if (!pos || isHiddenLabelPosition(pos) || !half) continue;
+                    yield [item, { kind: item.kind, x: pos[0], y: pos[1], halfX: half.x, halfY: half.y }];
+                }
             }
-            return null;
+            return pickLabel(boxes(), x, y, touch);
         };
 
         // A peak's top, within PEAK_HIT_RADIUS_PX, or anywhere on its hill in a field.
@@ -493,7 +494,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 else world.setPathsCard(null);
                 return;
             }
-            const label = hitLabel(x, y);
+            const label = hitLabel(x, y, e.pointerType === 'touch');
             const peak = label ? null : hitPeak(x, y, w, h);
             const stage = stageRef.current;
             const g = label || peak || stage ? null : hitGround(x, y, w, h);
