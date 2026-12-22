@@ -34,17 +34,18 @@ const WorldBreadcrumb = lazy(loadBreadcrumb);
 const SHORT_BAR_MIN_WIDTH = 420;
 
 /**
- * On a short screen (a phone on its side) the header is tall only on its right,
- * where the search sits under the buttons, and the paths bar needs the height:
- * it goes under the title, stopping short of the search row. Null when there is
- * not that much room, and the bar stays under the whole header.
+ * On a short screen (a phone on its side) the paths bar needs the height: it goes
+ * under the title, stopping short of the dock's Search button, and below
+ * anything of the header above it, the dock's glass pill included (Iteration 2,
+ * Step 6: the dock is centred, so its first buttons can stand over the bar).
+ * Null when there is not that much room, and the bar stays under the whole header.
  */
 function underTitle(left: number): { top: number; width: number } | null {
     const search = document.querySelector('[data-tour="tour-search"]')?.getBoundingClientRect();
     const right = (search?.width ? search.left : 0) - 8;
     if (right - left < SHORT_BAR_MIN_WIDTH) return null;
     let bottom = 0;
-    for (const el of document.querySelectorAll('header h1, header button, header input')) {
+    for (const el of document.querySelectorAll('header h1, header button, header input, header [role="group"]')) {
         const box = el.getBoundingClientRect();
         if (box.width > 0 && box.left < right && box.right > left) bottom = Math.max(bottom, box.bottom);
     }
