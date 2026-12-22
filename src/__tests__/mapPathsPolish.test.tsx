@@ -325,6 +325,12 @@ describe('the header: planning group and Help', () => {
         // The tour's own button left the phone dock for the More drawer (coss Drawer), where its row keeps an icon.
         expect(doc.querySelector('[data-testid="more-button"]')).not.toBeNull();
         expect(readFileSync(join(__dirname, '..', 'components/MobileMoreSheet.tsx'), 'utf8')).toMatch(/label: 'Take the tour', icon: <Icon/);
+        // Step 5: the tour's icon is not Sources' "i", in the More sheet and in the Help menu.
+        const sheet = readFileSync(join(__dirname, '..', 'components/MobileMoreSheet.tsx'), 'utf8');
+        const tourIcon = sheet.match(/label: 'Take the tour', icon: <(Icon\w+)/)![1];
+        const sourcesIcon = sheet.match(/label: 'Sources', icon: <(Icon\w+)/)![1];
+        expect(tourIcon).not.toBe(sourcesIcon);
+        expect(readFileSync(join(__dirname, '..', 'components/HelpMenu.tsx'), 'utf8')).toContain(`return <${tourIcon} size={14}`);
         expect(doc.querySelector('[data-testid="help-menu-button"]')).toBeNull();
         expect(doc.querySelector('[role="group"][aria-label="Tools"] [data-testid="header-career-paths"]')).toBeNull();
     });

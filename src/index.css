@@ -728,8 +728,10 @@ canvas {
 }
 
 /* The year slider's ruler (kit TimeScrubber): a little lower in the glass card, and on a
-   short screen (a phone on its side) one slim row with no year labels under the ticks. */
+   short screen (a phone on its side) one slim row with no year labels under the ticks.
+   Its year labels are 12px, the app's smallest text (Step 5; the kit draws 11px). */
 .year-scrub .tms-ruler { height: 50px; margin-top: 0; }
+.year-scrub .tms-hour { font-size: 12px; }
 @media (max-height: 480px) {
   .year-scrub .tms-ruler { height: 26px; }
   .year-scrub .tms-hour { display: none; }

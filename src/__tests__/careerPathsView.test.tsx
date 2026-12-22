@@ -485,12 +485,12 @@ describe('opening and closing', () => {
             const b = doc.querySelector('[data-testid="header-career-paths"]')!;
             expect(b, isPhone ? 'phone' : 'desktop').not.toBeNull();
             expect(b.getAttribute('aria-label')).toBe('Career Paths');
-            // Label beside the icon from 1280px up (iteration 2's one-row dock), the icon alone (named by aria-label) below.
+            // Label beside the icon from 1024px up (iteration 2's one-row dock; Step 5 brought it down from 1280px), the icon alone (named by aria-label) below.
             expect(b.querySelector('svg')).not.toBeNull();
             // On desktop it is a Button Group item (revamp Step 2), which wraps its content in a span: the label is the innermost one.
             const label = [...b.querySelectorAll('span')].find((s) => s.children.length === 0)!;
             expect(label.textContent).toBe('Career Paths');
-            expect(label.className).toBe('hidden min-[1280px]:inline');
+            expect(label.className).toBe('hidden lg:inline');
         }
         phone = false;
         await act(async () => root.render(<Header {...props} />));
