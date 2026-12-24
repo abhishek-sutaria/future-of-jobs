@@ -1,0 +1,99 @@
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+html[data-scene] body,
+html[data-scene] #root {
+  background: #0b0d12;
+  color: #f4f1ea;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.stage-scene { min-height: 100%; background: #0b0d12; }
+
+/* The app shell locks the page. The library is a long list, so this scene scrolls. */
+html[data-scene='library'],
+html[data-scene='library'] body,
+html[data-scene='library'] #root,
+html[data-scene='library'] .stage-scene {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+
+.specimen {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+
+.specimen-card {
+  width: min(720px, 100%);
+  padding: 22px;
+  border-radius: 18px;
+  background: rgba(16, 18, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.library { padding: 22px; display: grid; gap: 18px; width: 100%; max-width: 100%; min-width: 0; }
+.library section { border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 18px; background: #10131b; min-width: 0; max-width: 100%; overflow-x: auto; }
+.library h2 { margin: 0 0 8px; font-size: 18px; }
+.library .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.gallery-note { color: #b7c0ce; font-size: 13px; line-height: 1.45; }
+.library { --vz-ink: #f4f1ea; --vz-text3: #c5cdd8; --vz-muted: #b7c0ce; --vz-track: rgba(255,255,255,0.08); --vz-axis: #d5dbe4; --color-primary: #f3efe6; --primary: #f3efe6; }
+.library main { min-height: 0 !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+.library .text-primary { color: #f3efe6; }
+.library .bg-primary { background-color: #f3efe6; }
+.library .bg-primary\/10 { background-color: rgba(243, 239, 230, 0.12); }
+.library .text-muted-foreground { color: #c5cdd8; }
+.library .text-primary-foreground { color: #16130f; }
+.library .bg-primary-foreground { background-color: #16130f; }
+
+.stage-reopen {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #161922;
+  color: #f4f1ea;
+}
+
+html[data-theme='polished'] {
+  --primary: #f3efe6;
+  --muted: #1b2030;
+  --muted-foreground: #b7c0ce;
+  --destructive: #f0a3a3;
+  --border: rgba(255, 255, 255, 0.12);
+  --background: #10131b;
+  --popover: #141824;
+  --radius-lg: 14px;
+}
+
+html[data-theme='polished'] .specimen-card,
+html[data-theme='polished'] [role='dialog'] > div:last-child {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@keyframes shimmer-slide {
+  to { transform: translate(calc(100cqw - 100%), 0); }
+}
+@keyframes spin-around {
+  0% { transform: translateZ(0) rotate(0); }
+  15%, 35% { transform: translateZ(0) rotate(90deg); }
+  65%, 85% { transform: translateZ(0) rotate(270deg); }
+  100% { transform: translateZ(0) rotate(360deg); }
+}
+.animate-shimmer-slide { animation: shimmer-slide var(--speed, 3s) ease-in-out infinite alternate; }
+.animate-spin-around { animation: spin-around calc(var(--speed, 3s) * 2) infinite linear; }
