@@ -24,6 +24,13 @@
  *   surface), and its sticky group labels the ground at 90%.
  * - Iteration 2, for the dock's Search button: `openRequest` (each new number opens the palette) and `returnFocus`
  *   (where focus goes when it closes, instead of its own trigger; the trigger when it returns null).
+ * - Ray fixes 1, Escape: heard on the window (capture phase) while the palette is open, so it closes the palette wherever focus
+ *   is, and nothing under the palette sees the key; the published version heard it only with focus inside the dialog. The dialog
+ *   carries the app's `data-foj-window` mark, as ui/Modal does. A press inside the dialog no longer takes focus from the input.
+ *   Keys pressed while an input method is composing text are left to it.
+ * - Ray fixes 1, the "Esc" hint is a button ("Close search", same look, 24px, 44px on touch). Tab goes between it and the input.
+ * - Ray fixes 1: Cmd/Ctrl+K pressed again closes the palette the way Escape does (focus goes back), and closing it straight
+ *   after opening cancels the delayed focus of the input.
  */
 /* ---- source file: src/components/ui/command-palette.tsx ---- */
 "use client"
@@ -68,6 +75,9 @@ export interface CommandPaletteProps {
   returnFocus?: () => HTMLElement | null
 }
 
+/** FOJ: the key belongs to an input method composing text (Safari reports the last one as key code 229 only). */
+const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229
+
 const AMBER = color.accent.ink
 const GRADIENT = `linear-gradient(120deg,${AMBER},${color.accent.base})`
 
@@ -105,6 +115,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   const [pressed, setPressed] = React.useState<string | null>(null)
   const trigger = React.useRef<HTMLButtonElement>(null)
   const input = React.useRef<HTMLInputElement>(null)
+  const escButton = React.useRef<HTMLButtonElement>(null)
   const listRef = React.useRef<HTMLUListElement>(null)
 
   const results = React.useMemo(() => {
@@ -130,23 +141,37 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   React.useEffect(() => { if (openRequest) setOpen(true) }, [openRequest])
   React.useEffect(() => {
     if (!enabled) return
-    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o) } }
+    const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (open) close(); else setOpen(true) } }
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h)
-  }, [enabled])
-  React.useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 30) }, [open])
+  }, [enabled, open, close])
+  React.useEffect(() => { if (!open) return; const t = setTimeout(() => input.current?.focus(), 30); return () => clearTimeout(t) }, [open])
+  // FOJ: Escape closes the palette wherever focus is, and only the palette.
+  React.useEffect(() => {
+    if (!open) return
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.stopImmediatePropagation()
+      if (composing(e)) return
+      e.preventDefault()
+      close()
+    }
+    window.addEventListener("keydown", h, true); return () => window.removeEventListener("keydown", h, true)
+  }, [open, close])
   React.useEffect(() => { setActive(0) }, [q])
   React.useEffect(() => { listRef.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" }) }, [active])
 
   const run = (it?: CommandItem) => { if (!it) return; it.onSelect?.(); close() }
   const onKey = (e: React.KeyboardEvent) => {
+    if (composing(e.nativeEvent)) return
+    // The Esc button's own press.
+    if (e.target === escButton.current && (e.key === "Enter" || e.key === " ")) return
     const n = flat.length
     const flash = (k: string) => { setPressed(k); setTimeout(() => setPressed(null), 140) }
     if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % Math.max(1, n)); flash("down") }
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a - 1 + n) % Math.max(1, n)); flash("up") }
     else if (e.key === "Home") { e.preventDefault(); setActive(0) } else if (e.key === "End") { e.preventDefault(); setActive(Math.max(0, n - 1)) }
     else if (e.key === "Enter") { e.preventDefault(); flash("enter"); run(cur?.it) }
-    else if (e.key === "Escape") { e.preventDefault(); close() }
-    else if (e.key === "Tab") { e.preventDefault(); input.current?.focus() }
+    else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === input.current ? escButton : input).current?.focus() }
   }
 
   // light that follows the cursor and a slight tilt on the preview
@@ -168,7 +193,8 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
         {open && (
           <motion.div className="fixed inset-0 z-[250] grid place-items-start justify-items-center px-4 pt-[9vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             <motion.div aria-hidden onClick={close} className="absolute inset-0 bg-ground/70 backdrop-blur-md" />
-            <motion.div role="dialog" aria-modal="true" aria-label="Command palette" onKeyDown={onKey}
+            <motion.div role="dialog" aria-modal="true" aria-label="Command palette" data-foj-window="" onKeyDown={onKey}
+              onMouseDown={(e) => { if (e.target !== input.current) e.preventDefault() }}
               onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); px.set(e.clientX - b.left); py.set(e.clientY - b.top) }}
               initial={{ opacity: 0, scale: reduce ? 1 : 0.9, y: reduce ? 0 : -24, rotateX: reduce ? 0 : 12 }} animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, scale: reduce ? 1 : 0.96, y: reduce ? 0 : -10 }}
               transition={reduce ? { duration: 0.1 } : { type: "spring", stiffness: 380, damping: 26 }} style={{ transformPerspective: 1000 }}
@@ -179,7 +205,10 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
                 <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-activedescendant={cur ? `${uid}-o-${cur.it.id}` : undefined} aria-label={inputLabel}
                   value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" spellCheck={false}
                   className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
-                <kbd className="rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">Esc</kbd>
+                <button ref={escButton} type="button" onClick={close} aria-label="Close search"
+                  className="grid min-h-6 min-w-6 shrink-0 cursor-pointer place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink pointer-coarse:-mx-[5px] pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+                  <kbd className="rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">Esc</kbd>
+                </button>
                 <motion.span aria-hidden className="absolute bottom-0 left-0 h-0.5" style={{ background: GRADIENT }} animate={{ width: q ? ["0%", "100%"] : "0%", opacity: q ? 1 : 0 }} transition={{ duration: 0.6 }} key={q.length} />
               </div>
 
