@@ -30,6 +30,7 @@ import { displayToWorld, layerOf, stageSurfaceAt, toDisplayX, toDisplayZ, worldV
 import { WORLD_LAYER } from '../../utils/stageTransition';
 import { UNSCORED_LABEL } from '../../utils/blsScores';
 import { pickLabel, type LabelHitBox } from './labelHit';
+import { createLabelPress } from './labelPress';
 
 /** Labels follow the view's map from the world's ground to the screen's. */
 const toScreenGround: GroundMap = (x, z) => ({ x: toDisplayX(x), z: toDisplayZ(z) });
@@ -337,9 +338,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     // Canvas-level input: hover, tap and click.
     useEffect(() => {
         const el = gl.domElement;
-        let downX = 0;
-        let downY = 0;
-        let downT = 0;
+        const press = createLabelPress<MarkerItem>();
 
         const local = (clientX: number, clientY: number) => {
             const rect = el.getBoundingClientRect();
@@ -476,14 +475,14 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
 
         const onDown = (e: PointerEvent) => {
             if (e.button !== 0) return;
-            downX = e.clientX;
-            downY = e.clientY;
-            downT = performance.now();
+            const { x, y } = local(e.clientX, e.clientY);
+            press.down(e.clientX, e.clientY, performance.now(), hitLabel(x, y, e.pointerType === 'touch'));
         };
 
         const onUp = (e: PointerEvent) => {
             if (e.button !== 0) return;
-            if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 10 || performance.now() - downT >= 500) return;
+            const pressed = press.up(e.clientX, e.clientY, performance.now());
+            if (!pressed) return;
             const { x, y, w, h } = local(e.clientX, e.clientY);
             const world = useWorldStore.getState();
             // Paths mode: a click opens a target's card or, on empty map, closes it. Never the level.
@@ -494,7 +493,9 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
                 else world.setPathsCard(null);
                 return;
             }
-            const label = hitLabel(x, y, e.pointerType === 'touch');
+            // With a mouse, the label the press began on: the press ends the hover, so a
+            // hovered card has shrunk by now. Touch has no hover: as drawn on release.
+            const label = e.pointerType === 'touch' ? hitLabel(x, y, true) : pressed.label;
             const peak = label ? null : hitPeak(x, y, w, h);
             const stage = stageRef.current;
             const g = label || peak || stage ? null : hitGround(x, y, w, h);
@@ -591,13 +592,22 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             el.style.cursor = '';
         };
 
-        el.addEventListener('pointerdown', onDown);
+        // A press belongs to the level it began at.
+        const unsubscribe = useWorldStore.subscribe((s, was) => {
+            if (s.focusedFamily !== was.focusedFamily || s.focusedContinent !== was.focusedContinent) press.drop();
+        });
+
+        // Capture: before OrbitControls' own pointerdown, which ends the hover.
+        el.addEventListener('pointerdown', onDown, true);
         el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', press.drop);
         el.addEventListener('pointermove', onMove);
         el.addEventListener('pointerleave', onLeave);
         return () => {
-            el.removeEventListener('pointerdown', onDown);
+            unsubscribe();
+            el.removeEventListener('pointerdown', onDown, true);
             el.removeEventListener('pointerup', onUp);
+            el.removeEventListener('pointercancel', press.drop);
             el.removeEventListener('pointermove', onMove);
             el.removeEventListener('pointerleave', onLeave);
             el.style.cursor = '';

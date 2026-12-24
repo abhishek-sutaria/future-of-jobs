@@ -4,6 +4,7 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import GradualBlur from '../kit/GradualBlur';
 import { getKit, usePrefetchKit } from '../kitChunk';
 import { windowOpen } from '../ui/windowOpen';
+import { usePanelFocus } from './usePanelFocus';
 
 const GlassSurface = lazy(() => import('../kit/GlassSurface'));
 
@@ -16,9 +17,8 @@ interface PanelShellProps {
     padClass: string;
     /** Classes of the panel (width, max height). */
     panelClass: string;
-    /** Accessible name; with `dialog`, the desktop panel is a labelled dialog (the occupation panel already is). */
+    /** The dialog's accessible name. */
     label: string;
-    dialog?: boolean;
     /**
      * True while a window opened from the panel is on top (Roadmap, Scenario,
      * Defend / Build): taps and Escape in it must not close the drawer under it.
@@ -33,9 +33,10 @@ interface PanelShellProps {
  * a dimmed map. Phone: coss's Drawer from the lazy kit chunk, with two snap
  * points; it is chosen when the panel opens, so a panel opened before the chunk
  * has loaded (and every panel in tests) keeps the full-screen glass panel.
- * Content, controls and Escape are the caller's in every case.
+ * Content, controls and Escape are the caller's in every case; the glass panel
+ * keeps keyboard focus inside itself (usePanelFocus), the drawer has its own.
  */
-export function PanelShell({ onClose, padClass, panelClass, label, dialog = false, nestedOpen = false, children }: PanelShellProps) {
+export function PanelShell({ onClose, padClass, panelClass, label, nestedOpen = false, children }: PanelShellProps) {
     usePrefetchKit();
     const isMobile = useIsMobile();
     const [drawerKit] = useState(() => (isMobile ? getKit() : null));
@@ -79,6 +80,12 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
         );
     }
 
+    return <GlassPanel onClose={onClose} padClass={padClass} panelClass={panelClass} label={label}>{children}</GlassPanel>;
+}
+
+function GlassPanel({ onClose, padClass, panelClass, label, children }: Omit<PanelShellProps, 'nestedOpen'>) {
+    const ref = useRef<HTMLDivElement>(null);
+    usePanelFocus(ref, label);
     return (
         <div className={`absolute inset-0 flex items-center justify-center pointer-events-none ${padClass}`} style={{ zIndex: Z.detailPanel }}>
             {/* Backdrop — dims and blurs the terrain/header/legend behind the
@@ -87,8 +94,12 @@ export function PanelShell({ onClose, padClass, panelClass, label, dialog = fals
                 other modal in the app. */}
             <div className="absolute inset-0 bg-ground/70 backdrop-blur-sm pointer-events-auto" onClick={onClose} aria-hidden="true" />
             <div
-                {...(dialog ? { role: 'dialog', 'aria-modal': true, 'aria-label': label } : {})}
-                className={`relative isolate rounded-panel border border-glass-edge-strong shadow-glass w-full h-auto flex flex-col pointer-events-auto overflow-hidden ${panelClass}`}
+                ref={ref}
+                role="dialog"
+                aria-modal="true"
+                aria-label={label}
+                tabIndex={-1}
+                className={`relative isolate outline-none rounded-panel border border-glass-edge-strong shadow-glass w-full h-auto flex flex-col pointer-events-auto overflow-hidden ${panelClass}`}
             >
                 <Suspense fallback={<div className="absolute inset-0 -z-10 bg-surface-panel" aria-hidden="true" />}>
                     <GlassSurface
