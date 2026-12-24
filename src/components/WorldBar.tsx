@@ -21,6 +21,7 @@ import GlideSelect, { type GlideSelectOption } from './kit/GlideSelect';
 import { barRight, CHROME_BUTTON } from './worldBarFit';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ResetViewButton } from './ResetViewButton';
+import { windowOpen } from './ui/windowOpen';
 
 /**
  * The breadcrumb (beUI, on motion) shows only inside a family or field, so it is
@@ -188,8 +189,8 @@ export const WorldBar: React.FC = () => {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || e.repeat) return;
-            // The header's Help menu closes itself on Esc; nothing underneath sees the key.
-            if (document.querySelector('[data-help-menu]')) return;
+            // The header's Help menu closes itself on Esc, and so does a window or the job search; nothing underneath sees the key.
+            if (document.querySelector('[data-help-menu]') || windowOpen()) return;
             const main = useStore.getState();
             const world = useWorldStore.getState();
             // Paths mode: Esc closes its card, then leaves it. Nothing underneath sees the key.

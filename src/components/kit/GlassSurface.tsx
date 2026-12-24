@@ -20,6 +20,9 @@
  *   takes the SVG glass's fill (black at backgroundOpacity) instead of the lighter frost, so the drawer reads as in Chrome.
  * - Dark-side glass fill (Iteration 2, Step 4c): black at `backgroundOpacity` -> the FOJ ground navy (`--color-ground`) at the same
  *   opacity, so the job panel's glass is the same dark, slightly blue colour as every other window.
+ * - Firefox (Ray fixes 1): the automatic choice never picks the "mirror" renderer in any browser. It was still picked where
+ *   the browser is neither Chromium nor WebKit, and doubled the job panel's text there as it had in Safari. Those browsers
+ *   take the frosted glass, with the same dark fill as WebKit. Only an explicit renderer="mirror" gets the mirror.
  * - Everything else (SVG / WebGL / mirror renderers, defaults) unchanged. Its `light-dark()` colours resolve to their dark side because the page is `color-scheme: dark`.
  */
 'use client';
@@ -1469,9 +1472,7 @@ const GlassSurface = ({
           ? 'mirror'
           : engine.backdrop && renderer !== 'mirror'
             ? 'svg'
-            : canMirror && !engine.webkit
-              ? 'mirror'
-              : 'frosted';
+            : 'frosted';
   const webgl = mode === 'webgl';
   const mirror = mode === 'mirror';
   const refractive = mode === 'svg';
@@ -1831,8 +1832,8 @@ const GlassSurface = ({
             boxShadow: SVG_SHADOW
           }
         : {
-            // FOJ: in WebKit the frosted glass keeps the SVG glass's own fill, so panels read as dark as in Chrome.
-            background: engine?.webkit && blurSupported
+            // FOJ: where the SVG glass cannot draw (WebKit, Firefox) the frosted glass keeps its fill, so panels read as dark as in Chrome.
+            background: engine && !engine.backdrop && blurSupported
               ? `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), color-mix(in srgb, var(--color-ground) ${backgroundOpacity * 100}%, transparent))`
               : frost,
             WebkitBackdropFilter: fallbackFilter,

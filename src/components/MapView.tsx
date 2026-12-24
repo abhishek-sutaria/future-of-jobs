@@ -82,18 +82,46 @@ const StateLabels: React.FC<{
     );
 };
 
+/** The mouse and touch handlers of one state, shared by its shape and its circle's hit area. */
+type StateHandlers = (name: string) => Pick<React.SVGProps<SVGElement>, 'onMouseEnter' | 'onMouseMove' | 'onMouseLeave' | 'onPointerUp'>;
+
+/**
+ * The circles' hit areas, drawn UNDER the states (the circles you see sit on top
+ * and take no pointer): over land the state under the pointer answers, and where a
+ * circle hangs over water that circle's own state does.
+ */
+const CircleHitAreas: React.FC<{
+    markers: ReadonlyArray<[string, StateAggregate]>;
+    circleUnit: number;
+    handlers: StateHandlers;
+}> = ({ markers, circleUnit, handlers }) => {
+    const { projection } = useMapContext();
+    return (
+        <>
+            {markers.map(([name, data]) => {
+                const xy = projection(data.coordinates);
+                return xy && (
+                    <circle
+                        key={name}
+                        data-state-hit={name}
+                        cx={xy[0]}
+                        cy={xy[1]}
+                        r={circleRadius(data.totalEmployment) * circleUnit}
+                        fill="transparent"
+                        style={{ cursor: 'pointer' }}
+                        {...handlers(name)}
+                    />
+                );
+            })}
+        </>
+    );
+};
+
+/** Which state the card is for, and where. Its numbers are read when it draws, so rows that arrive while it is open show. */
 interface TooltipState {
     x: number;
     y: number;
     name: string;
-    totalEmployment: number;
-    bySoc: Array<{
-        soc: string;
-        titles: string[];
-        employment: number;
-        lq: number | null;
-    }>;
-    hasData: boolean;
 }
 
 export const MapView: React.FC = () => {
@@ -106,6 +134,8 @@ export const MapView: React.FC = () => {
     // The last card shown, so the Warm Tooltip can fade it out after the pointer leaves.
     const lastTooltip = useRef<TooltipState | null>(null);
     if (tooltip) lastTooltip.current = tooltip;
+    // Escape hid the card: it stays hidden until the pointer enters a state again.
+    const dismissed = useRef(false);
     useEffect(() => { void loadHoverCard(); }, []);
     // How many screen pixels one map unit is, from the size the svg is drawn at.
     const [frame, setFrame] = useState<HTMLDivElement | null>(null);
@@ -180,42 +210,21 @@ export const MapView: React.FC = () => {
         []
     );
 
-    const showStateInfo = useCallback(
-        (clientX: number, clientY: number, stateName: string) => {
-            const data = stateData[stateName];
-            setTooltip({
-                x: clientX,
-                y: clientY,
-                name: stateName,
-                totalEmployment: data?.totalEmployment ?? 0,
-                bySoc: data?.bySoc ?? [],
-                hasData: !!data,
-            });
-        },
-        [stateData],
-    );
-
-    const handleStateEnter = useCallback(
-        (e: React.MouseEvent, stateName: string) => {
-            showStateInfo(e.clientX, e.clientY, stateName);
-        },
-        [showStateInfo],
-    );
-
-    const handleStateMove = useCallback((e: React.MouseEvent) => {
-        setTooltip((t) => (t ? { ...t, x: e.clientX, y: e.clientY } : null));
+    const showStateInfo = useCallback((e: React.MouseEvent, name: string) => {
+        dismissed.current = false;
+        setTooltip({ x: e.clientX, y: e.clientY, name });
     }, []);
 
-    const handleStateLeave = useCallback(() => setTooltip(null), []);
-
-    const handleStatePointerUp = useCallback(
-        (e: React.PointerEvent, stateName: string) => {
+    const stateHandlers = useCallback<StateHandlers>((name) => ({
+        onMouseEnter: (e) => showStateInfo(e, name),
+        // Moving inside a state also brings back a card the window's blur cleared.
+        onMouseMove: (e) => { if (!dismissed.current) showStateInfo(e, name); },
+        onMouseLeave: () => setTooltip(null),
+        onPointerUp: (e) => {
             // Touch / pen: mouseenter often never fires on mobile Chrome.
-            if (e.pointerType === 'mouse') return;
-            showStateInfo(e.clientX, e.clientY, stateName);
+            if (e.pointerType !== 'mouse') showStateInfo(e, name);
         },
-        [showStateInfo],
-    );
+    }), [showStateInfo]);
 
     // Clear stuck tooltip: blur/visibility (mouseleave can drop mid-hover),
     // Escape, and any pointer on the map that is not a state Geography
@@ -223,7 +232,9 @@ export const MapView: React.FC = () => {
     useEffect(() => {
         const clear = () => setTooltip(null);
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') clear();
+            if (e.key !== 'Escape') return;
+            dismissed.current = true;
+            clear();
         };
         window.addEventListener('blur', clear);
         document.addEventListener('visibilitychange', clear);
@@ -236,10 +247,10 @@ export const MapView: React.FC = () => {
     }, []);
 
     const handleMapBackgroundPointerDown = useCallback((e: React.PointerEvent) => {
-        // State Geographies are <path>; anything else (ocean, markers, chrome)
-        // dismisses a sticky touch tooltip.
+        // State Geographies are <path>, a circle over water its state's hit area;
+        // anything else (ocean, chrome) dismisses a sticky touch tooltip.
         const el = e.target as Element | null;
-        if (el?.tagName === 'path') return;
+        if (el?.tagName === 'path' || el?.hasAttribute('data-state-hit')) return;
         setTooltip(null);
     }, []);
 
@@ -343,6 +354,7 @@ export const MapView: React.FC = () => {
                     minZoom={0.8}
                     maxZoom={10}
                 >
+                    <CircleHitAreas markers={regionMarkers} circleUnit={fit.unit} handlers={stateHandlers} />
                     <Geographies geography={GEO_URL}>
                         {({ geographies }) =>
                             geographies.map((geo) => {
@@ -364,17 +376,14 @@ export const MapView: React.FC = () => {
                                             hover: { fill: color.map.hover, outline: 'none', cursor: 'pointer' },
                                             pressed: { outline: 'none' },
                                         }}
-                                        onMouseEnter={(e) => handleStateEnter(e, stateName)}
-                                        onMouseMove={handleStateMove}
-                                        onMouseLeave={handleStateLeave}
-                                        onPointerUp={(e) => handleStatePointerUp(e, stateName)}
+                                        {...stateHandlers(stateName)}
                                     />
                                 );
                             })
                         }
                     </Geographies>
 
-                    {/* Circle markers for top MARKER_CAP states */}
+                    {/* Circle markers for top MARKER_CAP states. They take no pointer (CircleHitAreas). */}
                     {regionMarkers.map(([name, data]) => (
                         <Marker key={name} coordinates={data.coordinates}>
                             <circle
@@ -382,6 +391,7 @@ export const MapView: React.FC = () => {
                                 fill={color.map.marker}
                                 stroke={color.map.markerEdge}
                                 strokeWidth={0.8}
+                                pointerEvents="none"
                             />
                         </Marker>
                     ))}
@@ -401,7 +411,7 @@ export const MapView: React.FC = () => {
                         y={lastTooltip.current.y}
                         itemKey={lastTooltip.current.name}
                     >
-                        <StateCard tooltip={lastTooltip.current} pending={pending} />
+                        <StateCard name={lastTooltip.current.name} data={stateData[lastTooltip.current.name]} pending={pending} />
                     </MapHoverCard>
                 </Suspense>
             )}
@@ -410,23 +420,23 @@ export const MapView: React.FC = () => {
 };
 
 /** What the hover card says about one state (unchanged text; the Warm Tooltip draws the box). */
-function StateCard({ tooltip, pending }: { tooltip: TooltipState; pending: boolean }) {
+function StateCard({ name, data, pending }: { name: string; data: StateAggregate | undefined; pending: boolean }) {
     return (
         <div className="w-60 whitespace-normal text-left font-normal leading-normal py-1" data-testid="state-card">
             <div className="flex justify-between items-baseline border-b border-white/[0.06] pb-2 mb-2">
-                <span className="text-white text-xs font-bold truncate">{tooltip.name}</span>
-                {tooltip.hasData ? (
+                <span className="text-white text-xs font-bold truncate">{name}</span>
+                {data ? (
                     <span className="text-cyan-400 text-xs font-mono ml-2 shrink-0">
-                        {tooltip.totalEmployment.toLocaleString()}
+                        {data.totalEmployment.toLocaleString()}
                     </span>
                 ) : (
                     <span className="text-gray-400 text-xs ml-2 shrink-0">no data</span>
                 )}
             </div>
 
-            {tooltip.hasData ? (
+            {data ? (
                 <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-                    <TooltipRows bySoc={tooltip.bySoc} />
+                    <TooltipRows bySoc={data.bySoc} />
                     <p className="text-xs text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
                         BLS OEWS May 2025 · TOT_EMP by SOC
                     </p>
