@@ -419,7 +419,10 @@ export const MapView: React.FC = () => {
     );
 };
 
-/** What the hover card says about one state (unchanged text; the Warm Tooltip draws the box). */
+/** Jobs the state card lists. It takes no pointer, so it cannot scroll: the rest are a count. */
+const CARD_ROWS = 4;
+
+/** What the hover card says about one state (the Warm Tooltip draws the box). */
 function StateCard({ name, data, pending }: { name: string; data: StateAggregate | undefined; pending: boolean }) {
     return (
         <div className="w-60 whitespace-normal text-left font-normal leading-normal py-1" data-testid="state-card">
@@ -435,8 +438,13 @@ function StateCard({ name, data, pending }: { name: string; data: StateAggregate
             </div>
 
             {data ? (
-                <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                <div className="space-y-2">
                     <TooltipRows bySoc={data.bySoc} />
+                    {data.bySoc.length > CARD_ROWS && (
+                        <p className="text-xs text-gray-400" data-testid="state-card-more">
+                            +{(data.bySoc.length - CARD_ROWS).toLocaleString()} more {data.bySoc.length - CARD_ROWS === 1 ? 'job' : 'jobs'}
+                        </p>
+                    )}
                     <p className="text-xs text-gray-400 border-t border-white/[0.04] pt-1.5 mt-1.5">
                         BLS OEWS May 2025 · TOT_EMP by SOC
                     </p>
@@ -451,14 +459,13 @@ function StateCard({ name, data, pending }: { name: string; data: StateAggregate
 }
 
 /**
- * The tooltip's per-occupation rows. Memoised on the state's bySoc list, so
- * following the cursor (which only moves the box) does not re-render a list
- * that can hold hundreds of jobs when a whole field or the world is shown.
+ * The tooltip's per-occupation rows, the state's largest jobs. Memoised on its
+ * bySoc list, so following the cursor (which only moves the box) does not re-render them.
  */
 const TooltipRows = React.memo(function TooltipRows({ bySoc }: { bySoc: StateAggregate['bySoc'] }) {
     return (
         <>
-            {bySoc.map((entry) => (
+            {bySoc.slice(0, CARD_ROWS).map((entry) => (
                 <div key={entry.soc} className="space-y-0.5">
                     <div className="flex justify-between items-baseline">
                         <span className="text-xs text-gray-300 truncate max-w-[140px]">

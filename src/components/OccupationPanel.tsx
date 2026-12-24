@@ -47,7 +47,6 @@ export const OccupationPanel: React.FC<{ soc: string; onClose: () => void }> = (
     return (
         <PanelShell
             onClose={onClose}
-            dialog
             label={occupation?.title ?? 'Occupation'}
             padClass="[--pad:0.5rem] md:[--pad:2rem] safe-pad"
             panelClass="max-w-5xl max-h-[calc(92vh-var(--safe-top)-var(--safe-bottom))]"
