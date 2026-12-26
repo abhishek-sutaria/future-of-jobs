@@ -1,27 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { IconArrowRight, IconBook, IconSparkles } from './ui/Icons';
+import { IconArrowRight, IconAward, IconBook, IconSparkles } from './ui/Icons';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from './kit/Menu';
 import { HELP_BUTTON, HelpButtonFace } from './helpButton';
 import { rescoreLabel } from '../utils/scoreDates';
 
 /**
- * The header's one Help button: a small menu with the Student Guide and the
- * guided tour (desktop and tablet). Iteration 2: the header's AI Scores badge is
- * gone, so re-scoring with your own key and the scores' months are the menu's
- * last item here (the More sheet's "Re-score AI" row, word for word). The
+ * The header's one Help button: a small menu with the Student Guide, the
+ * guided tour, re-scoring and About (desktop and tablet). Iteration 2: the header's AI Scores badge is
+ * gone, so re-scoring with your own key and the scores' months are an item
+ * here (the More sheet's "Re-score AI" row, word for word). The old
  * "AI & Future of Work" window is gone (Step 3): the slider caption, the legend,
- * the tour and the guide already say all it said.
+ * the tour and the guide already say all it said. About, always the last item,
+ * opens AboutModal: the co-inventors and the copyright line.
  */
 export const HELP_ITEMS = [
     { id: 'guide', label: 'Student Guide', hint: 'Printable reference' },
     { id: 'tour', label: 'Take the tour', hint: 'A quick walk through the map' },
 ] as const;
 
-type HelpItemId = (typeof HELP_ITEMS)[number]['id'] | 'rescore';
+type HelpItemId = (typeof HELP_ITEMS)[number]['id'] | 'rescore' | 'about';
 
 export interface HelpMenuProps {
     onOpenStudentGuide: () => void;
     onStartTour: () => void;
+    onOpenAbout: () => void;
     /** Re-score with your own key (RescoreConfirmModal); absent while scores are missing or a re-score runs. */
     onOpenRescore?: () => void;
     /** The published scores' months, as the More sheet shows them. */
@@ -36,7 +38,7 @@ export interface HelpMenuProps {
  * End, typeahead, Esc (focus back to the button) and outside clicks. The guide
  * and tour items, test ids and tour target are as before.
  */
-export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartTour, onOpenRescore, scoresAgeLabel, buttonClassName, defaultOpen = false }) => {
+export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartTour, onOpenAbout, onOpenRescore, scoresAgeLabel, buttonClassName, defaultOpen = false }) => {
     const [open, setOpen] = useState(defaultOpen);
 
     // Open: the first item takes focus, however it was opened (a menu is a one-stop widget for a keyboard).
@@ -58,16 +60,19 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
     const choose = (id: HelpItemId) => {
         if (id === 'guide') onOpenStudentGuide();
         else if (id === 'rescore') onOpenRescore?.();
+        else if (id === 'about') onOpenAbout();
         else onStartTour();
     };
     const items: { id: HelpItemId; label: string; hint?: string }[] = [
         ...HELP_ITEMS,
         ...(onOpenRescore ? [{ id: 'rescore' as const, label: rescoreLabel(scoresAgeLabel) }] : []),
+        { id: 'about', label: 'About' },
     ];
     const icon = (id: HelpItemId) => {
         const cls = 'mt-0.5 shrink-0';
         if (id === 'guide') return <IconBook size={14} className={cls} aria-hidden="true" />;
         if (id === 'rescore') return <IconSparkles size={14} className={cls} aria-hidden="true" />;
+        if (id === 'about') return <IconAward size={14} className={cls} aria-hidden="true" />;
         // The tour's own arrow, apart from Sources' "i" (Step 5).
         return <IconArrowRight size={14} className={cls} aria-hidden="true" />;
     };
@@ -87,8 +92,8 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({ onOpenStudentGuide, onStartT
                 onKeyDown={(e) => {
                     if (e.key === 'Escape') e.stopPropagation();
                 }}
-                // The arrow keys always wrap and Home / End jump, over exactly these three
-                // items, and Tab leaves the menu closed (as the old menu did).
+                // The arrow keys always wrap and Home / End jump, over every item
+                // drawn (four, or three without Re-score), and Tab leaves the menu closed (as the old menu did).
                 onKeyDownCapture={(e) => {
                     if (e.key === 'Tab') {
                         setOpen(false);

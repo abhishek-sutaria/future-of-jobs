@@ -187,6 +187,7 @@ describe('header actions', () => {
                 onStartTour={() => {}}
                 onOpenStudentGuide={() => {}}
                 onOpenHealthCheck={() => {}}
+                onOpenAbout={() => {}}
                 onShowMethodology={() => {}}
                 onOpenIntro={() => { calls.intro++; }}
             />,

@@ -115,7 +115,7 @@ describe('phone chrome', () => {
 });
 
 describe('one header in every view', () => {
-    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {}, onOpenAbout: () => {} };
     const header = async (view: 'globe' | 'map' | 'tasks') => {
         const { Header } = await import('../components/Header');
         useStore.setState({ mapView: view });

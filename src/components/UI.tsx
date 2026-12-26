@@ -5,6 +5,7 @@ import { SkillsModal } from './SkillsModal';
 import { useUserStore } from '../userStore';
 import { StartupIdeasModal } from './StartupIdeasModal';
 import { MethodologyModal } from './MethodologyModal';
+import { AboutModal } from './AboutModal';
 import { HealthCheckModal } from './Modals/HealthCheckModal';
 import { MAP_SIDEBAR } from '../config/constants';
 import RoleSelector from './RoleSelector';
@@ -68,6 +69,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
     const [showSkillsModal, setShowSkillsModal] = useState(false);
     const [showStartupIdeasModal, setShowStartupIdeasModal] = useState(false);
     const [showMethodologyModal, setShowMethodologyModal] = useState(false);
+    const [showAbout, setShowAbout] = useState(false);
     const [showStudentGuide, setShowStudentGuide] = useState(false);
     const [showHealthCheck, setShowHealthCheck] = useState(false);
     const [tourActive, setTourActive] = useState(false);
@@ -195,6 +197,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
             style={{ opacity: landingOpen ? 0 : 1, visibility: landingOpen ? 'hidden' : 'visible', transition: 'opacity 600ms var(--ease-foj)' }}
         >
             <MethodologyModal isOpen={showMethodologyModal} onClose={() => setShowMethodologyModal(false)} />
+            <AboutModal isOpen={showAbout} onClose={() => setShowAbout(false)} />
             {showStudentGuide && (
                 <ErrorBoundary fallback={<></>}>
                     <React.Suspense fallback={null}>
@@ -212,6 +215,7 @@ export const UI: React.FC<UIProps> = ({ dashboardOpen, landingOpen = false }) =>
                 onOpenStudentGuide={() => setShowStudentGuide(true)}
                 onOpenHealthCheck={() => setShowHealthCheck(true)}
                 onShowMethodology={() => setShowMethodologyModal(true)}
+                onOpenAbout={() => setShowAbout(true)}
             />
             {/* Cmd/Ctrl+K: the header's job search in the 21st command palette (Cmd/Ctrl+S stays the IU school filter). */}
             <JobPaletteLauncher onSelectRole={openRole} />

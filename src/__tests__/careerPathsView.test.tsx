@@ -477,7 +477,7 @@ describe('opening and closing', () => {
 
     it('the header has a Career Paths button on desktop and on a phone; it opens the view with no Claude call', async () => {
         const { Header } = await import('../components/Header');
-        const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+        const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {}, onOpenAbout: () => {} };
         for (const isPhone of [false, true]) {
             phone = isPhone;
             const html = renderToStaticMarkup(<Header {...props} />);

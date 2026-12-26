@@ -282,7 +282,7 @@ describe('no target labels on the map', () => {
 });
 
 describe('the header: planning group and Help', () => {
-    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {}, onOpenAbout: () => {} };
     const html = async () => {
         const { Header } = await import('../components/Header');
         return new DOMParser().parseFromString(renderToStaticMarkup(<Header {...props} />), 'text/html');
@@ -349,11 +349,12 @@ describe('the header: planning group and Help', () => {
 });
 
 describe('the Help menu', () => {
-    const calls = { guide: 0, tour: 0 };
-    beforeEach(() => { calls.guide = 0; calls.tour = 0; });
+    const calls = { guide: 0, tour: 0, about: 0 };
+    beforeEach(() => { calls.guide = 0; calls.tour = 0; calls.about = 0; });
     const props = {
         onOpenStudentGuide: () => { calls.guide++; },
         onStartTour: () => { calls.tour++; },
+        onOpenAbout: () => { calls.about++; },
         buttonClassName: 'b',
     };
     const mount = async () => {
@@ -379,7 +380,7 @@ describe('the Help menu', () => {
         expect(q('[role="menu"]')).toBeNull();
     });
 
-    it('opens on click: a menu named Help with “Student Guide” and “Take the tour”; the button points at it', async () => {
+    it('opens on click: a menu named Help with “Student Guide”, “Take the tour” and “About”; the button points at it', async () => {
         await mount();
         await click(button());
         await frames();
@@ -388,13 +389,13 @@ describe('the Help menu', () => {
         expect(button().getAttribute('aria-expanded')).toBe('true');
         expect(button().getAttribute('aria-controls')).toBe(menu.id);
         const items = qa('[role="menuitem"]');
-        expect(items.map((i) => i.querySelector('span span')!.textContent)).toEqual(['Student Guide', 'Take the tour']);
+        expect(items.map((i) => i.querySelector('span span')!.textContent)).toEqual(['Student Guide', 'Take the tour', 'About']);
         expect(HELP_ITEMS.map((i) => i.label)).toEqual(['Student Guide', 'Take the tour']);
         // The first item takes focus.
         expect(document.activeElement).toBe(items[0]);
     });
 
-    it('has no “AI & Future of Work” item: that window is gone (Iteration 2, Step 3)', async () => {
+    it('has no “AI & Future of Work” item: that old window is gone (Iteration 2, Step 3)', async () => {
         await mount();
         await click(button());
         expect(testid('help-item-intro')).toBeNull();
@@ -405,7 +406,7 @@ describe('the Help menu', () => {
         await mount();
         await click(button());
         await click(testid('help-item-guide'));
-        expect(calls).toEqual({ guide: 1, tour: 0 });
+        expect(calls).toEqual({ guide: 1, tour: 0, about: 0 });
         expect(q('[role="menu"]')).toBeNull();
     });
 
@@ -413,7 +414,7 @@ describe('the Help menu', () => {
         await mount();
         await click(button());
         await click(testid('help-item-tour'));
-        expect(calls).toEqual({ guide: 0, tour: 1 });
+        expect(calls).toEqual({ guide: 0, tour: 1, about: 0 });
         expect(q('[role="menu"]')).toBeNull();
         expect(button().getAttribute('aria-expanded')).toBe('false');
     });
@@ -442,18 +443,20 @@ describe('the Help menu', () => {
         await mount();
         await key(button(), 'ArrowDown');
         await frames();
-        const [guide, tour] = qa('[role="menuitem"]');
+        const [guide, tour, about] = qa('[role="menuitem"]');
         expect(document.activeElement).toBe(guide);
         await key(guide, 'ArrowDown');
         expect(document.activeElement).toBe(tour);
         await key(tour, 'ArrowDown');
+        expect(document.activeElement).toBe(about);
+        await key(about, 'ArrowDown');
         expect(document.activeElement).toBe(guide);
         await key(guide, 'ArrowUp');
-        expect(document.activeElement).toBe(tour);
-        await key(tour, 'Home');
+        expect(document.activeElement).toBe(about);
+        await key(about, 'Home');
         expect(document.activeElement).toBe(guide);
         await key(guide, 'End');
-        expect(document.activeElement).toBe(tour);
+        expect(document.activeElement).toBe(about);
     });
 
     it('loads on the first press: a light button until then, then the menu, already open, in its place', async () => {
@@ -465,7 +468,7 @@ describe('the Help menu', () => {
         await click(button());
         await act(async () => { await import('../components/HelpMenu'); });
         await frames();
-        expect(qa('[role="menuitem"]').map((i) => i.querySelector('span span')!.textContent)).toEqual(['Student Guide', 'Take the tour']);
+        expect(qa('[role="menuitem"]').map((i) => i.querySelector('span span')!.textContent)).toEqual(['Student Guide', 'Take the tour', 'About']);
         expect(button().getAttribute('aria-expanded')).toBe('true');
         expect(document.activeElement).toBe(qa('[role="menuitem"]')[0]);
     });

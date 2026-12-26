@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from './ui/Modal';
-import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconBook, IconUser, IconArrowRight } from './ui/Icons';
+import { IconZap, IconRocket, IconInfo, IconActivity, IconSparkles, IconBook, IconUser, IconArrowRight, IconAward } from './ui/Icons';
 import { rescoreLabel } from '../utils/scoreDates';
 import { useKit, usePrefetchKit } from './kitChunk';
 
@@ -14,6 +14,7 @@ interface MobileMoreSheetProps {
     onStartTour?: () => void;
     onShowMethodology: () => void;
     onOpenHealthCheck: () => void;
+    onOpenAbout: () => void;
     onOpenRescore?: () => void;
     /** Saved / Account (its button left the phone dock for this sheet); absent with no account backend. */
     onOpenSaved?: () => void;
@@ -25,7 +26,8 @@ interface MobileMoreSheetProps {
  * The phone dock's overflow (Header draws its More button on phone chrome).
  * Everything the phone dock has no room for: My Skills, Startup Ideas, the Help
  * menu's items (the Student Guide, the tour), Saved, Re-score AI with the
- * scores' months, Sources and Status (named as on the desktop's buttons).
+ * scores' months, Sources and Status (named as on the desktop's buttons), and
+ * About last, as in the Help menu.
  *
  * Iteration 2: coss's Drawer (kit, from the lazy kit chunk), swiped down or
  * closed with its button, Escape or a tap outside, with one neutral glass row
@@ -34,7 +36,7 @@ interface MobileMoreSheetProps {
  * always was, with the same title and rows.
  */
 export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
-    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onStartTour, onShowMethodology, onOpenHealthCheck,
+    isOpen, onClose, onOpenSkillsModal, onOpenStartupIdeasModal, onOpenStudentGuide, onStartTour, onShowMethodology, onOpenHealthCheck, onOpenAbout,
     onOpenRescore, onOpenSaved, savedLabel = 'Saved', scoresAgeLabel,
 }) => {
     usePrefetchKit();
@@ -53,6 +55,7 @@ export const MobileMoreSheet: React.FC<MobileMoreSheetProps> = ({
         ...(onOpenRescore ? [{ key: 'rescore', label: rescoreLabel(scoresAgeLabel), icon: <IconSparkles size={16} />, action: onOpenRescore }] : []),
         { key: 'methodology', label: 'Sources', icon: <IconInfo size={16} />, action: onShowMethodology },
         { key: 'health', label: 'Status', icon: <IconActivity size={16} />, action: onOpenHealthCheck },
+        { key: 'about', label: 'About', icon: <IconAward size={16} />, action: onOpenAbout },
     ];
 
     const list = (

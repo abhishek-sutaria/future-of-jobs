@@ -30,7 +30,7 @@ beforeAll(() => {
 let mounted: { root: Root; box: HTMLDivElement } | null = null;
 const mountHeader = async () => {
     const { Header } = await import('../components/Header');
-    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {} };
+    const props = { onOpenSkillsModal: () => {}, onOpenStartupIdeasModal: () => {}, onStartTour: () => {}, onOpenStudentGuide: () => {}, onOpenHealthCheck: () => {}, onShowMethodology: () => {}, onOpenAbout: () => {} };
     const box = document.createElement('div');
     document.body.appendChild(box);
     const root = createRoot(box);

@@ -20,6 +20,7 @@ interface HeaderProps {
     onOpenStudentGuide: () => void;
     onOpenHealthCheck: () => void;
     onShowMethodology: () => void;
+    onOpenAbout: () => void;
 }
 
 /**
@@ -33,7 +34,7 @@ interface HeaderProps {
  * More sheet (and under Sources). Every button is the one glass control
  * (index.css .glass-item inside the .glass-group dock).
  */
-export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartupIdeasModal, onStartTour, onOpenStudentGuide, onOpenHealthCheck, onShowMethodology, onOpenAbout }) => {
     const mapView = useStore((state) => state.mapView);
     const setMapView = useStore((state) => state.setMapView);
     const openCareerPaths = useWorldStore((state) => state.openCareerPaths);
@@ -163,6 +164,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
                         <HelpMenuButton
                             onOpenStudentGuide={onOpenStudentGuide}
                             onStartTour={onStartTour}
+                            onOpenAbout={onOpenAbout}
                             onOpenRescore={canRescore ? () => openRescoreModal() : undefined}
                             scoresAgeLabel={SCORES_BADGE_MONTHS}
                             buttonClassName={DOCK_ICON}
@@ -197,6 +199,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
             onStartTour={onStartTour}
             onShowMethodology={onShowMethodology}
             onOpenHealthCheck={onOpenHealthCheck}
+            onOpenAbout={onOpenAbout}
             onOpenRescore={canRescore ? () => openRescoreModal() : undefined}
             onOpenSaved={authStatus !== 'disabled' ? () => navigate('dashboard') : undefined}
             savedLabel={authStatus === 'identified' ? 'Account' : 'Saved'}
