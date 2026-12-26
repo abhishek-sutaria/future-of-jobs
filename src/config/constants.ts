@@ -3,6 +3,10 @@
  * Every magic number, threshold, and label referenced in the app lives here.
  */
 
+// ── Copyright ──────────────────────────────────────────────────────
+/** The About window's copyright line, only here: Indiana University may send new wording. */
+export const COPYRIGHT_LINE = 'Copyright © 2026 The Trustees of Indiana University. All rights reserved.';
+
 // ── Simulation Time Range ──────────────────────────────────────────
 /** Landscape slider + BLS Employment Projections path (2025–2035). */
 export const YEAR_MIN = 2025;
