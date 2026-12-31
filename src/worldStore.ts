@@ -9,6 +9,7 @@ import type { Stage } from './utils/stageLayout';
 import { getRoleEntries, type RoleEntry } from './utils/roles';
 import { ALL_STEPS_ON, sameLevel, selectPaths, type PathFilters, type PathsData, type PathsSelection, type StepGroup } from './utils/mapPaths';
 import type { SchoolFilter } from './utils/iuSchools';
+import { windowOpener } from './utils/windowOpener';
 import { familyLevel, fieldLevel, levelKind, levelUp, WORLD_LEVEL, type WorldLevel } from './utils/worldLevel';
 
 /**
@@ -101,7 +102,7 @@ interface WorldState extends WorldLevel {
     careerTrail: string[];
     /** The role (RoleEntry key) "Open job details" opens for the centre, when the view was opened from one. */
     careerRoleKey: string | null;
-    /** Open the view, on `soc` if given. Focus goes back to the element that had it when the view closes (takeCareerPathsOpener). */
+    /** Open the view, on `soc` if given. Focus goes back to what opened it (utils/windowOpener) when the view closes (takeCareerPathsOpener). */
     openCareerPaths: (soc?: string | null, roleKey?: string | null) => void;
     closeCareerPaths: (opts?: { restoreFocus?: boolean }) => void;
     /** Replace the trail (walk, go back, search). `roleKey`: the role "Open job details" should open for the new centre. */
@@ -200,7 +201,7 @@ function refreshPaths(): void {
 }
 
 const inFlight = new Map<string, Promise<ContinentFile | null>>();
-/** The element that had focus when the Career Paths view opened (not state: never rendered). */
+/** What opened the Career Paths view (utils/windowOpener; not state: never rendered). */
 let careerPathsOpener: HTMLElement | null = null;
 
 /**
@@ -355,10 +356,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     careerRoleKey: null,
     openCareerPaths: (soc, roleKey = null) => {
         const s = get();
-        if (!s.careerPathsOpen) {
-            const active = typeof document !== 'undefined' ? document.activeElement : null;
-            careerPathsOpener = active instanceof HTMLElement && active !== document.body ? active : null;
-        }
+        if (!s.careerPathsOpen) careerPathsOpener = windowOpener();
         const keep = !soc || s.careerTrail[s.careerTrail.length - 1] === soc;
         set({
             careerPathsOpen: true,

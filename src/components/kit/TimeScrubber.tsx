@@ -21,9 +21,9 @@
  * - Keys: Home / End go to min / max beside the published arrow keys.
  * - Fit (revamp Step 2b, new prop `fit`): the whole min..max range is laid across the ruler's
  *   measured width and the centre mark moves along it to the value, instead of the ruler moving
- *   under a fixed mark, so both ends are always in view. In this mode a press jumps the mark there
- *   (the same spring), a drag follows the hand (right is later) and the release settles on the nearest
- *   step; the ends do not fade (no mask), the ticks fall away from the mark rather than the centre
+ *   under a fixed mark, so both ends are always in view. In this mode a press sends the mark to the
+ *   hand (the same spring), a drag follows the hand (right is later) and the release settles on the
+ *   nearest step; the ends do not fade (no mask), the ticks fall away from the mark rather than the centre
  *   with a floor so every one stays readable, minor ticks are dropped where they would be closer
  *   than 4px, labels are thinned to every 2nd or 5th where they would be closer than 34px (the last
  *   is always labelled), and the label at the value is marked (`data-current`, accent ink).
@@ -174,9 +174,12 @@ export function Scrub({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  /* FOJ: follow the value from outside while the hand and the spring are idle */
+  /* FOJ: a sideways swipe is still going (its settle timer, 0 when none) */
+  const swipe = useRef(0);
+  /* FOJ: follow the value from outside while the hand, a swipe and the spring are idle (a swipe that read its
+     own value back lost whatever the owner had rounded off, every event) */
   useEffect(() => {
-    if (drag.current || raf.current) return;
+    if (drag.current || raf.current || swipe.current) return;
     const v = clamp(value, min, max);
     if (Math.abs(v - p.current.x) < 1e-6) return;
     p.current = { x: v, v: 0, to: v };
@@ -241,8 +244,9 @@ export function Scrub({
     const k = e.currentTarget.getBoundingClientRect().width / e.currentTarget.offsetWidth || 1;
     drag.current = { x: e.clientX, t: performance.now(), v: 0, k };
     p.current.v = 0;
-    /* FOJ (fit): a press sends the mark to the point pressed, by the spring */
-    if (fit) goTo(Math.round(unitAt(e) / knobs.current.step) * knobs.current.step, 0);
+    /* FOJ (fit): a press sends the mark to the hand, by the spring, and the release picks the step;
+       with reduced motion there is no way there to see, so it is on the step at once */
+    if (fit) goTo(still ? Math.round(unitAt(e) / knobs.current.step) * knobs.current.step : unitAt(e), 0);
   };
 
   /* FOJ (fit): the unit under a pointer */
@@ -281,9 +285,11 @@ export function Scrub({
     drag.current = null;
     try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* never captured */ }
     if (!g) return;
-    /* FOJ (fit): settle on the nearest step where the hand let go (a press is already on its way) */
+    /* FOJ (fit): settle on the step nearest the hand; a press still on its way there turns to it at the speed it has */
     if (fit) {
-      if (!raf.current) goTo(Math.round(p.current.x / knobs.current.step) * knobs.current.step, 0);
+      const gliding = raf.current !== 0;
+      const at = gliding ? p.current.to : p.current.x;
+      goTo(Math.round(at / knobs.current.step) * knobs.current.step, gliding ? p.current.v : 0);
       return;
     }
     /* a hand that stopped before letting go threw nothing */
@@ -303,21 +309,21 @@ export function Scrub({
   useEffect(() => {
     const el = ruler.current;
     if (!el) return;
-    let idle = 0;
     const wheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       cancelAnimationFrame(raf.current);
       raf.current = 0;
       set(p.current.x + e.deltaX / pxRef.current);
-      clearTimeout(idle);
-      idle = window.setTimeout(() => {
+      clearTimeout(swipe.current);
+      swipe.current = window.setTimeout(() => {
+        swipe.current = 0;
         const s = knobs.current.step;
         goTo(Math.round(p.current.x / s) * s, 0);
       }, 120);
     };
     el.addEventListener("wheel", wheel, { passive: false });
-    return () => { el.removeEventListener("wheel", wheel); clearTimeout(idle); };
+    return () => { el.removeEventListener("wheel", wheel); clearTimeout(swipe.current); swipe.current = 0; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

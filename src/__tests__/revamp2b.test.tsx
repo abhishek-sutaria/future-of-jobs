@@ -134,7 +134,7 @@ describe('year ruler (fit)', () => {
         expect([slider.getAttribute('aria-valuemin'), slider.getAttribute('aria-valuemax')]).toEqual(['20250', '20350']);
     });
 
-    it('the year slider draws one mark per year, 2025 to 2035, and still steps in tenths', async () => {
+    it('the year slider draws one mark per year, 2025 to 2035, and follows the year in tenths', async () => {
         const el = await mount(<YearSlider />);
         const marks = [...el.querySelectorAll('.tms-tick')];
         expect(marks).toHaveLength(11);
