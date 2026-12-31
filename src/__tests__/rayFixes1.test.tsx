@@ -10,6 +10,7 @@
 import React, { act } from 'react';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const STATES = ['California', 'Texas', 'Montana'];
 
@@ -28,6 +29,7 @@ vi.mock('react-simple-maps', () => ({
 
 import GlassSurface from '../components/kit/GlassSurface';
 import { CommandPalette } from '../components/kit/CommandPalette';
+import { CloseButton } from '../components/ui/CloseButton';
 import { MapView } from '../components/MapView';
 import { WorldBar } from '../components/WorldBar';
 import { useStore } from '../store';
@@ -198,11 +200,12 @@ describe('3. Escape and the job search', () => {
         expect(under).not.toHaveBeenCalled();
     });
 
-    it('the Esc hint is a button that closes it, reached with Tab', async () => {
+    it('has the same close button as the other windows, reached with Tab', async () => {
         const esc = dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Close search"]')!;
-        expect(esc.textContent).toBe('Esc');
-        expect(esc.className).toContain('min-h-6');
-        expect(esc.className).toContain('pointer-coarse:min-h-11');
+        // The app's CloseButton itself, not a lookalike: the same markup, X, size and hover.
+        expect(dialog()!.textContent).not.toContain('Esc');
+        expect(esc.outerHTML).toBe(renderToStaticMarkup(<CloseButton onClick={() => {}} label="Close search" />));
+        expect(esc.className).toContain('w-11 h-11');
         await key(input(), { key: 'Tab' });
         expect(document.activeElement).toBe(esc);
         // Enter on it is its own press, not "open the first job".

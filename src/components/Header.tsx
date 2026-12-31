@@ -6,6 +6,7 @@ import { ButtonGroup, ButtonGroupItem } from './kit/ButtonGroup';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { HelpMenuButton } from './HelpMenuButton';
 import { ResetViewButton } from './ResetViewButton';
+import { prefetchCareerPaths } from './careerPaths/careerPathsChunk';
 import { useIsCompact } from '../hooks/useIsMobile';
 import { useUserStore } from '../userStore';
 import { Z } from '../config/layers';
@@ -213,6 +214,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSkillsModal, onOpenStartup
 const CareerPathsButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
     <ButtonGroupItem
         onClick={onClick}
+        onPointerEnter={prefetchCareerPaths}
+        onFocus={prefetchCareerPaths}
         title="Career Paths: similar jobs you could move to (O*NET)"
         aria-label="Career Paths"
         data-testid="header-career-paths"

@@ -18,6 +18,8 @@ import {
     exploreTimeScale, landingFrame, LANDING_TIMELINE, SLOW_MIN_SAMPLES, SLOW_TIME_SCALE, useLandingStore,
 } from '../components/landing/landingStore';
 import { Scrub } from '../components/kit/TimeScrubber';
+import { useStore } from '../store';
+import { YearSlider } from '../components/YearSlider';
 import { JobPaletteLauncher, PALETTE_TRIGGER_CLASS } from '../components/JobPaletteLauncher';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -130,6 +132,18 @@ describe('year ruler (fit)', () => {
         expect(el.querySelector('.tms-fit')).not.toBeNull();
         const slider = el.querySelector('[role="slider"]')!;
         expect([slider.getAttribute('aria-valuemin'), slider.getAttribute('aria-valuemax')]).toEqual(['20250', '20350']);
+    });
+
+    it('the year slider draws one mark per year, 2025 to 2035, and still steps in tenths', async () => {
+        const el = await mount(<YearSlider />);
+        const marks = [...el.querySelectorAll('.tms-tick')];
+        expect(marks).toHaveLength(11);
+        expect(marks.every((m) => m.getAttribute('data-kind') === 'hour')).toBe(true);
+        const before = useStore.getState().year;
+        await act(async () => useStore.getState().setYear(2027.3));
+        expect(el.querySelector('[role="slider"]')!.getAttribute('aria-valuenow')).toBe('20273');
+        expect(el.querySelectorAll('.tms-tick')).toHaveLength(11);
+        await act(async () => useStore.getState().setYear(before));
     });
 });
 
