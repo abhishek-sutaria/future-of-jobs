@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* beUI panels use shadcn color names. These map those names for the library scene. */
+@theme inline {
+  --color-background: #10131b;
+  --color-foreground: #f4f1ea;
+  --color-card: #161a24;
+  --color-border: rgba(255, 255, 255, 0.16);
+  --color-muted-foreground: #c5cdd8;
+}

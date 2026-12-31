@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => {
     test: { setupFiles: ['./src/test/setup.ts'] },
     define: {
       'import.meta.env.VITE_HAS_DEFAULT_CLAUDE_KEY': JSON.stringify(hasDefaultClaudeKey),
+      ...(mode === 'gallery' ? {
+        'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(''),
+        'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(''),
+      } : {}),
     },
     optimizeDeps: {
       include: ['react-simple-maps', 'd3-scale'],

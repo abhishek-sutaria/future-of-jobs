@@ -1,0 +1,207 @@
+[
+  {
+    "label": "button",
+    "dependencies": [],
+    "registryDependencies": [
+      "cx",
+      "directional-icon",
+      "globals"
+    ],
+    "files": [
+      "components/base/buttons/button.tsx"
+    ],
+    "url": "https://www.boardui.com/r/button.json"
+  },
+  {
+    "label": "button-group",
+    "dependencies": [],
+    "registryDependencies": [
+      "cx",
+      "directional-icon"
+    ],
+    "files": [
+      "components/base/buttons/button-group.tsx"
+    ],
+    "url": "https://www.boardui.com/r/button-group.json"
+  },
+  {
+    "label": "segmented-control",
+    "dependencies": [
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "cx",
+      "direction",
+      "globals"
+    ],
+    "files": [
+      "components/base/segmented-control/segmented-control.tsx"
+    ],
+    "url": "https://www.boardui.com/r/segmented-control.json"
+  },
+  {
+    "label": "combobox",
+    "dependencies": [
+      "@remixicon/react@^4.9.0",
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "chevrons",
+      "chip",
+      "cx",
+      "direction",
+      "globals",
+      "input",
+      "scroll-fade"
+    ],
+    "files": [
+      "components/base/checkbox/checkbox-glyph.tsx",
+      "components/base/combobox/combobox.tsx",
+      "components/base/dropdown/menu-styles.ts"
+    ],
+    "url": "https://www.boardui.com/r/combobox.json"
+  },
+  {
+    "label": "chip",
+    "dependencies": [],
+    "registryDependencies": [
+      "cx"
+    ],
+    "files": [
+      "components/base/badges/chip.tsx"
+    ],
+    "url": "https://www.boardui.com/r/chip.json"
+  },
+  {
+    "label": "search-field",
+    "dependencies": [
+      "@remixicon/react@^4.9.0",
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "close-button",
+      "cx",
+      "input",
+      "spinner",
+      "template-copy"
+    ],
+    "files": [
+      "components/base/search-field/search-field.tsx"
+    ],
+    "url": "https://www.boardui.com/r/search-field.json"
+  },
+  {
+    "label": "checkbox",
+    "dependencies": [
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "cx",
+      "globals"
+    ],
+    "files": [
+      "components/base/checkbox/checkbox-glyph.tsx",
+      "components/base/checkbox/checkbox.tsx"
+    ],
+    "url": "https://www.boardui.com/r/checkbox.json"
+  },
+  {
+    "label": "tabs",
+    "dependencies": [
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "cx",
+      "direction"
+    ],
+    "files": [
+      "components/base/tabs/pill-tab.tsx",
+      "components/base/tabs/tabs.tsx"
+    ],
+    "url": "https://www.boardui.com/r/tabs.json"
+  },
+  {
+    "label": "stat-cards",
+    "dependencies": [
+      "@remixicon/react@^4.9.0",
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "chip",
+      "cx",
+      "template-copy",
+      "tooltip",
+      "use-count-up"
+    ],
+    "files": [
+      "components/application/dashboard/stat-cards.tsx"
+    ],
+    "url": "https://www.boardui.com/r/stat-cards.json"
+  },
+  {
+    "label": "link-button",
+    "dependencies": [],
+    "registryDependencies": [
+      "cx",
+      "directional-icon"
+    ],
+    "files": [
+      "components/base/buttons/link-button.tsx"
+    ],
+    "url": "https://www.boardui.com/r/link-button.json"
+  },
+  {
+    "label": "file-upload",
+    "dependencies": [
+      "@remixicon/react@^4.9.0"
+    ],
+    "registryDependencies": [
+      "cx",
+      "globals",
+      "template-copy"
+    ],
+    "files": [
+      "components/base/file-upload/file-upload.tsx"
+    ],
+    "url": "https://www.boardui.com/r/file-upload.json"
+  },
+  {
+    "label": "typography",
+    "dependencies": [],
+    "registryDependencies": [],
+    "files": [
+      "styles/typography.css"
+    ],
+    "url": "https://www.boardui.com/r/typography.json"
+  },
+  {
+    "label": "data-table",
+    "dependencies": [
+      "@remixicon/react@^4.9.0",
+      "@tanstack/react-table@^8.21.3",
+      "react-aria-components@^1.17.0"
+    ],
+    "registryDependencies": [
+      "avatar",
+      "button",
+      "checkbox",
+      "chevrons",
+      "chip",
+      "cx",
+      "dropdown",
+      "input",
+      "pagination",
+      "segmented-control",
+      "select",
+      "skeleton",
+      "status-dot",
+      "table",
+      "template-copy",
+      "tooltip"
+    ],
+    "files": [
+      "components/application/docs/examples/data-table-example.tsx"
+    ],
+    "url": "https://www.boardui.com/r/data-table.json"
+  }
+]
