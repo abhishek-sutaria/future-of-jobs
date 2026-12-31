@@ -57,7 +57,7 @@ export const YearSlider: React.FC = () => {
                             max={YEAR_MAX * TENTHS}
                             step={1}
                             fit
-                            tickEvery={1}
+                            tickEvery={TENTHS}
                             majorEvery={TENTHS}
                             formatTick={(u) => String(u / TENTHS)}
                             ariaLabel={`Timeline Slider, currently ${year.toFixed(0)}`}

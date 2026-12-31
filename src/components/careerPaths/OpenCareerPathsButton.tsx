@@ -1,6 +1,7 @@
 import React from 'react';
 import { useWorldStore } from '../../worldStore';
 import { IconCareerPaths } from '../ui/Icons';
+import { prefetchCareerPaths } from './careerPathsChunk';
 
 /**
  * The small "Career paths" button on the role panels (JobDetailPanel,
@@ -14,6 +15,8 @@ export const OpenCareerPathsButton: React.FC<{ soc: string; roleKey?: string }> 
         <button
             type="button"
             onClick={() => open(soc, roleKey ?? null)}
+            onPointerEnter={prefetchCareerPaths}
+            onFocus={prefetchCareerPaths}
             data-testid="panel-career-paths"
             title="Career Paths: similar jobs you could move to (O*NET)"
             className="glass-control inline-flex items-center justify-center gap-2 px-3.5"

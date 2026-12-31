@@ -28,7 +28,9 @@
  *   is, and nothing under the palette sees the key; the published version heard it only with focus inside the dialog. The dialog
  *   carries the app's `data-foj-window` mark, as ui/Modal does. A press inside the dialog no longer takes focus from the input.
  *   Keys pressed while an input method is composing text are left to it.
- * - Ray fixes 1, the "Esc" hint is a button ("Close search", same look, 24px, 44px on touch). Tab goes between it and the input.
+ * - Ray's four fixes: the published "Esc" hint at the end of the search row is the app's own close button (ui/CloseButton,
+ *   "Close search"), as every other window has; the row's right padding is 12px, so it stands where theirs does (was 16px).
+ *   Tab goes between it and the input (Ray fixes 1).
  * - Ray fixes 1: Cmd/Ctrl+K pressed again closes the palette the way Escape does (focus goes back), and closing it straight
  *   after opening cancels the delayed focus of the input.
  */
@@ -38,6 +40,7 @@ import * as React from "react"
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react"
 import { RiArrowDownLine as ArrowDown, RiArrowUpLine as ArrowUp, RiCommandLine as Command, RiCornerDownLeftLine as CornerDownLeft, RiSearchLine as Search } from "./support/icons"
 import { color } from "../../design/tokens"
+import { CloseButton } from "../ui/CloseButton"
 import { cn } from "./support/utils"
 
 export interface CommandItem {
@@ -163,7 +166,7 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
   const run = (it?: CommandItem) => { if (!it) return; it.onSelect?.(); close() }
   const onKey = (e: React.KeyboardEvent) => {
     if (composing(e.nativeEvent)) return
-    // The Esc button's own press.
+    // The close button's own press.
     if (e.target === escButton.current && (e.key === "Enter" || e.key === " ")) return
     const n = flat.length
     const flash = (k: string) => { setPressed(k); setTimeout(() => setPressed(null), 140) }
@@ -200,15 +203,12 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
               transition={reduce ? { duration: 0.1 } : { type: "spring", stiffness: 380, damping: 26 }} style={{ transformPerspective: 1000 }}
               className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-glass-edge bg-ground/85 backdrop-blur-xl text-ink shadow-[0_50px_100px_-30px_rgba(0,0,0,0.6),0_0_0_1px_color-mix(in_oklab,var(--color-accent)_10%,transparent)]">
               {!reduce && <motion.div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: glow }} />}
-              <div className="relative flex items-center gap-3 border-b border-glass-edge px-4">
+              <div className="relative flex items-center gap-3 border-b border-glass-edge pl-4 pr-3">
                 <Search className="size-5 text-accent-ink" aria-hidden />
                 <input ref={input} role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-activedescendant={cur ? `${uid}-o-${cur.it.id}` : undefined} aria-label={inputLabel}
                   value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" spellCheck={false}
                   className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted" />
-                <button ref={escButton} type="button" onClick={close} aria-label="Close search"
-                  className="grid min-h-6 min-w-6 shrink-0 cursor-pointer place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink pointer-coarse:-mx-[5px] pointer-coarse:min-h-11 pointer-coarse:min-w-11">
-                  <kbd className="rounded-md border border-glass-edge px-1.5 py-0.5 text-[11px] text-ink-muted">Esc</kbd>
-                </button>
+                <CloseButton ref={escButton} onClick={close} label="Close search" />
                 <motion.span aria-hidden className="absolute bottom-0 left-0 h-0.5" style={{ background: GRADIENT }} animate={{ width: q ? ["0%", "100%"] : "0%", opacity: q ? 1 : 0 }} transition={{ duration: 0.6 }} key={q.length} />
               </div>
 
