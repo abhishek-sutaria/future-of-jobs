@@ -45,6 +45,8 @@ const DEFAULT_VIEW_EPSILON = 0.5;
  * (e.g. a deeper memory problem) would remount in a tight, battery-draining
  * loop forever instead of ever settling on the fallback. */
 const MAX_CONTEXT_LOSS_RETRIES = 2;
+/** How long a paused map draws again after its size changes: the canvas resizes and the names find their places. */
+const RESIZE_REDRAW_MS = 1000;
 
 export const Landscape: React.FC = () => {
     const setIsOrbiting = useStore((s) => s.setIsOrbiting);
@@ -142,6 +144,23 @@ export const Landscape: React.FC = () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
     }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection, pathsCardKey]);
+
+    // A new size wipes the canvas. A paused map (an idle phone turned on its side, a role panel
+    // over it) would stay blank until the next touch, so it draws for a moment and pauses again.
+    const [resized, setResized] = useState(false);
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const onResize = () => {
+            setResized(true);
+            clearTimeout(timer);
+            timer = setTimeout(() => setResized(false), RESIZE_REDRAW_MS);
+        };
+        window.addEventListener('resize', onResize);
+        return () => {
+            window.removeEventListener('resize', onResize);
+            clearTimeout(timer);
+        };
+    }, []);
 
     // The landscape arriving after the landing is a moment too: labels mount and settle.
     useEffect(() => useLandingStore.subscribe((s, prev) => {
@@ -276,13 +295,13 @@ export const Landscape: React.FC = () => {
     // spinning under a full-screen role panel was the biggest remaining burn.
     const pauseLoop = route === 'dashboard'
         || mapView !== 'globe'
-        || selectedJob != null
-        || selectedOccupationSoc != null
+        || (selectedJob != null && !resized)
+        || (selectedOccupationSoc != null && !resized)
         // The Career Paths page covers the whole screen.
         || careerPathsOpen
         || tabHidden
         // The landing's rings drift and its move must finish, so a phone's idle waits for it.
-        || (isMobile && mobileIdle && !landingOn);
+        || (isMobile && mobileIdle && !landingOn && !resized);
 
     return (
         <Canvas

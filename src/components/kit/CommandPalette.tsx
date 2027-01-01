@@ -213,7 +213,8 @@ export function CommandPalette({ items, placeholder = "Type a command or search"
               </div>
 
               <div className="relative grid sm:grid-cols-[1.15fr_1fr]">
-                <ul ref={listRef} role="listbox" id={`${uid}-l`} aria-label="Results" className="max-h-[22rem] overflow-y-auto p-2">
+                {/* On a short screen (a phone on its side) the list ends above the screen's edge: 9vh over the window, 3.5rem of search field, a margin under it. */}
+                <ul ref={listRef} role="listbox" id={`${uid}-l`} aria-label="Results" className="max-h-[min(22rem,calc(91dvh-4.5rem))] overflow-y-auto p-2">
                   {flat.length === 0 && <li className="grid h-40 place-items-center px-6 text-center text-sm text-ink-muted">{emptyText ?? <>Nothing matches “{q}”. Try fewer letters.</>}</li>}
                   {results.map((g) => (
                     <li key={g.name} role="presentation">

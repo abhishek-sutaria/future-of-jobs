@@ -44,6 +44,7 @@ export default function RoleSelectorBody() {
                         onToggle={() => toggleRoleOnMap(job.id)}
                     />
                 ))}
+                <RoleFilterEmpty show={searchQuery !== '' && filteredJobs.length === 0} />
             </div>
         </>
     );
@@ -106,6 +107,19 @@ export function RoleFilterChrome({
                 </p>
             </div>
         </>
+    );
+}
+
+/**
+ * A search that matches no role says so, in the words the app's other job searches use
+ * (JobCommandPalette, Landing). The status region is always in the list, empty, so a screen
+ * reader hears the line when it appears; last, and giving back the 8px the row above it then leaves, it moves nothing.
+ */
+export function RoleFilterEmpty({ show }: { show: boolean }) {
+    return (
+        <div role="status" className="not-first:-mt-2 text-center text-sm text-ink-muted">
+            {show && <p className="py-4">No jobs found</p>}
+        </div>
     );
 }
 
