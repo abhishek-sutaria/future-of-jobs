@@ -1,14 +1,25 @@
 import { useCallback, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from '../components/ui/Toast';
 import { looksBinary, isWordDoc } from '../utils/fileText';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+/**
+ * pdf.js is loaded on the first PDF upload, not with the app: it is large and
+ * only My Skills and Startup Ideas use it.
+ */
+async function loadPdfJs() {
+    const [pdfjsLib, worker] = await Promise.all([
+        import('pdfjs-dist'),
+        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = worker.default;
+    return pdfjsLib;
+}
 
 interface UseResumeInputResult {
     resumeText: string;
     setResumeText: (value: string) => void;
+    /** Reads one file, from the picker or a drop: same checks and messages for both. */
+    handleFile: (file: File) => Promise<void>;
     handleFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
     isParsing: boolean;
 }
@@ -22,11 +33,9 @@ export function useResumeInput(): UseResumeInputResult {
     const [resumeText, setResumeText] = useState('');
     const [isParsing, setIsParsing] = useState(false);
 
-    const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        // Clear the input so re-selecting the same file still fires onChange.
-        e.target.value = '';
-        if (!file) return;
+    // One path for every way a file arrives (the file picker, a drop on the
+    // upload area): the same checks, messages and parsers.
+    const handleFile = useCallback(async (file: File) => {
 
         if (isWordDoc(file)) {
             toast.error('Word/Pages files aren\u2019t supported. Export your CV as PDF, or paste the text below.');
@@ -36,7 +45,7 @@ export function useResumeInput(): UseResumeInputResult {
         if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
             setIsParsing(true);
             try {
-                const arrayBuffer = await file.arrayBuffer();
+                const [arrayBuffer, pdfjsLib] = await Promise.all([file.arrayBuffer(), loadPdfJs()]);
                 const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
                 let fullText = '';
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -78,5 +87,13 @@ export function useResumeInput(): UseResumeInputResult {
         reader.readAsText(file);
     }, []);
 
-    return { resumeText, setResumeText, handleFileUpload, isParsing };
+    const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        // Clear the input so re-selecting the same file still fires onChange.
+        e.target.value = '';
+        if (!file) return;
+        await handleFile(file);
+    }, [handleFile]);
+
+    return { resumeText, setResumeText, handleFile, handleFileUpload, isParsing };
 }

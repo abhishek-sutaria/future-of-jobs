@@ -31,14 +31,17 @@ export const StagePins: React.FC = () => {
     const stage = useWorldStore((s) => s.drawnStage);
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
     const rings = useRef<InstancedMesh>(null);
     const dots = useRef<InstancedMesh>(null);
 
     const jobs = useMemo(() => {
         if (stage?.kind !== 'field') return [];
+        // Paths mode pins only the origin and the targets.
+        if (pathsSelection) return stage.jobs.filter((j) => pathsSelection.litKeys.has(j.key));
         const highlight = { kelleyOnly, school };
         return highlightOn(highlight) ? stage.jobs.filter((j) => isHighlighted(highlight, { kind: j.kelley ? 'kelley' : 'bls', soc: j.soc })) : stage.jobs;
-    }, [stage, kelleyOnly, school]);
+    }, [stage, kelleyOnly, school, pathsSelection]);
 
     const ringGeometry = useMemo(() => new RingGeometry(SCENE.ANCHOR.RING_INNER, SCENE.ANCHOR.RING_OUTER, SCENE.ANCHOR.RING_SEGMENTS), []);
     const dotGeometry = useMemo(() => new SphereGeometry(SCENE.ANCHOR.SPHERE_RADIUS, 12, 8), []);

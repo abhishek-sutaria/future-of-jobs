@@ -45,6 +45,10 @@ const fetchSpy = vi.fn(() => Promise.reject(new Error('no network in this test')
 const q = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T & HTMLElement>(sel);
 const schoolButton = () => q<HTMLButtonElement>('[data-school-button]')!;
 const schoolList = () => q('[role="listbox"][aria-label="IU schools"]');
+/** The school list's box (the Glide Select menu), which carries its side. */
+const schoolMenu = () => schoolList()?.closest<HTMLElement>('[data-side]') ?? null;
+/** The row the keyboard is on: the list keeps focus on the button and points at the row (aria-activedescendant). */
+const activeRow = () => document.getElementById(schoolButton().getAttribute('aria-activedescendant') ?? '');
 const chip = () => q<HTMLButtonElement>('[data-testid="school-chip"]');
 const jobsList = () => q('[data-school-jobs-list]');
 const kelley = () => schools.find((s) => s.id === 'kelley')!;
@@ -72,13 +76,14 @@ async function showPicker(withKelley = false) {
 function layout(buttonTop: number, listHeight: number, viewport: number) {
     window.innerHeight = viewport;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        if (this.hasAttribute('data-school-button')) return { top: buttonTop, bottom: buttonTop + 36, left: 160, right: 370, width: 210, height: 36, x: 160, y: buttonTop, toJSON: () => ({}) } as DOMRect;
+        // The Glide Select box around the button is where the list measures from.
+        if (this.hasAttribute('data-school-button') || this.querySelector?.(':scope > [data-school-button]')) return { top: buttonTop, bottom: buttonTop + 36, left: 160, right: 370, width: 210, height: 36, x: 160, y: buttonTop, toJSON: () => ({}) } as DOMRect;
         if (this.hasAttribute('data-world-bar')) return { top: 112, bottom: 300, left: 16, right: 374, width: 358, height: 188, x: 16, y: 112, toJSON: () => ({}) } as DOMRect;
         return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
         configurable: true,
-        get(this: HTMLElement) { return this.getAttribute('role') === 'listbox' ? listHeight : 0; },
+        get(this: HTMLElement) { return this.getAttribute('role') === 'listbox' || this.hasAttribute('data-side') ? listHeight : 0; },
     });
 }
 
@@ -118,12 +123,13 @@ describe('the school list, opened again with a school picked', () => {
         layout(142, 416, 900);
         await act(async () => schoolButton().click());
         const list = schoolList()!;
-        expect(list.dataset.placement).toBe('below');
-        expect(list.className).toMatch(/\btop-full\b/);
-        expect(list.className).toMatch(/\bmt-1\.5\b/);
-        // Above the rows under the picker (the chip and the info line), which once painted over it.
-        expect(list.className).toMatch(/\bz-30\b/);
+        // Below, 6px under the button (Glide Select: data-side=bottom is top: calc(100% + 6px)).
+        expect(schoolMenu()!.dataset.side).toBe('bottom');
+        expect(schoolMenu()!.className).toContain('data-[side=bottom]:top-[calc(100%+6px)]');
+        // Above the rows under the picker (the chip and the info line), which once painted over it:
+        // the list sits inside the picker, which is lifted to z-30 while it is open.
         expect(q('[data-school-picker]')!.className).toMatch(/\bz-30\b/);
+        expect(q('[data-school-picker]')!.contains(list)).toBe(true);
         // Where it starts: under the button's foot, so the two never overlap.
         const button = schoolButton().getBoundingClientRect();
         expect(button.bottom + LIST_GAP).toBeGreaterThan(button.bottom);
@@ -132,9 +138,11 @@ describe('the school list, opened again with a school picked', () => {
         const picked = options.filter((o) => o.getAttribute('aria-selected') === 'true');
         expect(picked).toHaveLength(1);
         expect(picked[0].textContent).toContain('Kelley School of Business');
-        expect(picked[0].querySelector('[data-testid="school-check"]')).not.toBeNull();
-        expect(picked[0].className).toContain('bg-[#990000]');
-        expect(list.querySelectorAll('[data-testid="school-check"]')).toHaveLength(1);
+        // Its check shows on that row alone, and the selected row is IU crimson.
+        expect(picked[0].querySelector('[data-on]')).not.toBeNull();
+        expect(list.querySelectorAll('[data-on]')).toHaveLength(1);
+        expect(picked[0].className).toContain('aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)]');
+        expect((q('[data-school-picker] [data-size]')!.style.getPropertyValue('--gs-highlight'))).toBe('#990000');
     });
 
     it('opens above only when there is no room below and more above', async () => {
@@ -142,8 +150,8 @@ describe('the school list, opened again with a school picked', () => {
         await showPicker(true);
         layout(800, 416, 900);
         await act(async () => schoolButton().click());
-        expect(schoolList()!.dataset.placement).toBe('above');
-        expect(schoolList()!.className).toMatch(/\bbottom-full\b/);
+        expect(schoolMenu()!.dataset.side).toBe('top');
+        expect(schoolMenu()!.className).toContain('data-[side=top]:bottom-[calc(100%+6px)]');
     });
 
     it('listPlacement: below when it fits or below is roomier; above otherwise; the list never covers the button', () => {
@@ -164,12 +172,13 @@ describe('the school list, opened again with a school picked', () => {
         await showPicker(true);
         await keyOn(schoolButton(), 'ArrowDown');
         // Lands on the picked school.
-        expect(document.activeElement?.textContent).toContain('Kelley School of Business');
+        expect(document.activeElement).toBe(schoolButton());
+        expect(activeRow()?.textContent).toContain('Kelley School of Business');
         await keyOn(document.activeElement!, 'ArrowDown');
-        expect(document.activeElement?.textContent).toContain('Luddy');
+        expect(activeRow()?.textContent).toContain('Luddy');
         await keyOn(document.activeElement!, 'ArrowUp');
         await keyOn(document.activeElement!, 'ArrowUp');
-        expect(document.activeElement?.textContent).toContain('Jacobs');
+        expect(activeRow()?.textContent).toContain('Jacobs');
         await keyOn(document.activeElement!, 'Enter');
         expect(useWorldStore.getState().school?.id).toBe('jacobs');
         expect(schoolList()).toBeNull();
@@ -261,7 +270,11 @@ describe('the school chip and its list', () => {
         await act(async () => chip()!.click());
         expect(jobsList()).not.toBeNull();
         expect(chip()!.getAttribute('aria-expanded')).toBe('true');
-        expect(document.activeElement?.hasAttribute('data-school-job')).toBe(true);
+        // Focus is on the list (Animated List: a listbox), pointing at its first job.
+        expect(document.activeElement?.getAttribute('role')).toBe('listbox');
+        expect(jobsList()!.contains(document.activeElement)).toBe(true);
+        const first = document.getElementById(document.activeElement!.getAttribute('aria-activedescendant') ?? '');
+        expect(first?.querySelector('[data-school-job]')).toBe(jobsList()!.querySelector('[data-school-job]'));
         await keyOn(document.activeElement!, 'Escape');
         expect(jobsList()).toBeNull();
         expect(useWorldStore.getState().focusedContinent).toBe('13');

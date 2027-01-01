@@ -111,16 +111,16 @@ describe('a scored BLS occupation in the common role panel', () => {
 
     it('splits the rated tasks into the two columns, with both scores on each', () => {
         expect(text).toContain('Fixture task A');
-        expect(text).toContain('80% AI EXPOSURE');
-        expect(text).toContain('20% HUMAN');
+        expect(text).toContain('80% AI Exposure');
+        expect(text).toContain('20% Human');
         expect(text).toContain('Fixture task B');
-        expect(text).toContain('90% HUMAN');
+        expect(text).toContain('90% Human');
     });
 
     it('offers every role feature, with no Kelley label', () => {
         const buttons = [...doc.querySelectorAll('button')].map((b) => b.textContent ?? '');
-        for (const feature of ['Roadmap', 'Scenario', 'Defend this task', 'Build on this']) {
-            expect(buttons.some((b) => b.includes(feature)), feature).toBe(true);
+        for (const feature of ['Roadmap', 'Scenario', 'Defend', 'Build']) {
+            expect(buttons.some((b) => b.trim() === feature), feature).toBe(true);
         }
         expect(doc.querySelector('[data-testid="kelley-label"]')).toBeNull();
         expect(doc.querySelector('[data-testid="occupation-about"]')).not.toBeNull();
@@ -134,9 +134,10 @@ describe('an unscored occupation in the numbers-only panel', () => {
 
     it('says Not scored and offers no Claude feature', () => {
         expect(doc.querySelector('[data-testid="ai-soon"]')!.textContent).toContain('Not scored');
-        for (const word of ['Strategic Insight', 'Roadmap', 'Scenario', 'Analyze', 'Defend this task', 'Build on this', 'Likely Replacements', 'AI Exposure']) {
+        for (const word of ['Strategic Insight', 'Roadmap', 'Scenario', 'Analyze', 'Defend', 'Likely replacements', 'AI Exposure']) {
             expect(text, word).not.toContain(word);
         }
+        expect(doc.querySelector('button[title="Own the judgment around this task"], button[title="Deepen this"]')).toBeNull();
         // Every button is the close button, the pay note, a source badge, or Career paths
         // (stored O*NET links only, no Claude call: careerPathsView.test.tsx spies on fetch).
         const buttons = [...doc.querySelectorAll('button')].map((b) => `${b.getAttribute('aria-label') ?? ''} ${b.textContent ?? ''}`.trim());

@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Landscape } from './components/Landscape';
 import { UI } from './components/UI';
 import { MapView } from './components/MapView';
-import { TaskSplitView } from './components/TaskSplitView';
-import { DashboardPage } from './components/dashboard/DashboardPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { RescoreConfirmModal } from './components/RescoreConfirmModal';
 import { CareerPathsHost } from './components/careerPaths/CareerPathsHost';
@@ -11,6 +9,13 @@ import { WebGLFallback } from './components/WebGLFallback';
 import { useStore } from './store';
 import { useUserStore } from './userStore';
 import { useSchoolShortcut } from './hooks/useSchoolShortcut';
+import { useLandingStore } from './components/landing/landingStore';
+
+// The first screen, in its own chunk (revamp Step 2): only a first visit to the map needs it.
+const Landing = lazy(() => import('./components/landing/Landing'));
+// Pages that load with their view (revamp Step 4): their kit pieces (Data Table, Rank Bars, Tabs) stay out of the main bundle.
+const TaskSplitView = lazy(() => import('./components/TaskSplitView').then((m) => ({ default: m.TaskSplitView })));
+const DashboardPage = lazy(() => import('./components/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 
 /**
  * Feature-detect WebGL before mounting the 3D canvas.
@@ -44,6 +49,12 @@ function App() {
   const hydrateUserSession = useUserStore((state) => state.hydrateUserSession);
   const route = useStore((state) => state.route);
   const syncRouteFromLocation = useStore((state) => state.syncRouteFromLocation);
+  const landingOn = useLandingStore((state) => state.phase !== 'off');
+
+  // No 3D scene to land on: straight to the app, as if the landing had been closed.
+  useEffect(() => {
+    if (!webglSupported) useLandingStore.getState().finish();
+  }, [webglSupported]);
 
   useEffect(() => {
     hydrateAIConfig();
@@ -105,11 +116,24 @@ function App() {
       </div>
 
       <div className={`absolute inset-0 z-10 transition-opacity duration-300 ${mapView === 'tasks' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        {mapView === 'tasks' && <TaskSplitView />}
+        {mapView === 'tasks' && (
+          <Suspense fallback={null}>
+            <TaskSplitView />
+          </Suspense>
+        )}
       </div>
 
-      <UI dashboardOpen={route === 'dashboard'} />
-      {route === 'dashboard' && <DashboardPage />}
+      <UI dashboardOpen={route === 'dashboard'} landingOpen={landingOn} />
+      {landingOn && webglSupported && (
+        <Suspense fallback={null}>
+          <Landing />
+        </Suspense>
+      )}
+      {route === 'dashboard' && (
+        <Suspense fallback={null}>
+          <DashboardPage />
+        </Suspense>
+      )}
       <RescoreConfirmModal />
       {/* Portalled to <body>, above everything; lazy (its view and data load on first open). */}
       <CareerPathsHost />

@@ -35,18 +35,18 @@ export const TaskCompositionChart: React.FC<TaskCompositionChartProps> = ({ task
 
     return (
         <div className="w-full">
-            <h4 className="text-xs uppercase text-gray-500 mb-1">Task Composition</h4>
+            <h4 className="text-xs text-ink-muted mb-1">Task composition</h4>
             <svg width="100%" height="40" viewBox="0 0 300 40" className="w-full rounded overflow-hidden bg-gray-800">
                 {segments.map((seg, i) => (
                     <g key={i}>
                         <rect
                             x={seg.x} y={0} width={seg.width} height={height}
-                            fill={seg.color} rx={4} stroke="#1f2937" strokeWidth={2}
+                            fill={seg.color} rx={4} stroke="var(--color-surface-raised)" strokeWidth={2}
                         />
                         {seg.showLabel && (
                             <text
                                 x={seg.x + seg.width / 2} y={height / 2} dy="0.35em"
-                                textAnchor="middle" fill="white" fontSize={10} fontWeight="bold"
+                                textAnchor="middle" fill="white" fontSize={11} fontWeight="bold"
                             >
                                 {seg.label}
                             </text>
@@ -54,7 +54,7 @@ export const TaskCompositionChart: React.FC<TaskCompositionChartProps> = ({ task
                     </g>
                 ))}
             </svg>
-            <div className="flex justify-between text-xs text-gray-400 mt-1">
+            <div className="flex justify-between text-xs text-ink-muted mt-1">
                 <span>Automated</span>
                 <span>Augmented</span>
                 <span>Human</span>

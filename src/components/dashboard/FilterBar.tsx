@@ -1,13 +1,14 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { IconSearch, IconChevronDown, IconArrowUpDown } from '../ui/Icons';
+import { IconChevronDown, IconArrowUpDown } from '../ui/Icons';
+import { SearchField } from '../kit/SearchField';
 import { CLUSTER_ORDER, type FunctionalCluster } from '../../config/clusters';
 import type { RiskBand } from '../../config/theme';
 import type { DashboardFilters, SortKey, SortDirection } from '../../utils/dashboardSelectors';
 import { UI } from '../../config/constants';
 
 const RISK_BANDS: { value: RiskBand; label: string; color: string }[] = [
-    { value: 'safe', label: 'Safe / Human-Centric', color: 'text-emerald-400' },
-    { value: 'hybrid', label: 'Hybrid / Augmented', color: 'text-amber-400' },
+    { value: 'safe', label: 'Human-Centric', color: 'text-emerald-400' },
+    { value: 'hybrid', label: 'Hybrid', color: 'text-amber-400' },
     { value: 'high', label: 'High AI Exposure', color: 'text-red-400' },
 ];
 
@@ -72,21 +73,22 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     return (
         <div className="flex flex-wrap items-center gap-2 mb-4">
             <div className="relative flex-1 min-w-[200px]">
-                <IconSearch size={14} className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-500" />
-                <input
-                    type="text"
+                {/* Kit Search Field (BoardUI): same placeholder, label and debounce. */}
+                <SearchField
                     value={queryInput}
-                    onChange={(e) => setQueryInput(e.target.value)}
+                    onChange={setQueryInput}
                     placeholder="Search by title…"
                     aria-label="Search"
-                    className="dark-field block w-full pl-9 pr-3 py-2.5 border border-white/[0.06] rounded-lg text-sm placeholder-gray-600 focus:outline-none focus:border-white/15 transition-all min-h-[44px]"
+                    shape="rounded"
+                    fieldClassName="min-h-[44px] rounded-lg"
+                    inputClassName="text-sm"
                 />
             </div>
 
             <div className="relative">
                 <button
                     onClick={() => { setClusterOpen((v) => !v); setRiskOpen(false); }}
-                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors min-h-[44px] ${
                         filters.clusters.size > 0
                             ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
                             : 'border-white/[0.08] bg-white/[0.03] text-gray-300 hover:bg-white/10'
@@ -110,7 +112,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <div className="relative">
                 <button
                     onClick={() => { setRiskOpen((v) => !v); setClusterOpen(false); }}
-                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold uppercase tracking-wider transition-colors min-h-[44px] ${
+                    className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors min-h-[44px] ${
                         filters.riskBands.size > 0
                             ? 'border-red-500/30 bg-red-500/10 text-red-300'
                             : 'border-white/[0.08] bg-white/[0.03] text-gray-300 hover:bg-white/10'
@@ -132,7 +134,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-                <IconArrowUpDown size={13} className="text-gray-500" />
+                <IconArrowUpDown size={13} className="text-gray-400" />
                 <select
                     value={sortKey}
                     onChange={(e) => onSortChange(e.target.value as SortKey, sortDir)}
@@ -152,7 +154,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 </button>
             </div>
 
-            <span className="text-xs text-gray-500 tabular-nums shrink-0 ml-auto">
+            <span className="text-xs text-gray-400 tabular-nums shrink-0 ml-auto">
                 {visibleCount} of {totalCount}
             </span>
         </div>

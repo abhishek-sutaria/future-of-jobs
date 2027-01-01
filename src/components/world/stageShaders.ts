@@ -1,5 +1,6 @@
 import { SCENE, SHADER_COLORS, SHADER_VISUAL } from '../../config/constants';
 import { STAGE_DIM_EMPHASIS, STAGE_HEIGHT_RANGE } from '../../utils/stageBake';
+import { LOOK } from './worldShaders';
 
 /** Tile rectangles a stage can draw: a family's fields, or a field's minor groups (Production has 9). */
 export const MAX_STAGE_TILES = 12;
@@ -21,6 +22,7 @@ export const stageVertexShader = /* glsl */ `
   varying float vEmphasis;
   varying vec3 vPos;
   varying vec2 vStage;
+  varying vec3 vScreen;
 
   uniform sampler2D uHeights;  // 2025 height, 2035 height
   uniform sampler2D uSunk;     // the same with every job outside the IU school sunk low
@@ -57,18 +59,21 @@ export const stageVertexShader = /* glsl */ `
     vPos = pos;
     // The mesh lies rotated, so its y axis runs along -z.
     vStage = vec2(position.x, -position.y) + uCentre;
+    vScreen = (modelMatrix * vec4(pos, 1.0)).xyz;
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
 export const stageFragmentShader = /* glsl */ `
+  ${LOOK}
   varying vec2 vUv;
   varying float vElevation;
   varying vec3 vColor;
   varying float vEmphasis;
   varying vec3 vPos;
   varying vec2 vStage;
+  varying vec3 vScreen;
 
   uniform vec2 uMouse;     // stage position of the pointer
   uniform float uFade;     // the whole surface, for handing over between levels
@@ -112,8 +117,12 @@ export const stageFragmentShader = /* glsl */ `
 
     float heightMix = smoothstep(${SHADER_VISUAL.HEIGHT_MIX_MIN.toFixed(1)}, ${SHADER_VISUAL.HEIGHT_MIX_MAX.toFixed(1)}, vElevation);
     vec3 dataPeakColor = mix(baseColor, vColor, heightMix * 0.92);
+    // Matte: a soft key light, from the surface's normal on screen (y is up there).
+    dataPeakColor *= keyLight(normalize(cross(dFdx(vScreen), dFdy(vScreen))));
 
-    float isoline = step(${SHADER_VISUAL.ISOLINE_THRESHOLD}, fract(vElevation * ${SHADER_VISUAL.ISOLINE_FREQUENCY.toFixed(1)}));
+    // Contours, anti-aliased, a major line every 5th; kept subtle, and off the flat ground.
+    float iso = vElevation * ${SHADER_VISUAL.ISOLINE_FREQUENCY.toFixed(1)};
+    float isoline = max(aaLine(iso, 1.0) * 0.7, aaLine(iso / 5.0, 1.2) * 1.3) * smoothstep(0.0, 0.12, vElevation);
     vec3 isolineColor = mix(${SHADER_COLORS.ISOLINE_DARK}, ${SHADER_COLORS.ISOLINE_BRIGHT}, heightMix);
 
     float mouseDist = distance(vStage, uMouse);
@@ -121,7 +130,7 @@ export const stageFragmentShader = /* glsl */ `
     vec3 cursorColor = ${SHADER_COLORS.CURSOR} * mouseHighlight * 0.2;
 
     float fresnel = pow(1.0 - abs(dot(normal, viewDir)), 2.0);
-    vec3 rim = ${SHADER_COLORS.RIM_LIGHTING} * fresnel * 0.3;
+    vec3 rim = RIM_ACCENT * fresnel * 0.16;
 
     vec3 finalColor = dataPeakColor;
     finalColor = mix(finalColor, gridColor, grid * 0.3);
@@ -143,6 +152,9 @@ export const stageFragmentShader = /* glsl */ `
     float outlineEdge = min(min(vStage.x - uOutline.x, uOutline.z - vStage.x), min(vStage.y - uOutline.y, uOutline.w - vStage.y));
     float outline = 1.0 - smoothstep(0.12, 0.42, outlineEdge);
     finalColor = mix(finalColor, vec3(0.42, 0.68, 0.8), outline * 0.6);
+    finalColor = mix(finalColor, GROUND_BG, fogAt(vScreen) * 0.45);
+    // Stages only show after the landing, but follow the same blend.
+    finalColor = mix(GROUND_BG * 1.12, finalColor, uLook);
 
     gl_FragColor = vec4(finalColor, uFade);
   }

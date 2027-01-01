@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useWorldStore } from '../worldStore';
 import { useStore } from '../store';
 import { Z } from '../config/layers';
@@ -10,122 +10,61 @@ import { familyOf } from '../config/socFamilies';
 import { createLongPress } from '../utils/schoolShortcut';
 import { SchoolPicker } from './SchoolPicker';
 import { SchoolJobs } from './SchoolJobs';
+import { PathsBarHost } from './mapPaths/PathsHosts';
 import { highlightedRoles } from '../utils/iuSchools';
 import { getRoleEntries } from '../utils/roles';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsMobile, useIsShort, useMedia } from '../hooks/useIsMobile';
 import { formatCount, formatGrowth, formatWorkersShort, growthColor } from '../utils/roleFormat';
-import { breadcrumbs, escapeGoesUp, familySummary, levelAnnouncement, levelKind, type Crumb, type WorldLevel } from '../utils/worldLevel';
-import { IconChevronDown, IconLayers } from './ui/Icons';
+import { breadcrumbs, escapeGoesUp, familySummary, levelAnnouncement, levelKind, type WorldLevel } from '../utils/worldLevel';
+import { IconLayers } from './ui/Icons';
+import GlideSelect, { type GlideSelectOption } from './kit/GlideSelect';
+import { barRight, CHROME_BUTTON } from './worldBarFit';
+import { ErrorBoundary } from './ErrorBoundary';
+import { ResetViewButton } from './ResetViewButton';
+import { windowOpen } from './ui/windowOpen';
 
 /**
- * The right edge the bar may run to across a band of rows: the frame's own,
- * or 8px short of anything marked `data-bar-obstacle` that sits beside those
- * rows (the legend reaches up there on a short landscape phone).
+ * The breadcrumb (beUI, on motion) shows only inside a family or field, so it is
+ * a chunk of its own, fetched once the bar is up and the browser is idle.
  */
-function barRight(frameRight: number, left: number, top: number, bottom: number): number {
-    let right = frameRight;
-    for (const el of document.querySelectorAll('[data-bar-obstacle]')) {
+const loadBreadcrumb = () => import('./WorldBreadcrumb');
+const WorldBreadcrumb = lazy(loadBreadcrumb);
+
+
+/** The narrowest room the paths bar takes under the title on a short screen: its three chips and Show all in one row. */
+const SHORT_BAR_MIN_WIDTH = 420;
+
+/**
+ * On a short screen (a phone on its side) the paths bar needs the height: it goes
+ * under the title, stopping short of the dock's Search button, and below
+ * anything of the header above it, the dock's glass pill included (Iteration 2,
+ * Step 6: the dock is centred, so its first buttons can stand over the bar).
+ * Null when there is not that much room, and the bar stays under the whole header.
+ */
+function underTitle(left: number): { top: number; width: number } | null {
+    const search = document.querySelector('[data-tour="tour-search"]')?.getBoundingClientRect();
+    const right = (search?.width ? search.left : 0) - 8;
+    if (right - left < SHORT_BAR_MIN_WIDTH) return null;
+    let bottom = 0;
+    for (const el of document.querySelectorAll('header h1, header button, header input, header [role="group"]')) {
         const box = el.getBoundingClientRect();
-        if (box.width > 0 && box.left > left && box.top < bottom && box.bottom > top) right = Math.min(right, box.left - 8);
+        if (box.width > 0 && box.left < right && box.right > left) bottom = Math.max(bottom, box.bottom);
     }
-    return right;
+    return bottom > 0 ? { top: Math.round(bottom) + 4, width: Math.floor(right - left) } : null;
 }
 
-const CHROME_BUTTON = 'h-9 [@media(pointer:coarse)]:h-11 rounded-lg border bg-gray-900/70 backdrop-blur-sm text-xs font-semibold transition-colors';
 
-/**
- * Where you are and the way back up: Back, then each level above this one as a
- * button and the current one as plain text. When the whole trail does not fit
- * (a long family name on a phone) it is Back and the current name. Whether it
- * fits is measured on an invisible copy, so the answer holds at any width.
- *
- * `fitWithin` is the box the trail may run to the right edge of. In the bar the
- * trail sits after the field picker in a row that is only as wide as what it
- * holds, so the trail's own width says nothing about the room: the room is from
- * where the trail starts to that box's right edge, or to the left edge of
- * anything marked `data-bar-obstacle` beside it (the legend reaches up there on
- * a short landscape phone). Without it, the trail's own width is the room.
- */
-export const Breadcrumb: React.FC<{
-    crumbs: Crumb[];
-    onGo: (level: WorldLevel) => void;
-    onBack: () => void;
-    fitWithin?: React.RefObject<HTMLElement | null>;
-}> = ({ crumbs, onGo, onBack, fitWithin }) => {
-    const navRef = useRef<HTMLElement>(null);
-    const backRef = useRef<HTMLButtonElement>(null);
-    const fullRef = useRef<HTMLSpanElement>(null);
-    const [compact, setCompact] = useState(false);
-    const trail = crumbs.map((c) => c.label).join('|');
+/** The field picker's "whole map" row (no field code is empty). */
+const WHOLE_MAP = 'world';
 
-    useLayoutEffect(() => {
-        const nav = navRef.current;
-        if (!nav) return;
-        const measure = () => {
-            const frame = fitWithin?.current;
-            let width = nav.clientWidth;
-            if (frame) {
-                const row = nav.getBoundingClientRect();
-                width = barRight(frame.getBoundingClientRect().right, row.left, row.top, row.bottom) - row.left;
-            }
-            const room = width - (backRef.current?.offsetWidth ?? 0) - 8;
-            // No width at all means it is not laid out, which says nothing about the fit.
-            setCompact(width > 0 && (fullRef.current?.offsetWidth ?? 0) > room);
-        };
-        measure();
-        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-        observer?.observe(nav);
-        if (fitWithin?.current) observer?.observe(fitWithin.current);
-        document.querySelectorAll('[data-bar-obstacle]').forEach((el) => observer?.observe(el));
-        return () => observer?.disconnect();
-    }, [trail, fitWithin]);
-
-    const current = crumbs[crumbs.length - 1];
-    return (
-        <nav ref={navRef} data-breadcrumb aria-label="Map level" className="relative pointer-events-auto flex items-center gap-2 min-w-0">
-            <button
-                ref={backRef}
-                type="button"
-                data-world-back
-                onClick={onBack}
-                className={`${CHROME_BUTTON} shrink-0 px-3 border-white/[0.1] text-gray-200 hover:text-white hover:bg-white/[0.08]`}
-            >
-                ← Back
-            </button>
-            {/* Laid out like the trail below, padding and bold included, so its width is the trail's. */}
-            <span ref={fullRef} aria-hidden="true" className="absolute invisible flex whitespace-nowrap text-xs">
-                {crumbs.map((c, i) => (
-                    <span key={c.key} className="flex">
-                        {i > 0 && <span className="px-0.5">›</span>}
-                        <span className={`px-1 ${c.current ? 'font-semibold' : ''}`}>{c.label}</span>
-                    </span>
-                ))}
-            </span>
-            {compact ? (
-                <span aria-current="location" className="min-w-0 text-xs font-semibold leading-tight text-cyan-100">{current.label}</span>
-            ) : (
-                <ol className="flex items-center min-w-0 whitespace-nowrap text-xs">
-                    {crumbs.map((c, i) => (
-                        <li key={c.key} className="flex items-center">
-                            {i > 0 && <span aria-hidden="true" className="px-0.5 text-gray-500">›</span>}
-                            {c.current ? (
-                                <span aria-current="location" className="px-1 font-semibold text-cyan-100">{c.label}</span>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => onGo(c.level)}
-                                    className="px-1 [@media(pointer:coarse)]:min-h-11 rounded text-gray-300 hover:text-white underline-offset-2 hover:underline transition-colors"
-                                >
-                                    {c.label}
-                                </button>
-                            )}
-                        </li>
-                    ))}
-                </ol>
-            )}
-        </nav>
-    );
-};
+/** Back alone, while the breadcrumb's chunk loads (or if it cannot). */
+const BackOnly: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+    <div className="relative pointer-events-auto flex items-center gap-2 min-w-0">
+        <button type="button" data-world-back onClick={onBack} className={`${CHROME_BUTTON} shrink-0 px-3.5`}>
+            ← Back
+        </button>
+    </div>
+);
 
 /**
  * Navigation for the 22-continent world, under the header on the 3D view. The
@@ -149,13 +88,31 @@ export const WorldBar: React.FC = () => {
     const school = useWorldStore((s) => s.school);
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const jobs = useStore((s) => s.jobs);
+    // Paths mode's own bar stands in for the picker and everything under it.
+    const pathsOn = useWorldStore((s) => s.pathsFrom != null);
     const setFieldPickerMounted = useWorldStore((s) => s.setFieldPickerMounted);
+    // Fetch the breadcrumb's chunk after first paint, so it is there before the first field opens.
+    useEffect(() => {
+        const idle = typeof window.requestIdleCallback === 'function'
+            ? window.requestIdleCallback(() => { void loadBreadcrumb(); }, { timeout: 4000 })
+            : window.setTimeout(() => { void loadBreadcrumb(); }, 2000);
+        return () => {
+            if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+            else window.clearTimeout(idle);
+        };
+    }, []);
     const [open, setOpen] = useState(false);
     const [schoolOpen, setSchoolOpen] = useState(false);
+    // The last press on the field picker was a finger (its tap opens the list on click).
+    const touchTap = useRef(false);
+    const coarse = useMedia('(pointer: coarse)');
     // Beside the field picker, or on a narrow screen on its own row right under
     // it, so the Back button and trail keep their place beside the field picker.
     const narrow = useIsMobile();
     const [top, setTop] = useState(112);
+    // Paths mode on a short screen: the room under the title (underTitle).
+    const short = useIsShort();
+    const [besideWidth, setBesideWidth] = useState<number | undefined>(undefined);
     // The frame is the room the bar may use; the bar inside it is only as wide
     // as what it shows, so the map's labels can use the rest.
     const frameRef = useRef<HTMLDivElement>(null);
@@ -191,8 +148,10 @@ export const WorldBar: React.FC = () => {
     // different heights across widths.
     useEffect(() => {
         const measure = () => {
+            const spot = short && pathsOn ? underTitle(frameRef.current?.getBoundingClientRect().left ?? 0) : null;
             const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 100;
-            setTop(Math.round(header) + 4);
+            setTop(spot?.top ?? Math.round(header) + 4);
+            setBesideWidth(spot?.width);
         };
         measure();
         // The header grows when it wraps (e.g. "Reset view" appearing on a
@@ -207,7 +166,7 @@ export const WorldBar: React.FC = () => {
             window.removeEventListener('resize', measure);
             window.removeEventListener('orientationchange', measure);
         };
-    }, []);
+    }, [short, pathsOn]);
 
     useEffect(() => {
         if (!open) return;
@@ -230,8 +189,20 @@ export const WorldBar: React.FC = () => {
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || e.repeat) return;
+            // The header's Help menu closes itself on Esc, and so does a window or the job search; nothing underneath sees the key.
+            if (document.querySelector('[data-help-menu]') || windowOpen()) return;
             const main = useStore.getState();
             const world = useWorldStore.getState();
+            // Paths mode: Esc closes its card, then leaves it. Nothing underneath sees the key.
+            if (world.pathsFrom) {
+                e.stopPropagation();
+                // On a short screen the bar's notes are a sheet of their own.
+                const notes = document.querySelector<HTMLButtonElement>('[data-paths-notes-close]');
+                if (world.pathsCard) world.setPathsCard(null);
+                else if (notes) notes.click();
+                else world.exitPaths();
+                return;
+            }
             // The school picker handles its own Esc (close its list, or hide it), and so does the school's job list.
             if (main.route === 'dashboard' || (e.target as Element | null)?.closest?.('input, textarea, select, [data-school-picker], [data-school-jobs]')) return;
             if (document.querySelector('[data-school-jobs-list]')) return;
@@ -292,6 +263,7 @@ export const WorldBar: React.FC = () => {
         focusContinent(code);
     };
 
+
     // With a school picked: the roles it lights, one per peak on the map, in
     // each field and in the scope on screen (so every count is what is drawn).
     const schoolRoles = useMemo(() => (school ? highlightedRoles(getRoleEntries(jobs), { kelleyOnly, school }) : null), [jobs, kelleyOnly, school]);
@@ -301,6 +273,26 @@ export const WorldBar: React.FC = () => {
         for (const r of schoolRoles) counts.set(r.continent, (counts.get(r.continent) ?? 0) + 1);
         return counts;
     }, [schoolRoles]);
+    // Every field by name, with its workers and, with a school picked, how many of its jobs light up.
+    const fieldOptions: GlideSelectOption[] = [
+        { value: WHOLE_MAP, text: 'All families', label: <>All families <span className="text-ink-muted">· whole map</span></> },
+        ...INDEX_CONTINENTS.map((c) => ({
+            value: c.code,
+            text: CONTINENT_DISPLAY_NAMES[c.code],
+            tag: `${formatWorkersShort(c.ep.employment2025)} workers`,
+            label: (
+                <span className="flex items-center justify-between gap-2 min-w-0" title={c.title}>
+                    <span className="truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
+                    {schoolByField && (
+                        <span data-testid="field-school-count" className={`shrink-0 text-xs tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-ink-muted'}`}>
+                            {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
+                        </span>
+                    )}
+                </span>
+            ),
+        })),
+    ];
+
     const scopeRoles = useMemo(() => schoolRoles?.filter((r) => (focused ? r.continent === focused : focusedFamily != null ? familyOf(r.continent).id === focusedFamily : true)) ?? [],
         [schoolRoles, focused, focusedFamily]);
     const scopeName = region ? CONTINENT_DISPLAY_NAMES[region.code] : family ? family.shortName : null;
@@ -313,123 +305,119 @@ export const WorldBar: React.FC = () => {
             ref={frameRef}
             className="absolute left-[calc(1rem+var(--safe-left))] right-[calc(1rem+var(--safe-right))] md:left-[calc(2rem+var(--safe-left))] md:right-[calc(2rem+var(--safe-right))] md:max-w-[66rem] pointer-events-none"
             // Open, the list must lie over the year slider, which outranks the bar.
-            style={{ top, zIndex: open || schoolOpen ? Z.sidebar : Z.base }}
+            // Beside the header it must lie over it: the header's right column takes taps across its whole box.
+            style={{ top, zIndex: open || schoolOpen ? Z.sidebar : besideWidth ? Z.header + 1 : Z.base }}
         >
-            <div ref={rootRef} data-world-bar data-tour="tour-fields" className="w-fit max-w-full flex flex-col gap-1.5" style={{ maxWidth }}>
+            <div ref={rootRef} data-world-bar data-tour="tour-fields" className="w-fit max-w-full flex flex-col gap-1.5" style={{ maxWidth: besideWidth ?? maxWidth }}>
                 <p className="sr-only" aria-live="polite">{levelAnnouncement(level, showingFields)}</p>
-                <div data-testid="world-bar-nav" className="flex items-center gap-1.5 min-w-0">
-                    <div className="relative shrink-0 pointer-events-auto" style={open ? { zIndex: 1 } : undefined}>
-                        <button
-                            type="button"
-                            data-field-picker
-                            onClick={() => {
-                                if (longPress.consumeClick()) return;
-                                setOpen((o) => !o);
-                            }}
-                            onPointerDown={(e) => longPress.down(e)}
-                            onPointerMove={(e) => longPress.move(e)}
-                            onPointerUp={() => longPress.up()}
-                            onPointerCancel={() => longPress.cancel()}
-                            onPointerLeave={() => longPress.cancel()}
-                            // No callout, text selection or context menu while a finger rests on it.
-                            onContextMenu={(e) => {
-                                if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
-                            }}
-                            aria-expanded={open}
-                            aria-haspopup="listbox"
-                            title="Pick one of the 22 fields (BLS major occupation groups)"
-                            className="h-9 [@media(pointer:coarse)]:h-11 pl-3 pr-2.5 rounded-lg border border-cyan-400/30 bg-gray-900/70 backdrop-blur-sm text-xs font-semibold text-cyan-100 hover:bg-cyan-500/10 transition-colors flex items-center gap-1.5 whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
-                        >
-                            <IconLayers size={13} className="text-cyan-400" />
-                            All 22 fields
-                            <IconChevronDown size={13} className="text-gray-400" />
-                        </button>
-                        {open && (
-                            <ul
-                                role="listbox"
-                                aria-label="Fields"
-                                className="absolute left-0 mt-1.5 w-[min(20rem,calc(100vw-2rem))] max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar rounded-xl border border-white/10 bg-gray-900/95 backdrop-blur-xl shadow-2xl py-1"
-                            >
-                                <li>
-                                    <button
-                                        type="button"
-                                        role="option"
-                                        aria-selected={kind === 'world'}
-                                        onClick={() => pick(null)}
-                                        className="w-full text-left px-3 py-2.5 text-xs text-gray-300 hover:bg-white/[0.06]"
-                                    >
-                                        All families <span className="text-gray-500">· whole map</span>
-                                    </button>
-                                </li>
-                                {INDEX_CONTINENTS.map((c) => (
-                                    <li key={c.code}>
-                                        <button
-                                            type="button"
-                                            role="option"
-                                            aria-selected={focused === c.code}
-                                            onClick={() => pick(c.code)}
-                                            title={c.title}
-                                            className={`w-full text-left px-3 py-2 min-h-[40px] flex items-center justify-between gap-3 hover:bg-white/[0.06] ${focused === c.code ? 'bg-cyan-500/10' : ''}`}
-                                        >
-                                            <span className="text-[13px] text-gray-200 truncate">{CONTINENT_DISPLAY_NAMES[c.code]}</span>
-                                            <span className="flex items-center gap-2 shrink-0">
-                                                {schoolByField && (
-                                                    <span data-testid="field-school-count" className={`text-[11px] tabular-nums rounded px-1.5 ${schoolByField.get(c.code) ? 'text-rose-100 bg-[#990000]/30' : 'text-gray-600'}`}>
-                                                        {schoolByField.get(c.code) ?? 0}<span className="sr-only"> matching occupations</span>
-                                                    </span>
-                                                )}
-                                                <span className="text-[11px] text-gray-500 tabular-nums">{formatWorkersShort(c.ep.employment2025)} workers</span>
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+                {pathsOn ? <PathsBarHost /> : (
+                    <>
+                    <div data-testid="world-bar-nav" className="flex items-center gap-1.5 min-w-0">
+                        <div className="relative shrink-0 pointer-events-auto" style={open ? { zIndex: 1 } : undefined}>
+                            <GlideSelect
+                                ariaLabel="Fields"
+                                options={fieldOptions}
+                                value={kind === 'world' ? WHOLE_MAP : focused ?? ''}
+                                onChange={(v) => pick(v === WHOLE_MAP ? null : v)}
+                                isOpen={open}
+                                onOpenChange={setOpen}
+                                size={coarse ? 'lg' : 'md'}
+                                radius={10}
+                                menuWidth={320}
+                                menuClassName="max-h-[min(60vh,26rem)] overflow-y-auto custom-scrollbar"
+                                triggerLabel={
+                                    <span className="flex items-center gap-2">
+                                        <IconLayers size={15} aria-hidden="true" />
+                                        All 22 fields
+                                    </span>
+                                }
+                                triggerClassName="glass-control whitespace-nowrap select-none [-webkit-touch-callout:none] [-webkit-user-select:none] touch-manipulation"
+                                triggerProps={{
+                                    'data-field-picker': true,
+                                    title: 'Pick one of the 22 fields (BLS major occupation groups)',
+                                    onPointerDown: (e) => {
+                                        longPress.down(e);
+                                        // A finger opens the list on its tap (below), so a long press never shows it.
+                                        if (e.pointerType !== 'mouse') e.preventDefault();
+                                    },
+                                    onClick: (e) => {
+                                        if (longPress.consumeClick()) {
+                                            e.preventDefault();
+                                            return;
+                                        }
+                                        if (e.detail !== 0 && touchTap.current) {
+                                            e.preventDefault();
+                                            setOpen((o) => !o);
+                                        }
+                                    },
+                                    onPointerMove: (e) => longPress.move(e),
+                                    onPointerUp: (e) => {
+                                        touchTap.current = e.pointerType !== 'mouse';
+                                        longPress.up();
+                                    },
+                                    onPointerCancel: () => longPress.cancel(),
+                                    onPointerLeave: () => longPress.cancel(),
+                                    // No callout, text selection or context menu while a finger rests on it.
+                                    onContextMenu: (e) => {
+                                        if (longPress.pending || (e.nativeEvent as PointerEvent).pointerType === 'touch') e.preventDefault();
+                                    },
+                                }}
+                            />
+                        </div>
+                        {/* A phone's Reset view sits by the field picker (the dock has no room for it). */}
+                        {(narrow || short) && <ResetViewButton placement="fields" className="glass-control shrink-0 pointer-events-auto inline-flex items-center justify-center px-0" />}
+                        {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
+                        {!narrow && schoolJobs}
+                        {kind !== 'world' && (
+                            <ErrorBoundary fallback={<BackOnly onBack={goUp} />}>
+                                <Suspense fallback={<BackOnly onBack={goUp} />}>
+                                    <WorldBreadcrumb crumbs={breadcrumbs(level)} onGo={goToLevel} onBack={goUp} fitWithin={frameRef} />
+                                </Suspense>
+                            </ErrorBoundary>
                         )}
                     </div>
-                    {!narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
-                    {!narrow && schoolJobs}
-                    {kind !== 'world' && <Breadcrumb crumbs={breadcrumbs(level)} onGo={goToLevel} onBack={goUp} fitWithin={frameRef} />}
-                </div>
-                {narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
-                {narrow && schoolJobs && <div data-testid="world-bar-school" className="flex">{schoolJobs}</div>}
-                {kind !== 'world' && (
-                    <div data-testid="world-bar-info" className="flex flex-wrap items-center gap-1.5">
-                        {region && (
-                            <p className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
-                                <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>
-                                    {formatCount(region.ep.employment2025)} workers
-                                </span>
-                                <span className="tabular-nums" style={{ color: growthColor(region.ep.percentChange) }}> · {formatGrowth(region.ep.percentChange)} by {YEAR_MAX}</span>
-                                <span> · {region.occupationCount} occupations</span>
-                            </p>
-                        )}
-                        {region && (
-                            <p
-                                className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
-                                title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
-                                data-testid="field-scale-note"
-                            >
-                                Peak heights scaled within this field.
-                            </p>
-                        )}
-                        {family && familyInfo && (
-                            <p data-testid="family-info" className="pointer-events-auto text-[11px] text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
-                                {/* On a phone, upright or on its side, the family's name is right above, in the breadcrumb. */}
-                                <span className="max-md:hidden [@media(max-height:500px)]:hidden text-gray-200 font-medium" title={family.title}>{family.shortName} · </span>
-                                <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>{formatCount(familyInfo.workers)} workers</span>
-                                <span> · {familyInfo.fields} fields · {familyInfo.occupations} occupations</span>
-                            </p>
-                        )}
-                        {family && (
-                            <p
-                                className="pointer-events-auto text-[10px] text-gray-500 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
-                                title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
-                                data-testid="family-scale-note"
-                            >
-                                Peak heights scaled within this family.
-                            </p>
-                        )}
-                    </div>
+                    {narrow && <SchoolPicker onOpenChange={onSchoolOpenChange} />}
+                    {narrow && schoolJobs && <div data-testid="world-bar-school" className="flex">{schoolJobs}</div>}
+                    {kind !== 'world' && (
+                        <div data-testid="world-bar-info" className="flex flex-wrap items-center gap-1.5">
+                            {region && (
+                                <p className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                    <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>
+                                        {formatCount(region.ep.employment2025)} workers
+                                    </span>
+                                    <span className="tabular-nums" style={{ color: growthColor(region.ep.percentChange) }}> · {formatGrowth(region.ep.percentChange)} by {YEAR_MAX}</span>
+                                    <span> · {region.occupationCount} occupations</span>
+                                </p>
+                            )}
+                            {region && (
+                                <p
+                                    className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    title="Inside a field, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
+                                    data-testid="field-scale-note"
+                                >
+                                    Peak heights scaled within this field.
+                                </p>
+                            )}
+                            {family && familyInfo && (
+                                <p data-testid="family-info" className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-1 leading-snug max-w-full">
+                                    {/* On a phone, upright or on its side, the family's name is right above, in the breadcrumb. */}
+                                    <span className="max-md:hidden [@media(max-height:500px)]:hidden text-gray-200 font-medium" title={family.title}>{family.shortName} · </span>
+                                    <span className="text-gray-200 font-medium tabular-nums" title={`All workers in ${YEAR_MIN}, including self-employed. BLS Employment Projections.`}>{formatCount(familyInfo.workers)} workers</span>
+                                    <span> · {familyInfo.fields} fields · {familyInfo.occupations} occupations</span>
+                                </p>
+                            )}
+                            {family && (
+                                <p
+                                    className="pointer-events-auto text-xs text-gray-400 bg-gray-900/60 backdrop-blur-sm rounded-md px-2 py-0.5"
+                                    title="Inside a family, the largest job count any of its occupations reaches from 2025 to 2035 is drawn full height and every hill is in proportion to that one scale, so each rises or falls with its own BLS number as the slider moves. The whole-map view uses one national scale."
+                                    data-testid="family-scale-note"
+                                >
+                                    Peak heights scaled within this family.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
         </div>

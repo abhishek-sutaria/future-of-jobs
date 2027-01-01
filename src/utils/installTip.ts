@@ -11,7 +11,7 @@
 
 export const INSTALL_TIP_STORAGE_KEY = 'foj_install_tip_dismissed';
 
-/** IntroModal fires this on window when it closes, so the tip never shows under it. */
+/** The landing fires this on window when it closes, so the tip never shows under it. */
 export const INTRO_CLOSED_EVENT = 'foj:intro-closed';
 
 /** Room the tip needs between the chrome above it and the slider/legend below. */

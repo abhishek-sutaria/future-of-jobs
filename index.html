@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Future of Jobs</title>
+    <title>AI &amp; Future of Work</title>
     <meta name="description" content="A 3D landscape of U.S. jobs: how many people do each one (BLS, 2025 to 2035) and how exposed its tasks are to AI." />
 
     <!-- App icon (public/icons/icon.svg; PNGs from node scripts/build_icons.mjs) -->
@@ -16,6 +16,10 @@
          Safari uses the apple-* tags (Share > Add to Home Screen). No service worker
          on purpose (stale chunks, see src/utils/staleBuild.ts). -->
     <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- The two web fonts (public/fonts, see docs/fonts.md): the landing's title is Outfit, the rest Inter. -->
+    <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/OutfitVariable.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#101828" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

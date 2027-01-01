@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { useScoredRolesInScope } from '../hooks/useScoredRoles';
 import { socOfBlsRoleId } from '../utils/blsRoleJob';
 import type { Job } from '../types';
-import { useIsMobile } from '../hooks/useIsMobile';
+import { useIsCompact } from '../hooks/useIsMobile';
 import { RISK_THRESHOLDS, MAP_SIDEBAR } from '../config/constants';
 import { RISK_BAND_COLORS } from '../config/theme';
-import { IconLayers } from './ui/Icons';
 import {
     averageRiskPct,
     findContrastPair,
@@ -17,6 +16,9 @@ import {
 } from '../utils/taskSplitMath';
 import { percentOf } from '../utils/scoreRounding';
 import { WORKERS_NOTE } from '../utils/roleFormat';
+import { ContextMeter } from './kit/ContextMeter';
+import { DataTable, type DataTableColumn } from './kit/DataTable';
+import { RankBar, RankBarsMotion, useRankBarsEntered } from './kit/RankBars';
 
 /**
  * Task split view — the third view alongside the 3D terrain and the 2D map.
@@ -40,7 +42,8 @@ export const TaskSplitView: React.FC = () => {
     const selectedRoleIds = useStore((s) => s.selectedRoleIds);
     const setSelectedJob = useStore((s) => s.setSelectedJob);
     const openOccupation = useWorldStore((s) => s.openOccupation);
-    const isMobile = useIsMobile();
+    // Phone chrome (a narrow or a short screen) has no sidebar to clear.
+    const isMobile = useIsCompact();
     // A Kelley role opens through the store, any other role through its SOC;
     // both reach the same role panel.
     const openRole = (job: Job) => {
@@ -90,129 +93,75 @@ export const TaskSplitView: React.FC = () => {
         // terrain and its labels show straight through the text.
         <div
             className="absolute inset-0"
-            style={{ background: 'radial-gradient(circle at 50% 0%, #111b2b 0%, #0a0e17 70%)' }}
+            style={{ background: 'radial-gradient(circle at 50% 0%, var(--color-ground-inner) 0%, var(--color-ground) 70%)' }}
         >
           <div
-            className="absolute inset-x-0 bottom-0 overflow-y-auto custom-scrollbar"
+            // From 1024px the right padding keeps the rows clear of the floating Sources pill,
+            // bottom-right in this view. Narrower (an upright iPad) the sidebar and that padding
+            // left the page a strip with its figures cut off, so the rows scroll past the pill.
+            className={`absolute inset-x-0 bottom-0 overflow-y-auto custom-scrollbar ${isMobile ? '' : 'lg:pr-[230px]'}`}
             style={{
                 top: topInset,
                 paddingLeft: isMobile ? undefined : MAP_SIDEBAR.CLEARANCE_PX,
-                // Keeps the rows clear of the floating Sources pill, which sits
-                // bottom-right in this view and would otherwise cover a role name.
-                paddingRight: isMobile ? undefined : 230,
             }}
           >
             <div className="mx-auto w-full max-w-4xl px-5 md:px-8 pt-1 pb-28">
 
-                <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                    <IconLayers size={16} className="text-cyan-400" />
-                    <p className="text-[10px] uppercase tracking-widest text-cyan-400/90 font-semibold">
-                        Task view
-                    </p>
-                </div>
                 <h2 className="text-2xl md:text-3xl font-semibold text-white tracking-tight">
                     Inside each job
                 </h2>
                 <p className="text-sm text-gray-400 mt-2" data-testid="task-view-scope">
-                    Every scored role in {scopeLabel}, ordered by GenAI capability today — not guaranteed adoption.
-                    {loading && <span className="text-gray-500"> Loading more roles…</span>}
+                    Every scored role in {scopeLabel}, by GenAI capability today.
+                    {loading && <span className="text-gray-400"> Loading more roles…</span>}
                 </p>
 
                 <div className="mt-5 bg-gray-900/60 backdrop-blur-xl border border-cyan-400/25 rounded-2xl p-5 md:p-6 shadow-lg shadow-cyan-500/5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
+                        <p className="text-xs text-gray-400 font-semibold">
                             Average of the {scored.length} role{scored.length === 1 ? '' : 's'} below &middot;{' '}
                             <span title={WORKERS_NOTE} data-testid="task-view-workers">{totals.workers.toLocaleString('en-US')} workers</span>
                         </p>
-                        <div className="flex items-center gap-4 text-[11px]">
-                            <span className="flex items-center gap-1.5 text-gray-400">
-                                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: AI }} /> AI-capable
-                            </span>
-                            <span className="flex items-center gap-1.5 text-gray-400">
-                                <span className="w-2.5 h-2.5 rounded-sm" style={{ background: HUMAN }} /> Needs a person
-                            </span>
-                        </div>
                     </div>
 
-                    <div className="flex gap-0.5 h-6 mt-4">
-                        <div
-                            className="h-full rounded-l transition-[flex-basis] duration-300"
-                            style={{ flexBasis: `${totals.aiPct}%`, background: AI }}
-                        />
-                        <div
-                            className="h-full rounded-r transition-[flex-basis] duration-300"
-                            style={{ flexBasis: `${100 - totals.aiPct}%`, background: HUMAN }}
-                        />
-                    </div>
+                    {/* Bencho Context Meter: the same split as the bar it replaces (AI-capable
+                        share vs the rest), its chips the same two labels as the old legend. */}
+                    <ContextMeter
+                        className="mt-4"
+                        kinds={[
+                            { id: 'ai', name: 'AI-capable', k: totals.aiPct, color: AI },
+                            { id: 'human', name: 'Needs a person', k: 100 - totals.aiPct, color: HUMAN },
+                        ]}
+                    />
                     <div className="flex justify-between mt-3">
                         <div>
                             <div className="text-2xl font-bold tabular-nums" style={{ color: AI }}>{pct(totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-500">AI-capable share</div>
+                            <div className="text-xs text-gray-400">AI-capable share</div>
                         </div>
                         <div className="text-right">
                             <div className="text-2xl font-bold tabular-nums" style={{ color: HUMAN }}>{pct(100 - totals.aiPct)}%</div>
-                            <div className="text-[11px] text-gray-500">still needs a person</div>
+                            <div className="text-xs text-gray-400">still needs a person</div>
                         </div>
                     </div>
                 </div>
 
                 <div className="mt-8">
                     <div className="flex items-baseline justify-between gap-3">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider">Role by role</h3>
-                        <p className="text-[10px] uppercase tracking-widest text-gray-600 text-right leading-tight">
+                        <h3 className="text-sm font-semibold text-white">Role by role</h3>
+                        <p className="text-xs text-gray-400 text-right leading-tight">
                             AI-capable
                         </p>
                     </div>
 
-                    {ordered.length === 0 ? (
-                        <p className="mt-4 text-sm text-gray-500 italic">No roles match the current filter.</p>
-                    ) : (
-                    <ul className="mt-3 space-y-1.5">
-                        {ordered.map((job) => {
-                            const risk = publishedRisk(job);
-                            const aiPct = percentOf(risk);
-                            const exposed = job.tasks.filter((t) => t.aiCapabilityScore >= RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE).length;
-                            return (
-                                <li key={job.id}>
-                                    <button
-                                        type="button"
-                                        onClick={() => openRole(job)}
-                                        title={`${job.title}: ${(job.epEmployment2025 ?? 0).toLocaleString('en-US')} workers in 2025. Open the role.`}
-                                        className="w-full grid grid-cols-[1fr_64px] md:grid-cols-[200px_1fr_64px] items-center gap-x-3 gap-y-1 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-left min-h-[44px]"
-                                    >
-                                        <span className="text-[13px] text-gray-200 truncate">{job.title}</span>
-                                        <span className="flex gap-0.5 h-3.5 col-span-2 md:col-span-1 order-last md:order-none">
-                                            <span
-                                                className="h-full rounded-l"
-                                                style={{ flexBasis: `${aiPct}%`, background: AI }}
-                                            />
-                                            <span
-                                                className="h-full rounded-r"
-                                                style={{ flexBasis: `${100 - aiPct}%`, background: HUMAN }}
-                                            />
-                                        </span>
-                                        <span
-                                            className="text-[11px] text-right tabular-nums"
-                                            title={`${exposed} of ${job.tasks.length} tasks are rated at or above ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}%`}
-                                            style={{ color: AI }}
-                                        >
-                                            {aiPct}%
-                                        </span>
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                    )}
+                    <RoleTable roles={ordered} onOpen={openRole} />
                 </div>
 
                 {contrast && (
                     <div className="mt-10">
-                        <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
+                        <h3 className="text-sm font-semibold text-white">
                             Same score, different jobs
                         </h3>
                         <p className="text-sm text-gray-400 leading-relaxed mt-2 max-w-2xl">
-                            Both {percentOf(publishedRisk(contrast[0]))}% overall — the tasks underneath are not.
+                            Both {percentOf(publishedRisk(contrast[0]))}% overall. The tasks underneath are not.
                         </p>
                         <div className="grid md:grid-cols-2 gap-5 mt-5">
                             {contrast.map((job) => (
@@ -226,7 +175,7 @@ export const TaskSplitView: React.FC = () => {
                                             {job.title}
                                         </p>
                                     </button>
-                                    <p className="text-[11px] text-gray-500 mb-3 tabular-nums">
+                                    <p className="text-xs text-gray-400 mb-3 tabular-nums">
                                         {(job.epEmployment2025 ?? 0).toLocaleString('en-US')} workers &middot; tasks spanning{' '}
                                         {percentOf(Math.min(...job.tasks.map((t) => t.aiCapabilityScore)))}% to{' '}
                                         {percentOf(Math.max(...job.tasks.map((t) => t.aiCapabilityScore)))}%
@@ -238,7 +187,7 @@ export const TaskSplitView: React.FC = () => {
                                                 <li key={task.name}>
                                                     <div className="flex items-baseline gap-2">
                                                         <span
-                                                            className="text-[11px] font-mono tabular-nums shrink-0 w-9"
+                                                            className="text-xs font-mono tabular-nums shrink-0 w-9"
                                                             style={{ color: task.aiCapabilityScore >= RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE ? AI : HUMAN }}
                                                         >
                                                             {percentOf(task.aiCapabilityScore)}%
@@ -258,11 +207,83 @@ export const TaskSplitView: React.FC = () => {
                     </div>
                 )}
 
-                <p className="mt-10 text-[11px] text-gray-600 leading-relaxed max-w-2xl">
-                    Same published scores as the map and role pages — O*NET tasks, BLS employment, Claude ratings.
+                <p className="mt-10 text-xs text-gray-400 leading-relaxed max-w-2xl">
+                    O*NET tasks, BLS employment, Claude ratings.
                 </p>
             </div>
           </div>
+        </div>
+    );
+};
+
+/** One row of the role table: the same three values as before (title, split bar, AI-capable %). */
+type RoleRow = { job: Job; aiPct: number; exposed: number };
+
+/**
+ * Role by role: BoardUI Data Table rows in the order given (orderRolesByRisk),
+ * each with a Rank Bars bar: the AI-capable share in red over a green track, the
+ * same split the two-piece bar drew. A row opens the role, as its button did.
+ */
+const RoleTable: React.FC<{ roles: Job[]; onOpen: (job: Job) => void }> = ({ roles, onOpen }) => {
+    const ref = useRef<HTMLDivElement>(null);
+    const entered = useRankBarsEntered(ref);
+    const rows = useMemo<RoleRow[]>(
+        () => roles.map((job) => ({
+            job,
+            aiPct: percentOf(publishedRisk(job)),
+            exposed: job.tasks.filter((t) => t.aiCapabilityScore >= RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE).length,
+        })),
+        [roles],
+    );
+    const index = useMemo(() => new Map(rows.map((r, i) => [r.job.id, i])), [rows]);
+    const columns: DataTableColumn<RoleRow>[] = [
+        {
+            id: 'role',
+            header: 'Role',
+            isRowHeader: true,
+            className: 'w-[48%] md:w-[200px]',
+            // The whole title, wrapped onto as many lines as it needs: never cut with "…" (revamp Step 5).
+            cell: (r) => <span data-role-title className="block py-1 text-[13px] leading-4 text-gray-200 break-words">{r.job.title}</span>,
+        },
+        {
+            id: 'split',
+            header: 'AI-capable vs needs a person',
+            cell: (r) => <RankBar value={r.aiPct} max={100} index={index.get(r.job.id) ?? 0} color={AI} trackColor={HUMAN} className="h-3.5 rounded overflow-hidden" />,
+        },
+        {
+            id: 'ai',
+            header: 'AI-capable',
+            className: 'w-[64px] text-right',
+            cell: (r) => (
+                <span
+                    className="vrb-val block text-xs text-right tabular-nums"
+                    title={`${r.exposed} of ${r.job.tasks.length} tasks are rated at or above ${RISK_THRESHOLDS.AUTOMATABLE_AI_SCORE * 100}%`}
+                    style={{ color: AI, '--i': Math.min(index.get(r.job.id) ?? 0, 20) } as React.CSSProperties}
+                >
+                    {r.aiPct}%
+                </span>
+            ),
+        },
+    ];
+    return (
+        <div ref={ref} className={`mt-3 ${entered ? 'vrb-in' : ''}`} data-testid="task-role-table">
+            <DataTable
+                aria-label="Role by role"
+                size="sm"
+                headerHidden
+                columns={columns}
+                rows={rows}
+                rowKey={(r) => r.job.id}
+                onRowAction={(r) => onOpen(r.job)}
+                rowProps={(r) => ({
+                    'data-role-row': r.job.id,
+                    title: `${r.job.title}: ${(r.job.epEmployment2025 ?? 0).toLocaleString('en-US')} workers in 2025. Open the role.`,
+                })}
+                rowClassName="[&>td]:h-11"
+                tableClassName="table-fixed"
+                emptyState={<span className="text-sm text-gray-400 italic">No roles match the current filter.</span>}
+            />
+            <RankBarsMotion />
         </div>
     );
 };

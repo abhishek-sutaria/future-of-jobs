@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { IconX } from './Icons';
 
 /**
@@ -5,9 +6,10 @@ import { IconX } from './Icons';
  * guided tour): an X in the top-right corner. Escape and a click outside do
  * the same thing, so panels never need a second "Close" button at the bottom.
  */
-export function CloseButton({ onClick, label = 'Close' }: { onClick: () => void; label?: string }) {
+export function CloseButton({ onClick, label = 'Close', ref }: { onClick: () => void; label?: string; ref?: Ref<HTMLButtonElement> }) {
     return (
         <button
+            ref={ref}
             type="button"
             onClick={onClick}
             aria-label={label}

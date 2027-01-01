@@ -136,14 +136,13 @@ export interface ClickContext {
     fieldNames: boolean;
     touch: boolean;
     tappedKey: string | null;
-    labelledKeys: ReadonlySet<string>;
 }
 
 export type ClickAction =
     | { kind: 'family'; id: number }
     | { kind: 'field'; code: string }
     | { kind: 'role'; key: string }
-    /** Touch has no hover: the first tap on an unlabelled peak names it. */
+    /** Touch has no hover: the first tap on a peak lights its label, or names it if it had none. */
     | { kind: 'reveal'; key: string }
     | null;
 
@@ -164,7 +163,10 @@ export function clickAction(l: WorldLevel, hit: StageHit, ctx: ClickContext): Cl
         // A click on a family's hills is a click on the field.
         if (kind === 'family') return { kind: 'field', code: hit.peak.code };
         const { key } = hit.peak;
-        return ctx.touch && ctx.tappedKey !== key && !ctx.labelledKeys.has(key) ? { kind: 'reveal', key } : { kind: 'role', key };
+        // Touch: the first tap on any peak lights its label, as a hover does, and
+        // the second opens it; a tap on the label itself opens it at once
+        // (Iteration 2, Step 4e; before, a labelled peak opened on the first tap).
+        return ctx.touch && ctx.tappedKey !== key ? { kind: 'reveal', key } : { kind: 'role', key };
     }
 
     if (!hit.ground || !isOnStage(l, hit.ground) || kind === 'field') return null;

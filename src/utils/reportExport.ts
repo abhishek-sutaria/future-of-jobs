@@ -20,7 +20,7 @@ const KIND_TITLE: Record<ArtifactKind, string> = {
     scenario: 'Day in the Life',
     roadmap: 'Career Roadmap',
     startup_ideas: 'Startup Ideas',
-    skills_analysis: 'Resume Health Check',
+    skills_analysis: 'My Skills',
 };
 
 const bullets = (label: string, items?: string[]): string[] =>
@@ -45,7 +45,7 @@ function roadmapBody(r: RoadmapResult): string[] {
     if (r.resources?.length || r.courses?.length) {
         out.push('## Recommended resources', '');
         if (r.courses?.length) {
-            out.push('**Courses & Certifications**', '');
+            out.push('**Courses & certifications**', '');
             for (const c of r.courses) {
                 // Only a checked course page; an older saved search link is left out (utils/courseLink).
                 const href = directCourseHref(c.link);

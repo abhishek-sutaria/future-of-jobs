@@ -53,12 +53,18 @@ const flat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 
  * A glowing IU-crimson ring round every job the picked school leads to: round
  * its pin on a field, round its peak's foot at the world. One instanced quad,
  * one draw call, a gentle pulse (steady with reduced motion). Nothing without a
- * school. A family shows no job pins, so no rings either.
+ * school, or in Paths mode. A family shows no job pins, so no rings either.
  */
 export const SchoolRings: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     const school = useWorldStore((s) => s.school);
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const stage = useWorldStore((s) => s.drawnStage);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
+    // Paths mode pauses the school filter, and its rings with it.
+    const highlight = useMemo(() => {
+        const paths = pathsSelection?.litSocs ?? null;
+        return paths ? { kelleyOnly: false, school: null, paths } : { kelleyOnly, school };
+    }, [pathsSelection, kelleyOnly, school]);
     const mesh = useRef<InstancedMesh>(null);
 
     const geometry = useMemo(() => new PlaneGeometry(1, 1), []);
@@ -74,10 +80,10 @@ export const SchoolRings: React.FC<{ scene: WorldScene }> = ({ scene }) => {
     useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
 
     // Exactly the jobs drawn at full colour (and counted on the school's chip).
-    const worldPeaks = useMemo(() => (school ? scene.peaks.filter((p) => isHighlighted({ kelleyOnly, school }, p.entry)) : []), [scene, school, kelleyOnly]);
+    const worldPeaks = useMemo(() => (highlight.school ? scene.peaks.filter((p) => isHighlighted(highlight, p.entry)) : []), [scene, highlight]);
     const fieldJobs = useMemo(
-        () => (school && stage?.kind === 'field' ? stage.jobs.filter((j) => isHighlighted({ kelleyOnly, school }, { kind: j.kelley ? 'kelley' : 'bls', soc: j.soc })) : []),
-        [school, stage, kelleyOnly],
+        () => (highlight.school && stage?.kind === 'field' ? stage.jobs.filter((j) => isHighlighted(highlight, { kind: j.kelley ? 'kelley' : 'bls', soc: j.soc })) : []),
+        [highlight, stage],
     );
 
     useFrame((state) => {

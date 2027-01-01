@@ -1,0 +1,508 @@
+/* ---------------------------------------------------------------------------
+ * BoardUI → FOJ token bridge (revamp Step 1)
+ *
+ * The BoardUI components in src/components/kit keep BoardUI's own class names
+ * (`bg-background-primary-default`, `text-text-secondary`, `rounded-2lg` ...).
+ * BoardUI defines those names in its theme.css (boardui.com/r/theme.json, MIT).
+ * Instead of importing that theme, which would re-tint Tailwind's palette and
+ * restyle existing screens, this file declares only the names the kit uses and
+ * points each at an FOJ token from src/design/tokens.ts. Restyling BoardUI is
+ * therefore done here, in one place, through our tokens.
+ *
+ * `inline` makes each utility read the FOJ variable directly
+ * (`text-text-primary` → `color: var(--color-ink)`). None of these names is a
+ * Tailwind default, so no existing class changes.
+ *
+ * The One Meaning Rule holds: BoardUI's lime / yellow / rose status colours
+ * become the three AI Exposure colours, and are for AI Exposure only. Its
+ * orange / blue / purple status colours have no FOJ meaning and fall back to
+ * the neutral tint.
+ * ------------------------------------------------------------------------- */
+
+@theme inline {
+  /* Text */
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-ink-secondary);
+  --color-text-tertiary: var(--color-ink-muted);
+  --color-text-white: var(--color-on-accent);
+  --color-text-error-primary: var(--color-exposure-high);
+  --color-text-error-placeholder: var(--color-ink-muted);
+  --color-foreground-full: var(--color-ink);
+  --color-foreground-icon-primary: var(--color-ink);
+  --color-foreground-icon-secondary: var(--color-ink-muted);
+  --color-foreground-icon-tertiary: var(--color-ink-muted);
+  --color-foreground-icon-quaternary: var(--color-ink-disabled);
+  --color-foreground-icon-error: var(--color-exposure-high);
+  --color-foreground-disabled-danger: var(--color-ink-disabled);
+  --color-input-disabled-foreground: var(--color-ink-disabled);
+  --color-input-disabled-text: var(--color-ink-disabled);
+  --color-button-primary-disabled-foreground: var(--color-ink-disabled);
+
+  /* Surfaces */
+  --color-background-primary-default: var(--color-glass-fill);
+  --color-background-primary-hover: var(--color-surface-hover);
+  --color-background-primary-active: var(--color-surface-active);
+  --color-background-primary-disabled: var(--color-surface-tint);
+  --color-background-secondary-default: var(--color-surface-hover);
+  --color-background-tertiary-default: var(--color-surface-hover);
+  --color-background-tertiary-hover: var(--color-surface-active);
+  --color-background-tertiary-error: color-mix(in srgb, var(--color-exposure-high) 14%, var(--color-ground));
+  --color-background-inner-default: var(--color-surface-tint);
+  /* Step 4: the Table primitive's overlay scrollbar thumb. */
+  --color-background-quaternary-default: var(--color-glass-edge-strong);
+  --color-background-quaternary-hover: var(--color-ink-muted);
+  /* Step 2: the Combobox menu rows (support/menu-styles.ts). */
+  --color-dropdown-item-hover-background: var(--color-surface-hover);
+  --color-input-disabled-background: var(--color-surface-tint);
+  --color-segmented-control-background: var(--color-surface-tint);
+  --color-segmented-control-selected-background: var(--color-surface-raised);
+  --color-stat-card-icon-background: var(--color-surface-raised);
+  --color-tab-count-selected-background: var(--color-accent-soft);
+  --color-pill-tab-blue-selected-background: var(--color-accent-soft);
+  --color-pill-tab-blue-hover-background: var(--color-surface-hover);
+
+  /* Edges */
+  --color-border-button-default: var(--color-glass-edge);
+  --color-border-button-hover: var(--color-glass-edge-strong);
+  --color-border-button-active: var(--color-glass-edge-strong);
+  --color-border-button-group: var(--color-glass-edge);
+  --color-border-checkbox-default: var(--color-ink-disabled);
+  --color-border-checkbox-hover: var(--color-ink-muted);
+  --color-border-focus-ring: var(--color-accent-ink);
+  --color-border-table: var(--color-glass-edge);
+  --color-separator-border: var(--color-glass-edge);
+
+  /* The accent ramp BoardUI calls accent-400…800: shades of the one cyan. */
+  --color-accent-400: var(--color-accent-ink);
+  --color-accent-500: var(--color-accent);
+  --color-accent-600: var(--color-accent-ink);
+  --color-accent-800: var(--color-accent);
+
+  /* Ghost button: cyan text on the selected tint */
+  --color-button-ghost-background: var(--color-accent-soft);
+  --color-button-ghost-foreground: var(--color-accent-ink);
+  --color-button-ghost-hover: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --color-button-ghost-active: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --color-button-ghost-disabled: var(--color-surface-tint);
+  --color-button-ghost-disabled-foreground: var(--color-ink-disabled);
+
+  /* Status chips. lime / yellow / rose = AI Exposure (low / mid / high) only.
+     Backgrounds are mixed into the navy ground (opaque) so the text contrast
+     is fixed: tokens.test.ts checks each pair is at least 4.5:1. */
+  --color-status-lime-background: color-mix(in srgb, var(--color-exposure-low) 14%, var(--color-ground));
+  --color-status-lime-text: var(--color-exposure-low);
+  --color-status-yellow-background: color-mix(in srgb, var(--color-exposure-mid) 14%, var(--color-ground));
+  --color-status-yellow-text: var(--color-exposure-mid);
+  --color-status-rose-background: color-mix(in srgb, var(--color-exposure-high) 14%, var(--color-ground));
+  --color-status-rose-text: var(--color-exposure-high);
+  --color-status-cyan-background: color-mix(in srgb, var(--color-accent) 14%, var(--color-ground));
+  --color-status-cyan-text: var(--color-accent-ink);
+  --color-status-blue-background: var(--color-surface-hover);
+  --color-status-blue-text: var(--color-ink-secondary);
+  --color-status-orange-background: var(--color-surface-hover);
+  --color-status-orange-text: var(--color-ink-secondary);
+  --color-status-purple-background: var(--color-surface-hover);
+  --color-status-purple-text: var(--color-ink-secondary);
+
+  /* Step 3: File Upload's icon disc, and Meter's status tones. Meter tones keep
+     their published meaning (good / minor / broken) and are used only in System
+     status, which already says green = good, yellow = minor, red = broken. */
+  --color-file-upload-icon-background: var(--color-surface-hover);
+  --color-file-upload-icon-foreground: var(--color-ink-muted);
+  --color-file-upload-icon-foreground-hover: var(--color-accent-ink);
+  --color-notification-success-foreground: var(--color-exposure-low);
+  --color-notification-error-foreground: var(--color-exposure-high);
+  --color-chart-8-active: var(--color-exposure-mid);
+
+  /* Shape and depth */
+  --radius-2lg: 10px;
+  --shadow-card: var(--shadow-glass);
+  --shadow-dropdown: var(--glass-shadow);
+  --shadow-checkbox-selected: 0 0 0 1px var(--color-accent);
+
+  --animate-check-draw: check-draw 200ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  --animate-number-fade: number-fade 220ms ease-out;
+}
+
+:root {
+  /* theme.css: button and input feedback timing, now the FOJ fast duration. */
+  --button-transition-ms: var(--duration-fast);
+  --input-transition-ms: var(--duration-fast);
+
+  /* theme.css button gradients, in the one cyan. Text on them is navy (--color-on-accent). */
+  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-ink) 0%, var(--color-accent) 100%);
+  --gradient-button-primary-hover: linear-gradient(180deg, color-mix(in srgb, var(--color-accent-ink) 70%, white) 0%, var(--color-accent-ink) 100%);
+  --gradient-button-primary-active: linear-gradient(180deg, var(--color-accent) 0%, var(--color-accent-deep) 100%);
+  --gradient-button-primary-disabled: linear-gradient(180deg, var(--color-surface-hover) 0%, var(--color-surface-hover) 100%);
+  /* Danger has no FOJ meaning (red is AI Exposure); kept neutral so it can't borrow red. */
+  --gradient-button-danger-default: linear-gradient(180deg, var(--color-surface-active) 0%, var(--color-surface-hover) 100%);
+  --gradient-button-danger-hover: linear-gradient(180deg, var(--color-glass-edge-strong) 0%, var(--color-surface-active) 100%);
+  --gradient-button-danger-active: linear-gradient(180deg, var(--color-surface-hover) 0%, var(--color-surface-tint) 100%);
+  --gradient-button-danger-disabled: linear-gradient(180deg, var(--color-surface-tint) 0%, var(--color-surface-tint) 100%);
+}
+
+/* ---- Utilities copied verbatim from BoardUI styles/theme.css ------------- */
+
+/* Keep color feedback quick while the physical press motion remains soft.
+ * The transform uses a shorter duration on press and the slower duration only
+ * when returning to rest, so hover styles never inherit the 700ms timing. */
+@utility button-press-motion {
+  transition:
+    background-color var(--button-transition-ms) ease,
+    border-color var(--button-transition-ms) ease,
+    box-shadow var(--button-transition-ms) ease,
+    color var(--button-transition-ms) ease,
+    transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.98);
+    transition-duration: 150ms, 150ms, 150ms, 150ms, 220ms;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    transform: none;
+  }
+}
+
+@utility bg-button-primary {
+  position: relative;
+  isolation: isolate;
+  background-image: var(--gradient-button-primary-default);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: var(--gradient-button-primary-hover);
+    opacity: 0;
+    transition: opacity var(--button-transition-ms) ease;
+  }
+  &:hover:not(:disabled):not([aria-disabled="true"])::before {
+    opacity: 1;
+  }
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background-image: var(--gradient-button-primary-active);
+  }
+  &:active:not(:disabled):not([aria-disabled="true"])::before {
+    opacity: 0;
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    background-image: var(--gradient-button-primary-disabled);
+  }
+  &:disabled::before,
+  &[aria-disabled="true"]::before {
+    display: none;
+  }
+}
+
+@utility bg-button-danger {
+  position: relative;
+  isolation: isolate;
+  background-image: var(--gradient-button-danger-default);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: var(--gradient-button-danger-hover);
+    opacity: 0;
+    transition: opacity var(--button-transition-ms) ease;
+  }
+  &:hover:not(:disabled):not([aria-disabled="true"])::before {
+    opacity: 1;
+  }
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background-image: var(--gradient-button-danger-active);
+  }
+  &:active:not(:disabled):not([aria-disabled="true"])::before {
+    opacity: 0;
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    background-image: var(--gradient-button-danger-disabled);
+  }
+  &:disabled::before,
+  &[aria-disabled="true"]::before {
+    display: none;
+  }
+}
+
+/* ---- Step 3: rules copied from BoardUI styles/globals.css (rules unchanged, comments shortened) --
+ * (boardui.com/r/globals.json, MIT, fetched 2026-12-20). Only the blocks the
+ * Step 3 kit components need: Agent Thinking's label shimmer, star and comet
+ * (with the ai-chat-text-shimmer keyframes they reuse) and the Transitions.dev
+ * text reveal File Upload swaps its lines with. Their reduced-motion rules come
+ * with them. */
+
+@keyframes ai-chat-text-shimmer {
+  from {
+    background-position: 200% center;
+  }
+
+  to {
+    background-position: -100% center;
+  }
+}
+
+/* Agent Thinking (components/application/agent-thinking): the agent thinking state
+ * above a chat composer. The label reuses the ai-chat-text-shimmer travel;
+ * its base/highlight both derive from the tone the component sets via
+ * --bui-agent-thinking-tone, so every tone shimmers consistently. */
+/* FOJ: a default for the tone the component sets inline (the muted ink it uses for "subtle"). */
+.bui-agent-thinking {
+  --bui-agent-thinking-tone: var(--color-ink-muted);
+}
+.bui-agent-thinking-label {
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--bui-agent-thinking-tone) 55%, transparent) 30%,
+    var(--bui-agent-thinking-tone) 50%,
+    color-mix(in oklab, var(--bui-agent-thinking-tone) 55%, transparent) 70%
+  );
+  background-position: 200% center;
+  background-size: 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: ai-chat-text-shimmer 2.6s linear infinite;
+  will-change: background-position;
+}
+
+/* Star sparkle: scale + fade in, settle, and vanish; per-star duration and
+ * stagger come in via inline animation-duration/-delay. */
+@keyframes bui-agent-thinking-star {
+  0%,
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+}
+
+.bui-agent-thinking-star {
+  transform: scale(0);
+  animation-name: bui-agent-thinking-star;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+/* Infinity comet: the dash segment laps the normalized (pathLength=100)
+ * figure-eight once per animation-duration. */
+@keyframes bui-agent-thinking-dash {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.bui-agent-thinking-comet {
+  animation-name: bui-agent-thinking-dash;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bui-agent-thinking-label {
+    color: var(--bui-agent-thinking-tone);
+    background-image: none;
+    animation: none;
+  }
+
+  /* Stars rest visible instead of frozen at scale(0). */
+  .bui-agent-thinking-star {
+    animation: none;
+    transform: none;
+    opacity: 0.7;
+  }
+
+  .bui-agent-thinking-comet {
+    animation: none;
+  }
+}
+
+/* Star glyphs read a touch heavier than the dot grids on light backgrounds;
+ * soften only them (not the label) there. Dark mode keeps the full tone. */
+.bui-agent-thinking-stars {
+  color: color-mix(in oklab, currentColor 75%, transparent);
+}
+
+/* Transitions.dev - "Texts reveal", used by the Storage dropzone's content
+ * swaps (idle copy <-> file name + status line). */
+.t-stagger {
+  --stagger-dur: 500ms;
+  --stagger-distance: 12px;
+  --stagger-stagger: 40ms;
+  --stagger-blur: 3px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-stagger-line {
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity, filter;
+}
+.t-stagger-line--2 {
+  transition-delay: var(--stagger-stagger);
+}
+.t-stagger-line--3 {
+  transition-delay: calc(var(--stagger-stagger) * 2);
+}
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  filter: blur(0);
+  transition:
+    opacity 200ms ease,
+    transform 0s linear,
+    filter 0s linear;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line {
+    transition: none !important;
+  }
+}
+
+/* ---- Keyframes copied verbatim from BoardUI styles/globals.css ----------- */
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Soft fade applied to an animated number each time its target changes */
+@keyframes number-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* globals.css gives the check its dash setup on the class itself. */
+.animate-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Reduced motion for the check and the number fade: the one block at the end of this file. */
+
+/* ---- BoardUI styles/globals.css (https://www.boardui.com/r/globals.json, MIT, fetched 2026-12-20): the Table primitive block
+ * (revamp Step 4), copied unchanged in commit fcd9a6f. Changes since: its colours resolve to FOJ tokens through the names
+ * above (two added: background-quaternary-*), its transitions stop under prefers-reduced-motion (the last block of this file), and the scroll fade's mask colour #000 is
+ * written black (the bridge holds no hex; a mask reads only alpha). ---- */
+
+/* ---------------------------------------------------------------------------
+ * Table primitive (components/base/table)
+ *
+ * React Aria's collection components (Column/Row/Cell/…) can't be wrapped in
+ * custom components without losing collection behaviour, so the primitive
+ * re-exports them untouched and styling lives here, scoped to `.bui-table`.
+ * React Aria renders real <table>/<thead>/<th>/<tr>/<td> elements.
+ * --------------------------------------------------------------------------- */
+.bui-table {
+  @apply w-full border-collapse text-start;
+}
+/* Header background + border-y live on the cells: with border-collapse the
+ * browser doesn't paint backgrounds/borders set on the <thead> row group.
+ * Backgrounds/borders are set with explicit CSS (theme vars) rather than
+ * @apply, which drops border-width/bg on these row-group cells. */
+.bui-table th {
+  @apply px-3 py-2.5 text-start align-middle text-body-medium text-text-tertiary whitespace-nowrap outline-none;
+  background-color: var(--color-background-secondary-default);
+  border-top: 1px solid var(--color-separator-border);
+  border-bottom: 1px solid var(--color-separator-border);
+  transition: padding 200ms ease, font-size 200ms ease;
+}
+.bui-table td {
+  @apply px-3 py-2.5 align-middle text-body-medium text-text-primary outline-none;
+  transition: padding 200ms ease, font-size 200ms ease;
+}
+/* Separators sit *between* rows only: the trailing row's boundary is drawn by
+ * whatever follows the table (the container's bottom edge, or the pagination
+ * footer's own border-top), so a filtered-down table never doubles up lines. */
+.bui-table tbody tr:not(:last-child) {
+  border-bottom: 1px solid var(--color-separator-border);
+}
+.bui-table tbody tr {
+  @apply transition-colors duration-150;
+}
+.bui-table tbody tr[data-focus-visible] {
+  @apply ring-2 ring-inset ring-border-focus-ring;
+}
+.bui-table.bui-table-sm th,
+.bui-table.bui-table-sm td {
+  @apply px-2.5 py-1.5 text-body-2-medium;
+}
+/* The table's scroll container hides the native scrollbar: Table draws an
+ * overlay thumb instead (transparent track, no reserved gutter, visible only
+ * while the table scrolls sideways). While the
+ * columns overflow, Table sets --bui-table-fade-left/-right from the scroll
+ * position (physical sides, so RTL needs nothing extra) and the mask fades
+ * whichever edge still hides content. overscroll-behavior keeps a trackpad
+ * swipe at the end of the table from turning into browser back/forward. */
+.bui-table-scroller {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.bui-table-scroller::-webkit-scrollbar {
+  display: none;
+}
+[data-overflow] > .bui-table-scroller {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--bui-table-fade-left, 0px),
+    black calc(100% - var(--bui-table-fade-right, 0px)),
+    transparent
+  );
+}
+/* The one reduced-motion block for the rules above. Changed from globals.css: it also covers the number fade,
+ * and (revamp Step 4) the Table's transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .animate-number-fade {
+    animation: none;
+  }
+  .bui-table th,
+  .bui-table td,
+  .bui-table tbody tr {
+    transition: none;
+  }
+}

@@ -113,7 +113,7 @@ export function buildStage(level: WorldLevel, world: StageWorld): Stage | null {
     const { layout } = world;
     const regions = field ? layout.regions.filter((r) => r.code === field) : layout.regions.filter((r) => familyOf(r.code).id === family);
     const worldOutline = field ? regions[0].rect : layout.families.find((f) => f.family.id === family)!.rect;
-    const map = stageMapFor(worldOutline, field ? 'field' : 'family');
+    const map = stageMapFor(worldOutline);
 
     const tiles: StageTile[] = field
         ? (layout.minorGroupsByContinent.get(field) ?? []).map((g) => ({ code: field, minor: g.minor, title: g.title, worldRect: g.rect, rect: mapRect(map, g.rect) }))

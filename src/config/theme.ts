@@ -22,16 +22,14 @@ export const CLUSTER_COLORS: Record<string, string> = {
     "Business": "#94a3b8"           // Slate (Fallback)
 };
 
-export const FALLBACK_COLORS = [
-    '#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#8b5cf6',
-    '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#a855f7'
-];
+/** The dot on a row of the Role Selector lists (Tasks and Map): neutral gray, because red, green and amber mean AI Exposure everywhere else. */
+export const ROLE_LIST_DOT_COLOR = '#6b7280';
 
 /** Phase progression colors for roadmap timeline */
 export const PHASE_COLORS = ['border-cyan-500', 'border-blue-500', 'border-purple-500'];
 
 /**
- * Job Security Index scale — green (safe) → amber (hybrid) → red (high risk).
+ * AI Exposure scale — green (safe) → amber (hybrid) → red (high risk).
  * The Legend renders these same three colours, so it keys both the terrain
  * gradient and the discrete label dots.
  */

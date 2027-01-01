@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { useFilterRoles } from '../hooks/useFilterRoles';
-import { FALLBACK_COLORS } from '../config/theme';
+import { ROLE_LIST_DOT_COLOR } from '../config/theme';
+import { SearchField } from './kit/SearchField';
+import { Checkbox } from './kit/Checkbox';
 
 /**
  * Desktop sidebar body: search/actions/count + a flex-1 scrolling list.
@@ -21,8 +23,6 @@ export default function RoleSelectorBody() {
         job.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    const ROLE_COLORS = FALLBACK_COLORS;
-
     return (
         <>
             <RoleFilterChrome
@@ -35,15 +35,16 @@ export default function RoleSelectorBody() {
             />
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
-                {filteredJobs.map((job, index) => (
+                {filteredJobs.map((job) => (
                     <RoleFilterRow
                         key={job.id}
                         title={job.title}
                         selected={selectedRoleIds.has(job.id)}
-                        color={ROLE_COLORS[index % ROLE_COLORS.length]}
+                        color={ROLE_LIST_DOT_COLOR}
                         onToggle={() => toggleRoleOnMap(job.id)}
                     />
                 ))}
+                <RoleFilterEmpty show={searchQuery !== '' && filteredJobs.length === 0} />
             </div>
         </>
     );
@@ -67,28 +68,28 @@ export function RoleFilterChrome({
     return (
         <>
             <div className="p-4 border-b border-gray-700/50">
-                <input
-                    type="text"
+                {/* BoardUI Search Field (kit): the same filter, placeholder and name as the plain input it replaces. */}
+                <SearchField
                     placeholder="Search roles..."
                     aria-label="Search roles"
                     value={searchQuery}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    className="w-full px-4 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+                    onChange={onSearchChange}
+                    shape="rounded"
                 />
             </div>
 
             <div className="p-4 border-b border-gray-700/50 flex gap-2">
                 <button
                     onClick={onSelectAll}
-                    className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
+                    className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
-                    Select All
+                    Select all
                 </button>
                 <button
                     onClick={onClearAll}
-                    className="flex-1 px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold rounded-lg transition-colors"
+                    className="glass-control flex-1 inline-flex items-center justify-center px-3"
                 >
-                    Clear All
+                    Clear all
                 </button>
             </div>
 
@@ -109,6 +110,19 @@ export function RoleFilterChrome({
     );
 }
 
+/**
+ * A search that matches no role says so, in the words the app's other job searches use
+ * (JobCommandPalette, Landing). The status region is always in the list, empty, so a screen
+ * reader hears the line when it appears; last, and giving back the 8px the row above it then leaves, it moves nothing.
+ */
+export function RoleFilterEmpty({ show }: { show: boolean }) {
+    return (
+        <div role="status" className="not-first:-mt-2 text-center text-sm text-ink-muted">
+            {show && <p className="py-4">No jobs found</p>}
+        </div>
+    );
+}
+
 export function RoleFilterRow({
     title,
     selected,
@@ -120,45 +134,31 @@ export function RoleFilterRow({
     color: string;
     onToggle: () => void;
 }) {
+    // BoardUI Checkbox (kit): the whole row is its label, as the row button was.
     return (
-        <button
-            type="button"
-            role="checkbox"
-            aria-checked={selected}
-            onClick={onToggle}
+        <Checkbox
+            isSelected={selected}
+            onChange={onToggle}
+            data-role-filter-row=""
             className={`
-                w-full block text-left
-                p-3 rounded-lg border transition-all cursor-pointer
+                w-full flex text-left
+                p-3 rounded-lg border transition-all motion-reduce:transition-none
                 ${selected
                     ? 'bg-blue-500/10 border-blue-500/50 shadow-lg shadow-blue-500/20'
                     : 'bg-gray-800/50 border-gray-700/30 hover:border-gray-600'
                 }
             `}
         >
-            <div className="flex items-center gap-3">
-                <div aria-hidden="true" className={`
-                    w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0
-                    ${selected ? 'bg-blue-500 border-blue-500' : 'border-gray-600'}
-                `}>
-                    {selected && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                    )}
-                </div>
-
-                <div
+            <span className="flex items-center gap-3 min-w-0">
+                <span
                     aria-hidden="true"
                     className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: color }}
                 />
-
-                <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${selected ? 'text-white' : 'text-gray-300'}`}>
-                        {title}
-                    </p>
-                </div>
-            </div>
-        </button>
+                <span className={`text-sm font-medium ${selected ? 'text-white' : 'text-gray-300'}`}>
+                    {title}
+                </span>
+            </span>
+        </Checkbox>
     );
 }

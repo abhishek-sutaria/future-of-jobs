@@ -1,66 +1,84 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useStore } from '../store';
+import { useIsCompact, useIsShort } from '../hooks/useIsMobile';
 import { Z } from '../config/layers';
-import { YEAR_MIN, YEAR_MAX, YEAR_RANGE } from '../config/constants';
+import { YEAR_MIN, YEAR_MAX } from '../config/constants';
+import { Scrub } from './kit/TimeScrubber';
+import Counter from './kit/Counter';
+
+/** The ruler runs in tenths of a year, so the peaks change smoothly under the hand; it settles on whole years (step). */
+const TENTHS = 10;
+
+/**
+ * The year for a place on the ruler: the nearest tenth, but not up to a half before the mark is there.
+ * At 2029.47 the nearest is 2029.5 and the number would say 2030, while the mark settles on 2029.
+ */
+const yearAt = (u: number) => {
+    const tenth = Math.round(u);
+    return (tenth > u && tenth % TENTHS === TENTHS / 2 ? tenth - 1 : tenth) / TENTHS;
+};
+
+/** The slider's one line (iteration 2, B9): what peak height is, and its source. */
+const CAPTION = 'Peak height = number of jobs (BLS)';
 
 export const YearSlider: React.FC = () => {
     const year = useStore((state) => state.year);
     const setYear = useStore((state) => state.setYear);
-    const progress = ((year - YEAR_MIN) / YEAR_RANGE) * 100;
+    // A short screen (a phone on its side): the ruler has no labels, so its two ends stand beside it.
+    const short = useIsShort();
+    // Phone chrome: the card is the ruler and the year only; the caption is its
+    // tooltip and what screen readers hear, so the map keeps the height.
+    const compact = useIsCompact();
+    const captionId = useId();
 
     return (
-        // Horizontal placement is width-dependent, in three bands:
-        //  • below md  — reserve room on the right for the Legend (160px + 24px margin).
-        //  • md–1200px — reserve room on the right so the slider clears the Legend
-        //    (210px wide + 24px margin), and on the left so it clears the
-        //    Sources | Status pill (UI.tsx, md+ only, left-8, ~170px wide).
-        //  • ≥1200px   — enough room for the card (max-w-2xl, 672px) to be truly
-        //    centred on the viewport and still clear both, so no reservation.
-        <div className="absolute left-[var(--safe-left)] right-[var(--safe-right)] bottom-[calc(1.5rem+var(--safe-bottom))] [@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))] flex justify-center px-4 pr-[192px] md:max-[1199px]:pr-[264px] md:max-[1199px]:pl-[224px] pointer-events-none" style={{ zIndex: Z.timeBar }}>
-            <div className="w-full max-w-2xl pointer-events-auto">
-            <div data-tour="tour-slider" className="bg-gray-900/60 backdrop-blur-xl border border-cyan-400/25 rounded-2xl px-4 py-3 md:px-6 md:py-4 [@media(max-height:480px)]:!py-1.5 shadow-lg shadow-cyan-500/5 overflow-hidden">
-                <div className="mb-2 [@media(max-height:480px)]:!mb-1 min-w-0">
-                    <p className="text-[10px] text-gray-500 uppercase tracking-widest font-semibold">
-                        Number of Jobs
-                    </p>
-                    <p className="text-[10px] text-gray-500 leading-snug break-words [@media(max-height:480px)]:text-[9px]">
-                        Peak height = Employment count/projection from the U.S. Bureau of Labor Statistics (BLS)
-                    </p>
-                </div>
-
-                <div className="flex justify-between items-center mb-2 [@media(max-height:480px)]:!mb-0.5 text-sm font-medium tracking-widest gap-2 min-w-0">
-                    <span className="text-gray-500 text-xs">{YEAR_MIN}</span>
-                    <span className="text-cyan-400 text-lg font-bold tabular-nums shrink-0 min-w-0 text-center" aria-live="polite">
-                        {year.toFixed(0)}
-                    </span>
-                    <span className="text-gray-500 text-xs">{YEAR_MAX}</span>
-                </div>
-
-                <div className="relative">
-                    <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-1.5 bg-white/[0.06] rounded-full pointer-events-none">
-                        <div
-                            className="h-full bg-cyan-500/80 rounded-full transition-[width] duration-75"
-                            style={{ width: `${progress}%` }}
+        // Centred on the viewport at every width (iteration 2): the side padding is the
+        // same on both sides, wide enough to clear the Sources | Status pill on the left
+        // and the legend on the right (276px + 24px + 12px from 1024px, 340px from 1440px);
+        // a tablet (768 to 1023px) has no room for both on one row, so the slider takes the
+        // row above the legend (--legend-h, set by Legend); a phone gives the slider a
+        // full-width row above the legend strip (--legend-strip-h); a short screen keeps
+        // the legend's Key button clear on both sides.
+        <div className="absolute left-[var(--safe-left)] right-[var(--safe-right)] bottom-[calc(1.5rem+var(--safe-bottom))] max-md:bottom-[calc(1rem+var(--safe-bottom)+var(--legend-strip-h,62px))] md:max-lg:bottom-[calc(2.25rem+var(--safe-bottom)+var(--legend-h,92px))] [@media(max-height:480px)]:!bottom-[calc(0.5rem+var(--safe-bottom))] flex justify-center px-4 md:px-6 lg:px-[312px] min-[1440px]:px-[376px] [@media(max-height:480px)]:!px-[88px] pointer-events-none" style={{ zIndex: Z.timeBar }}>
+            {/* data-tour="tour-slider" is the whole of it, caption included: the tour's spotlight and
+                everything that keeps clear of the slider (3D framing, labels, paths) read this box. */}
+            <div
+                data-tour="tour-slider"
+                data-year-slider
+                title={compact ? CAPTION : undefined}
+                className="w-full max-w-2xl min-[1280px]:max-w-[688px] flex flex-col items-center gap-1.5"
+            >
+                {/* The caption, out of the card: one line above it on a desktop. */}
+                <p id={captionId} className={compact ? 'sr-only' : 'max-w-full px-2 text-center text-xs leading-snug text-ink-muted [text-shadow:0_1px_8px_color-mix(in_srgb,var(--color-ground)_90%,transparent)]'}>
+                    {CAPTION}
+                </p>
+                <div
+                    data-year-card
+                    aria-describedby={captionId}
+                    className="pointer-events-auto w-full flex items-center gap-3 bg-glass-fill backdrop-blur-xl border border-glass-edge-accent rounded-2xl pl-4 pr-5 py-1 [@media(max-height:480px)]:!py-1.5 shadow-glass overflow-hidden"
+                >
+                    {short && <span className="text-ink-muted text-xs tabular-nums">{YEAR_MIN}</span>}
+                    <div className="relative flex-1 min-w-0">
+                        <Scrub
+                            value={year * TENTHS}
+                            onChange={(u) => setYear(yearAt(u))}
+                            min={YEAR_MIN * TENTHS}
+                            max={YEAR_MAX * TENTHS}
+                            step={TENTHS}
+                            fit
+                            tickEvery={TENTHS}
+                            majorEvery={TENTHS}
+                            formatTick={(u) => String(u / TENTHS)}
+                            ariaLabel={`Timeline Slider, currently ${year.toFixed(0)}`}
+                            ariaValueText={(u) => String(Math.round(u / TENTHS))}
+                            className="year-scrub"
                         />
                     </div>
-                    <input
-                        type="range"
-                        min={YEAR_MIN}
-                        max={YEAR_MAX}
-                        step="0.1"
-                        value={year}
-                        onChange={(e) => {
-                            const nextYear = parseFloat(e.target.value);
-                            setYear(nextYear);
-                        }}
-                        aria-label={`Year selector, currently ${year.toFixed(0)}`}
-                        aria-valuemin={YEAR_MIN}
-                        aria-valuemax={YEAR_MAX}
-                        aria-valuenow={Math.round(year)}
-                        className="relative w-full h-5 appearance-none bg-transparent cursor-pointer z-10 slider-input [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:-my-3"
-                    />
+                    {short && <span className="text-ink-muted text-xs tabular-nums">{YEAR_MAX}</span>}
+                    <span className="shrink-0 text-accent-ink text-lg [@media(max-height:480px)]:!text-sm font-bold tabular-nums leading-none tracking-wide" aria-live="polite">
+                        <Counter value={Math.round(year)} format={{ useGrouping: false }} fontSize="1em" fontWeight={700} duration={0.45} />
+                    </span>
                 </div>
-            </div>
             </div>
         </div>
     );

@@ -11,10 +11,12 @@ import { ActivityTable } from './ActivityTable';
 import { TrainingLog } from './TrainingLog';
 import { SavedReports } from './SavedReports';
 import { AccountSection } from './AccountSection';
+import { Tab as KitTab, TabList, TabPanel, Tabs } from '../kit/Tabs';
 import { useWorldStore } from '../../worldStore';
 import { roleScaleFor } from '../../utils/allRoleScale';
 import { blsSummaryJob, socOfBlsRoleId } from '../../utils/blsRoleJob';
 import type { Job } from '../../types';
+import { NotFoundStacked } from '../kit/NotFound';
 import {
     buildJobIndex, enrichSavedRoles, enrichViewedRoles, filterRows, sortRows,
     computePortfolioStats, groupTrainingByRole,
@@ -24,7 +26,7 @@ import {
 type Tab = 'saved' | 'explored' | 'training' | 'reports' | 'account';
 
 const TABS: { id: Tab; label: string }[] = [
-    { id: 'saved', label: 'Saved Roles' },
+    { id: 'saved', label: 'Saved roles' },
     { id: 'explored', label: 'Explored' },
     { id: 'training', label: 'Training' },
     { id: 'reports', label: 'Reports' },
@@ -125,10 +127,10 @@ export const DashboardPage: React.FC = () => {
     }, [close]);
 
     return (
-        <div className="absolute inset-0 bg-gray-900 flex flex-col pointer-events-auto pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)]" style={{ zIndex: Z.page }}>
+        <div className="absolute inset-0 bg-ground flex flex-col pointer-events-auto pt-[var(--safe-top)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] pr-[var(--safe-right)]" style={{ zIndex: Z.page }}>
             {/* Header */}
             <div className="flex-none flex items-center justify-between gap-3 pl-5 md:pl-8 pr-3 md:pr-6 py-3 border-b border-white/[0.06]">
-                <h1 className="text-lg font-semibold text-white tracking-wide">Your Dashboard</h1>
+                <h1 className="text-lg font-semibold text-white tracking-wide">Your dashboard</h1>
                 <CloseButton onClick={close} />
             </div>
 
@@ -136,38 +138,34 @@ export const DashboardPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-8 py-6">
                 <div className="max-w-5xl mx-auto space-y-6">
                     {authStatus === 'disabled' ? (
-                        <div className="bg-white/[0.03] rounded-xl p-6 border border-white/[0.06] text-center">
-                            <p className="text-white font-medium">Accounts aren’t set up for this build</p>
-                            <p className="text-gray-400 text-sm mt-2">
-                                There’s nothing to show here yet — see README “Individual user activity” to enable saving.
-                            </p>
-                        </div>
+                        // The kit's beUI Not Found block (revamp Step 5): same two lines, no action, as before.
+                        <NotFoundStacked
+                            className="py-10"
+                            headingLevel={2}
+                            title="Accounts aren’t set up for this build"
+                            description="There’s nothing to show here yet. See README “Individual user activity” to enable saving."
+                        />
                     ) : (
                         <>
                             <StatTiles stats={stats} riskScale={riskScale} />
 
-                            <div className="flex gap-1 border-b border-white/[0.06] overflow-x-auto">
+                            {/* The sections in the kit Tabs (BoardUI, react-aria): same five, same order and labels. */}
+                            <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as Tab)} className="gap-6">
+                            <TabList className="gap-1 overflow-x-auto border-white/[0.06]">
                                 {TABS.map((t) => (
-                                    <button
-                                        key={t.id}
-                                        onClick={() => setTab(t.id)}
-                                        className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider whitespace-nowrap border-b-2 transition-colors ${
-                                            tab === t.id
-                                                ? 'border-cyan-400 text-cyan-300'
-                                                : 'border-transparent text-gray-500 hover:text-gray-300'
-                                        }`}
-                                    >
+                                    <KitTab key={t.id} id={t.id} className="px-4 py-2.5 [&>span]:text-xs [&>span]:font-semibold" data-dashboard-tab={t.id}>
                                         {t.label}
-                                    </button>
+                                    </KitTab>
                                 ))}
-                            </div>
+                            </TabList>
 
                             {isLoadingActivity && <Empty>Loading your activity…</Empty>}
 
+                            <TabPanel id="saved">
                             {!isLoadingActivity && tab === 'saved' && (
                                 <Section title="Saved roles" count={activity.savedRoles.length}>
                                     {activity.savedRoles.length === 0 ? (
-                                        <Empty>No saved roles yet — open a role and choose Save.</Empty>
+                                        <Empty>No saved roles yet. Open a role and choose Save.</Empty>
                                     ) : (
                                         <>
                                             <FilterBar
@@ -191,6 +189,8 @@ export const DashboardPage: React.FC = () => {
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="explored">
                             {!isLoadingActivity && tab === 'explored' && (
                                 <Section title="Recently viewed" count={activity.recentViews.length}>
                                     {activity.recentViews.length === 0 ? (
@@ -218,23 +218,31 @@ export const DashboardPage: React.FC = () => {
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="training">
                             {!isLoadingActivity && tab === 'training' && (
                                 <Section title="Training completed" count={activity.upskillCompletions.length}>
                                     <TrainingLog groups={trainingGroups} onOpenJob={handleOpenJob} />
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="reports">
                             {!isLoadingActivity && tab === 'reports' && (
                                 <Section title="Saved reports" count={activity.artifacts.length}>
                                     <SavedReports artifacts={activity.artifacts} onOpenJob={handleOpenJob} />
                                 </Section>
                             )}
 
+                            </TabPanel>
+                            <TabPanel id="account">
                             {tab === 'account' && (
                                 <Section title="Account">
                                     <AccountSection />
                                 </Section>
                             )}
+                            </TabPanel>
+                            </Tabs>
                         </>
                     )}
                 </div>

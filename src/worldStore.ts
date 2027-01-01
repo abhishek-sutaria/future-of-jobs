@@ -6,8 +6,10 @@ import { loadBlsFieldScores } from './utils/blsScores';
 import { loadStateMapField } from './utils/stateMapData';
 import { isChunkLoadError, reloadForNewBuild } from './utils/staleBuild';
 import type { Stage } from './utils/stageLayout';
-import type { RoleEntry } from './utils/roles';
+import { getRoleEntries, type RoleEntry } from './utils/roles';
+import { ALL_STEPS_ON, sameLevel, selectPaths, type PathFilters, type PathsData, type PathsSelection, type StepGroup } from './utils/mapPaths';
 import type { SchoolFilter } from './utils/iuSchools';
+import { windowOpener } from './utils/windowOpener';
 import { familyLevel, fieldLevel, levelKind, levelUp, WORLD_LEVEL, type WorldLevel } from './utils/worldLevel';
 
 /**
@@ -100,15 +102,106 @@ interface WorldState extends WorldLevel {
     careerTrail: string[];
     /** The role (RoleEntry key) "Open job details" opens for the centre, when the view was opened from one. */
     careerRoleKey: string | null;
-    /** Open the view, on `soc` if given. Focus goes back to the element that had it when the view closes (takeCareerPathsOpener). */
+    /** Open the view, on `soc` if given. Focus goes back to what opened it (utils/windowOpener) when the view closes (takeCareerPathsOpener). */
     openCareerPaths: (soc?: string | null, roleKey?: string | null) => void;
     closeCareerPaths: (opts?: { restoreFocus?: boolean }) => void;
     /** Replace the trail (walk, go back, search). `roleKey`: the role "Open job details" should open for the new centre. */
     setCareerTrail: (trail: string[], roleKey?: string | null) => void;
+
+    /**
+     * Paths mode (docs/plans/map-paths.md): lines on the map from one job to its
+     * related jobs; what it shows is decided in utils/mapPaths. No Claude call.
+     */
+    /** Origin SOC of Paths mode; null when Paths mode is off. Equal to the last trail item's soc. */
+    pathsFrom: string | null;
+    /** Origins walked so far with "Paths from here", oldest first. */
+    pathsTrail: { soc: string; key: string | null }[];
+    pathsFilters: PathFilters;
+    pathsShowAll: boolean;
+    pathsStatus: 'loading' | 'ready' | 'empty' | 'error' | null;
+    pathsData: PathsData | null;
+    pathsSelection: PathsSelection | null;
+    /** The level before Paths mode started (Exit and Esc fly back to it). */
+    pathsPrevLevel: WorldLevel | null;
+    /** The level Paths mode put on screen; a level change to anything else ends Paths mode. */
+    pathsLevel: WorldLevel | null;
+    /** The open card (Step 4 fills it). pinned: opened by a click or tap, not by hover. */
+    pathsCard: { key: string; soc: string; x: number; y: number; pinned: boolean } | null;
+    /** The target a list row or pin is hovered or focused on (its line and pin light up); null for none. */
+    pathsHover: string | null;
+    enterPaths: (soc: string, roleKey?: string | null) => void;
+    exitPaths: (opts?: { restoreLevel?: boolean }) => void;
+    hopPaths: (soc: string, key: string) => void;
+    backPaths: () => void;
+    retryPaths: () => void;
+    setPathsFilter: (group: StepGroup, on: boolean) => void;
+    setPathsShowAll: (on: boolean) => void;
+    setPathsCard: (card: WorldState['pathsCard']) => void;
+    setPathsHover: (key: string | null) => void;
+    /** For the loader and the tests: the data for `soc` arrived (null: O*NET has none), or failed. */
+    setPathsData: (soc: string, data: PathsData | null, failed?: boolean) => void;
+}
+
+/** How many origins Back can walk through. */
+const PATHS_TRAIL_MAX = 20;
+
+/** Every Paths mode field, off. */
+const PATHS_OFF = {
+    pathsFrom: null,
+    pathsTrail: [],
+    pathsFilters: ALL_STEPS_ON,
+    pathsShowAll: false,
+    pathsStatus: null,
+    pathsData: null,
+    pathsSelection: null,
+    pathsPrevLevel: null,
+    pathsLevel: null,
+    pathsCard: null,
+    pathsHover: null,
+} satisfies Partial<WorldState>;
+
+/** The only way the store reaches career paths data: the lazy chunk, never a static import (audit T71). */
+function loadPathsData(soc: string): void {
+    void import('./utils/careerPaths')
+        .then((m) => m.getCareerPaths(soc))
+        .then(
+            (paths) => useWorldStore.getState().setPathsData(soc, paths && {
+                soc,
+                jobZone: paths.jobZone,
+                links: paths.links.map(({ to, tier, index, jobZone, direction }) => ({ to, tier, index, jobZone, direction })),
+            }),
+            (err: unknown) => {
+                console.error(`[World] Could not load related jobs for ${soc}`, err);
+                useWorldStore.getState().setPathsData(soc, null, true);
+            },
+        );
+}
+
+/** Rebuild what Paths mode shows, and fly to where it frames. */
+function refreshPaths(): void {
+    const s = useWorldStore.getState();
+    if (!s.pathsData) return;
+    const selection = selectPaths(
+        { data: s.pathsData, originKey: s.pathsTrail[s.pathsTrail.length - 1]?.key ?? null, filters: s.pathsFilters, showAll: s.pathsShowAll },
+        getRoleEntries(useStore.getState().jobs),
+    );
+    if (!selection) {
+        useWorldStore.setState({ pathsStatus: 'empty' });
+        return;
+    }
+    useWorldStore.setState({ pathsSelection: selection });
+    const current: WorldLevel = { focusedFamily: s.focusedFamily, focusedContinent: s.focusedContinent };
+    if (sameLevel(selection.level, current)) {
+        useWorldStore.setState({ pathsLevel: current });
+        return;
+    }
+    // pathsLevel first, so this level change does not end Paths mode.
+    useWorldStore.setState({ pathsLevel: selection.level });
+    s.goToLevel(selection.level);
 }
 
 const inFlight = new Map<string, Promise<ContinentFile | null>>();
-/** The element that had focus when the Career Paths view opened (not state: never rendered). */
+/** What opened the Career Paths view (utils/windowOpener; not state: never rendered). */
 let careerPathsOpener: HTMLElement | null = null;
 
 /**
@@ -263,10 +356,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     careerRoleKey: null,
     openCareerPaths: (soc, roleKey = null) => {
         const s = get();
-        if (!s.careerPathsOpen) {
-            const active = typeof document !== 'undefined' ? document.activeElement : null;
-            careerPathsOpener = active instanceof HTMLElement && active !== document.body ? active : null;
-        }
+        if (!s.careerPathsOpen) careerPathsOpener = windowOpener();
         const keep = !soc || s.careerTrail[s.careerTrail.length - 1] === soc;
         set({
             careerPathsOpen: true,
@@ -284,6 +374,89 @@ export const useWorldStore = create<WorldState>((set, get) => ({
         // The preferred role only stands while its job is the centre.
         careerRoleKey: roleKey !== undefined ? roleKey : trail[trail.length - 1] === s.careerTrail[s.careerTrail.length - 1] ? s.careerRoleKey : null,
     })),
+
+    ...PATHS_OFF,
+    enterPaths: (soc, roleKey = null) => {
+        // Panels close before pathsFrom is set, so closing them does not end Paths mode.
+        useStore.getState().setSelectedJob(null);
+        set({ selectedOccupationSoc: null });
+        get().closeCareerPaths({ restoreFocus: false });
+        // The lines are on the 3D map: go there first (from the state map, the
+        // tasks view or the dashboard), while pathsFrom is not yet set.
+        const main = useStore.getState();
+        if (main.route !== 'map') main.navigate('map');
+        if (main.mapView !== 'globe') main.setMapView('globe');
+        const s = get();
+        set({
+            pathsPrevLevel: s.pathsFrom ? s.pathsPrevLevel : { focusedFamily: s.focusedFamily, focusedContinent: s.focusedContinent },
+            pathsTrail: [{ soc, key: roleKey }],
+            pathsFrom: soc,
+            pathsFilters: ALL_STEPS_ON,
+            pathsShowAll: false,
+            pathsCard: null,
+            pathsHover: null,
+            pathsLevel: null,
+            pathsData: null,
+            pathsSelection: null,
+            pathsStatus: 'loading',
+        });
+        loadPathsData(soc);
+    },
+    exitPaths: ({ restoreLevel = true } = {}) => {
+        const { pathsFrom, pathsPrevLevel: prev } = get();
+        if (!pathsFrom) return;
+        // One set: pathsFrom is null before any level change.
+        set({ ...PATHS_OFF });
+        if (restoreLevel && prev) get().goToLevel(prev);
+    },
+    hopPaths: (soc, key) => {
+        const { pathsFrom, pathsTrail } = get();
+        if (!pathsFrom || soc === pathsFrom) return;
+        set({
+            pathsTrail: [...pathsTrail, { soc, key }].slice(-PATHS_TRAIL_MAX),
+            pathsFrom: soc,
+            pathsCard: null,
+            pathsHover: null,
+            pathsData: null,
+            pathsSelection: null,
+            pathsStatus: 'loading',
+        });
+        loadPathsData(soc);
+    },
+    backPaths: () => {
+        const { pathsTrail } = get();
+        if (pathsTrail.length <= 1) return;
+        const trail = pathsTrail.slice(0, -1);
+        const { soc } = trail[trail.length - 1];
+        set({ pathsTrail: trail, pathsFrom: soc, pathsCard: null, pathsHover: null, pathsData: null, pathsSelection: null, pathsStatus: 'loading' });
+        loadPathsData(soc);
+    },
+    retryPaths: () => {
+        const { pathsFrom } = get();
+        if (!pathsFrom) return;
+        set({ pathsStatus: 'loading' });
+        loadPathsData(pathsFrom);
+    },
+    setPathsFilter: (group, on) => {
+        set((s) => ({ pathsFilters: { ...s.pathsFilters, [group]: on }, pathsCard: null, pathsHover: null }));
+        refreshPaths();
+    },
+    setPathsShowAll: (on) => {
+        set({ pathsShowAll: on, pathsCard: null, pathsHover: null });
+        refreshPaths();
+    },
+    setPathsCard: (card) => set({ pathsCard: card }),
+    setPathsHover: (key) => { if (get().pathsHover !== key) set({ pathsHover: key }); },
+    setPathsData: (soc, data, failed = false) => {
+        // A late answer for an old origin, or after Exit.
+        if (soc !== get().pathsFrom) return;
+        if (failed) set({ pathsStatus: 'error' });
+        else if (!data || data.links.length === 0) set({ pathsStatus: 'empty' });
+        else {
+            set({ pathsData: data, pathsStatus: 'ready' });
+            refreshPaths();
+        }
+    },
 }));
 
 // A Kelley panel opened from anywhere (Tasks view, a label) closes an open
@@ -292,4 +465,20 @@ useStore.subscribe((state, prev) => {
     if (state.selectedJob && state.selectedJob !== prev.selectedJob && useWorldStore.getState().selectedOccupationSoc) {
         useWorldStore.setState({ selectedOccupationSoc: null });
     }
+});
+
+// What ends Paths mode (besides Exit and Esc). The level stays where the user
+// put it. prev.pathsFrom: not the set that turns Paths mode on.
+useWorldStore.subscribe((s, prev) => {
+    if (!s.pathsFrom || !prev.pathsFrom) return;
+    const moved = s.focusedFamily !== prev.focusedFamily || s.focusedContinent !== prev.focusedContinent;
+    if (moved && !sameLevel(s, s.pathsLevel)) return s.exitPaths({ restoreLevel: false });
+    if (s.kelleyOnly !== prev.kelleyOnly || s.school !== prev.school) return s.exitPaths({ restoreLevel: false });
+    if (s.careerPathsOpen && !prev.careerPathsOpen) return s.exitPaths({ restoreLevel: false });
+    if (s.selectedOccupationSoc && s.selectedOccupationSoc !== prev.selectedOccupationSoc) return s.exitPaths({ restoreLevel: false });
+});
+useStore.subscribe((s, prev) => {
+    const w = useWorldStore.getState();
+    if (!w.pathsFrom) return;
+    if (s.mapView !== 'globe' || s.route !== prev.route || (s.selectedJob && s.selectedJob !== prev.selectedJob)) w.exitPaths({ restoreLevel: false });
 });

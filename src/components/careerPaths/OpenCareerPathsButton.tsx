@@ -1,12 +1,13 @@
 import React from 'react';
 import { useWorldStore } from '../../worldStore';
 import { IconCareerPaths } from '../ui/Icons';
+import { prefetchCareerPaths } from './careerPathsChunk';
 
 /**
  * The small "Career paths" button on the role panels (JobDetailPanel,
  * OccupationPanel): opens the Career Paths view centred on this job. It only
  * opens a view of stored O*NET data, so it never starts a Claude call. The
- * ::after box makes the tap area 44px tall without making the row taller.
+ * button is quiet glass like the header's tool buttons, and 44px tall on touch.
  */
 export const OpenCareerPathsButton: React.FC<{ soc: string; roleKey?: string }> = ({ soc, roleKey }) => {
     const open = useWorldStore((s) => s.openCareerPaths);
@@ -14,11 +15,13 @@ export const OpenCareerPathsButton: React.FC<{ soc: string; roleKey?: string }> 
         <button
             type="button"
             onClick={() => open(soc, roleKey ?? null)}
+            onPointerEnter={prefetchCareerPaths}
+            onFocus={prefetchCareerPaths}
             data-testid="panel-career-paths"
             title="Career Paths: similar jobs you could move to (O*NET)"
-            className="relative inline-flex items-center gap-1.5 px-2 py-0.5 min-h-[24px] rounded text-[10px] font-semibold uppercase tracking-wider text-cyan-200 bg-cyan-500/10 border border-cyan-400/20 hover:bg-cyan-500/20 hover:text-white transition-colors after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-['']"
+            className="glass-control inline-flex items-center justify-center gap-2 px-3.5"
         >
-            <IconCareerPaths size={12} aria-hidden="true" />
+            <IconCareerPaths size={14} aria-hidden="true" />
             Career paths
         </button>
     );

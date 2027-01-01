@@ -8,7 +8,11 @@ import { WorldMarkers } from './world/WorldMarkers';
 import { StagePins } from './world/StagePins';
 import { SchoolRings } from './world/SchoolRings';
 import { StageTerrain } from './world/StageTerrain';
+import { LinesBoundary } from './world/LinesBoundary';
 import { CameraRig } from './world/CameraRig';
+import { LandingDirector } from './world/LandingDirector';
+import { CareerBackdropCapture } from './world/CareerBackdropCapture';
+import { useLandingStore } from './landing/landingStore';
 import { useWorldScene } from './world/worldScene';
 import { stopInertia, worldCamera } from './world/worldCamera';
 import { resetWorldView } from './world/worldView';
@@ -18,6 +22,9 @@ import { useStore } from '../store';
 import { useWorldStore } from '../worldStore';
 import { WORLD_BOUNDS } from '../utils/worldLayout';
 import { framingDistance, worldFraming } from './world/framing';
+
+/** Paths mode's lines, in their own chunk: drei's Line stays out of the main bundle until Paths mode starts. */
+const PathArcs = React.lazy(() => import('./world/PathArcs'));
 
 /** Matches MapView's own `isDefault = position.zoom === 1` — a single simple
  * check, not a multi-axis comparison. Pan target drifting from the origin is
@@ -38,6 +45,8 @@ const DEFAULT_VIEW_EPSILON = 0.5;
  * (e.g. a deeper memory problem) would remount in a tight, battery-draining
  * loop forever instead of ever settling on the fallback. */
 const MAX_CONTEXT_LOSS_RETRIES = 2;
+/** How long a paused map draws again after its size changes: the canvas resizes and the names find their places. */
+const RESIZE_REDRAW_MS = 1000;
 
 export const Landscape: React.FC = () => {
     const setIsOrbiting = useStore((s) => s.setIsOrbiting);
@@ -52,7 +61,12 @@ export const Landscape: React.FC = () => {
     const kelleyOnly = useWorldStore((s) => s.kelleyOnly);
     const school = useWorldStore((s) => s.school);
     const focusRequestId = useWorldStore((s) => s.focusRequestId);
+    const pathsSelection = useWorldStore((s) => s.pathsSelection);
+    // The open card picks out its line, and may close from the page, not the canvas.
+    const pathsCardKey = useWorldStore((s) => s.pathsCard?.key ?? null);
     const scene = useWorldScene();
+    // The landing holds the scene top-down in lines only, then glides it home (LandingDirector).
+    const landingOn = useLandingStore((s) => s.phase !== 'off');
     const setIsDefaultView = useStore((s) => s.setIsDefaultView);
     const resetViewRequestId = useStore((s) => s.resetViewRequestId);
     const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -122,13 +136,36 @@ export const Landscape: React.FC = () => {
     // filter must wake it too, or the camera and the fades would freeze partway. A
     // repeat request for the same level changes neither, so the request id
     // wakes it. A stage going up or down is its own moment: the hills start
-    // rising only once the world has gone. Closing Career Paths wakes it too.
+    // rising only once the world has gone. Closing Career Paths wakes it too, and
+    // so does a new set of path lines.
     useEffect(() => {
         bumpInteraction();
         return () => {
             if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         };
-    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen]);
+    }, [bumpInteraction, year, mapView, selectedJob, route, canvasKey, selectedOccupationSoc, focusedContinent, focusedFamily, drawnStage, kelleyOnly, school, focusRequestId, careerPathsOpen, pathsSelection, pathsCardKey]);
+
+    // A new size wipes the canvas. A paused map (an idle phone turned on its side, a role panel
+    // over it) would stay blank until the next touch, so it draws for a moment and pauses again.
+    const [resized, setResized] = useState(false);
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const onResize = () => {
+            setResized(true);
+            clearTimeout(timer);
+            timer = setTimeout(() => setResized(false), RESIZE_REDRAW_MS);
+        };
+        window.addEventListener('resize', onResize);
+        return () => {
+            window.removeEventListener('resize', onResize);
+            clearTimeout(timer);
+        };
+    }, []);
+
+    // The landscape arriving after the landing is a moment too: labels mount and settle.
+    useEffect(() => useLandingStore.subscribe((s, prev) => {
+        if (prev.phase !== 'off' && s.phase === 'off') bumpInteraction();
+    }), [bumpInteraction]);
 
     const handleContextLost = useCallback((event: Event) => {
         // Without this, the browser assumes the page doesn't want to recover
@@ -158,6 +195,11 @@ export const Landscape: React.FC = () => {
 
     const handleCreated = useCallback((state: RootState) => {
         state.gl.domElement.addEventListener('webglcontextlost', handleContextLost);
+        // three checks each shader program's compile and link logs the first time it draws
+        // with it, and every such query waits for the GPU to finish all its queued work:
+        // 15-30 ms on the frame the landscape takes over after Explore (more at 4x CPU
+        // slowdown). The shaders are fixed and covered by tests; keep the check in dev only.
+        if (import.meta.env.PROD) state.gl.debug.checkShaderErrors = false;
     }, [handleContextLost]);
 
     // Pan has no built-in bound, and a two-finger touch gesture easily imparts
@@ -253,12 +295,13 @@ export const Landscape: React.FC = () => {
     // spinning under a full-screen role panel was the biggest remaining burn.
     const pauseLoop = route === 'dashboard'
         || mapView !== 'globe'
-        || selectedJob != null
-        || selectedOccupationSoc != null
+        || (selectedJob != null && !resized)
+        || (selectedOccupationSoc != null && !resized)
         // The Career Paths page covers the whole screen.
         || careerPathsOpen
         || tabHidden
-        || (isMobile && mobileIdle);
+        // The landing's rings drift and its move must finish, so a phone's idle waits for it.
+        || (isMobile && mobileIdle && !landingOn && !resized);
 
     return (
         <Canvas
@@ -284,16 +327,27 @@ export const Landscape: React.FC = () => {
 
             <ambientLight intensity={isMobile ? 0.65 : 0.5} />
             <pointLight position={[10, 10, 10]} intensity={1} />
-            {/* Second fill light is desktop-only — on phones it is pure fill cost. */}
-            {!isMobile && <pointLight position={[-10, 10, -10]} intensity={0.5} color="blue" />}
+            {/* No blue side light: the terrain's key light and accent rim are in its shaders (worldShaders LOOK). */}
 
             {/* First, so everything after it draws this frame's camera and view. */}
             <CameraRig controlsRef={controlsRef} homeDistance={framingDistance(initialFraming)} scene={scene} />
+            {landingOn && <LandingDirector controlsRef={controlsRef} home={initialFraming} scene={scene} />}
             <WorldTerrain scene={scene} isMobile={isMobile} />
             <StageTerrain scene={scene} isMobile={isMobile} />
-            <StagePins />
+            {/* Peak labels and pins wait for the landscape: the landing's map is lines only. */}
+            {!landingOn && <StagePins />}
             <SchoolRings scene={scene} />
-            <WorldMarkers scene={scene} />
+            {/* One still lines-only frame for the Career Paths page's background (no loop). */}
+            <CareerBackdropCapture />
+            {!landingOn && <WorldMarkers scene={scene} />}
+            <LinesBoundary>
+                {pathsSelection && (
+                    <React.Suspense fallback={null}>
+                        {/* onReady: a chunk that arrives after a phone went idle still gets drawn. */}
+                        <PathArcs scene={scene} onReady={bumpInteraction} />
+                    </React.Suspense>
+                )}
+            </LinesBoundary>
 
             <OrbitControls
                 ref={controlsRef}

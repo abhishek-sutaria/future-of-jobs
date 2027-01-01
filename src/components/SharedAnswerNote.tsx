@@ -16,10 +16,10 @@ export const SharedAnswerNote: React.FC<{ shared?: SharedAnswerMeta; className?:
     if (!shared) return null;
     const when = dateLabel(shared.savedAt);
     const text = shared.saved
-        ? `Written by Claude once for this role${when ? ` on ${when}` : ''} and saved, so every visitor sees this same answer.`
+        ? `Written by Claude${when ? ` on ${when}` : ''}, the same for every visitor.`
         : 'Written by Claude just now. Saving is not set up on this server, so the next visitor gets a new answer.';
     return (
-        <p className={`text-[11px] text-gray-500 leading-relaxed mt-3 ${className}`} data-testid="shared-answer-note" data-hit={shared.hit ? 'true' : 'false'}>
+        <p className={`text-caption-1-regular text-ink-muted leading-relaxed mt-3 ${className}`} data-testid="shared-answer-note" data-hit={shared.hit ? 'true' : 'false'}>
             {text}
         </p>
     );

@@ -309,7 +309,7 @@ describe.runIf(!PRESENT)('before the scoring run (no ai_scores_bls.json yet)', (
 
 /** Buttons, links and headings that name a Claude feature (task text excluded). */
 function claudeControls(doc: Document): string[] {
-    const features = /analy[sz]e|strategic insight|roadmap|scenario|defend this task|build on this|likely replacements|ask claude|try again/i;
+    const features = /analy[sz]e|strategic insight|roadmap|scenario|own the judgment around this task|deepen this|likely replacements|ask claude|try again/i;
     return [...doc.querySelectorAll('button, a, [role="button"], h2, h3, h4')]
         .map((el) => `${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''} ${el.textContent ?? ''}`.trim())
         .filter((label) => features.test(label));
@@ -494,7 +494,7 @@ describe.runIf(PRESENT)('after the scoring run (ai_scores_bls.json)', () => {
             for (const t of planBySoc.get(soc)!.tasks) expect(panelTasks.has(t.name), `${soc}: ${t.name}`).toBe(true);
             const controls = claudeControls(doc).join(' | ');
             for (const feature of ['Roadmap', 'Scenario']) expect(controls, soc).toContain(feature);
-            expect(controls, soc).toMatch(/Defend this task|Build on this/);
+            expect(controls, soc).toMatch(/Own the judgment around this task|Deepen this/);
         }
     });
 

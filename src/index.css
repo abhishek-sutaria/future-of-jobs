@@ -1,6 +1,144 @@
 @import "tailwindcss";
+/* Revamp kit (Step 1): BoardUI's type ramp, and the bridge that points BoardUI's
+   token names at ours. Both only add utilities the kit uses; no existing class changes. */
+@import "./components/kit/typography.css";
+@import "./design/boardui-bridge.css";
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+/* A desktop-width window that is tall enough (not a phone on its side): the year slider's compact layout. */
+@custom-variant tall (@media (min-width: 768px) and (min-height: 481px));
+/* Phone chrome: a narrow screen, or a short one (a phone on its side). The complement of `tall`, and the same rule useIsCompact reads. */
+@custom-variant compact (@media (max-width: 767px), (max-height: 480px));
+
+/* The two web fonts, served from public/fonts (no request to Google). The Google Fonts @import that
+   stood here came after other rules, so browsers dropped it and the site showed a system font.
+   Sources, licences and sha256: docs/fonts.md. index.html preloads both: the landing uses both. */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/OutfitVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Design tokens ─────────────────────────────────────────────────────────
+   Mirror of src/design/tokens.ts (tokens.test.ts keeps the two equal; change
+   both together). `static` emits every variable on :root even when no utility
+   uses it, so GSAP, Motion and inline styles can read them. The names are new:
+   none overrides a Tailwind default, so no existing class changes. AI Exposure
+   and path colours equal config/theme.ts and utils/mapPaths.ts. */
+@theme static {
+  --color-ground: #0a0e17;
+  --color-ground-base: #101828;
+  --color-ground-inner: #111b2b;
+  --color-surface-panel: rgba(10, 14, 23, 0.95);
+  --color-surface-raised: #1b2436;
+  --color-surface-tint: rgba(255, 255, 255, 0.03);
+  --color-surface-hover: rgba(255, 255, 255, 0.06);
+  --color-surface-active: rgba(255, 255, 255, 0.09);
+  --color-glass-fill: rgba(10, 14, 23, 0.6);
+  --color-glass-edge: rgba(255, 255, 255, 0.08);
+  --color-glass-edge-strong: rgba(255, 255, 255, 0.14);
+  --color-glass-edge-accent: rgba(34, 211, 238, 0.25);
+  --color-ink: #ffffff;
+  --color-ink-secondary: #d1d5db;
+  --color-ink-muted: #9ca3af;
+  --color-ink-disabled: #6b7280;
+  --color-accent: #06b6d4;
+  --color-accent-ink: #22d3ee;
+  --color-accent-deep: #0891b2;
+  --color-accent-soft: rgba(6, 182, 212, 0.16);
+  --color-on-accent: #0a0e17;
+  --color-exposure-low: #22c55e;
+  --color-exposure-mid: #f59e0b;
+  --color-exposure-high: #ef4444;
+  --color-exposure-unscored: #596b80;
+  --color-path-up: #38bdf8;
+  --color-path-same: #a78bfa;
+  --color-path-down: #f472b6;
+  --color-path-none: #94a3b8;
+  --color-map-ground: #0f172a;
+  --color-map-low: #1e293b;
+  --color-map-high: #0e7490;
+  --color-map-no-data: #3f3f46;
+  --color-map-edge: #334155;
+  --color-map-hover: #0891b2;
+  --color-map-marker: rgba(8, 145, 178, 0.25);
+  --color-map-marker-edge: rgba(8, 145, 178, 0.6);
+  --color-map-label: #cbd5e1;
+
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  --text-foj-display: 2.25rem;
+  --text-foj-display--line-height: 1.1;
+  --text-foj-display--font-weight: 600;
+  --text-foj-display--letter-spacing: -0.025em;
+  --text-foj-headline: 1.5rem;
+  --text-foj-headline--line-height: 1.2;
+  --text-foj-headline--font-weight: 700;
+  --text-foj-headline--letter-spacing: 0em;
+  --text-foj-title: 1.125rem;
+  --text-foj-title--line-height: 1.3;
+  --text-foj-title--font-weight: 600;
+  --text-foj-title--letter-spacing: 0.025em;
+  --text-foj-body: 0.875rem;
+  --text-foj-body--line-height: 1.5;
+  --text-foj-body--font-weight: 400;
+  --text-foj-body--letter-spacing: 0em;
+  --text-foj-label: 0.75rem;
+  --text-foj-label--line-height: 1;
+  --text-foj-label--font-weight: 600;
+  --text-foj-label--letter-spacing: 0.05em;
+  --text-foj-micro: 0.625rem;
+  --text-foj-micro--line-height: 1.3;
+  --text-foj-micro--font-weight: 600;
+  --text-foj-micro--letter-spacing: 0.05em;
+
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 9999px;
+
+  --blur-glass: 24px;
+  --shadow-glass: inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --ease-foj: cubic-bezier(0.23, 1, 0.32, 1);
+  --spacing-touch: 44px;
+
+  /* No Tailwind namespace: emitted as plain variables, no utility. */
+  --glass-sheen: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  /* The one glass button (tokens.ts control; drawn by .glass-control below). */
+  --control-h: 40px;
+  --control-h-touch: 44px;
+  --control-radius: 9999px;
+  --control-fill: rgba(255, 255, 255, 0.06);
+  --control-fill-hover: rgba(255, 255, 255, 0.1);
+  --control-edge: rgba(255, 255, 255, 0.1);
+  --control-active-fill: rgba(6, 182, 212, 0.16);
+  --control-active-fill-hover: rgba(6, 182, 212, 0.26);
+  --control-active-edge: rgba(34, 211, 238, 0.35);
+  --control-blur: 16px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-touch: 44px;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --duration-slower: 500ms;
+}
+
 
 body,
 html {
@@ -44,6 +182,134 @@ html {
 /* A full-screen overlay (role panel, dialog) padded by --pad on every side
    plus the insets: `[--pad:1rem] safe-pad` is `p-4` in a browser tab. Its
    backdrop (absolute inset-0) still covers the whole screen. */
+/* ── The one glass button (iteration 2) ─────────────────────────────────────
+   Every control in the chrome is drawn by these few rules, from the control
+   tokens above (tokens.ts `control`): one height (44px on touch), one capsule
+   radius, one fill over the chrome glass, one hairline, one blur, and the accent
+   tint for the one that is on. Unlayered on purpose: unlayered rules outrank
+   Tailwind's layers, so they also restyle the kit's own buttons (BoardUI, React
+   Bits, coss) without editing them. Layout (padding, gap, alignment) stays a
+   utility on each button.
+   - .glass-control: a button on its own (Reset view, the fields bar, a panel action).
+   - .glass-group:   a glass strip holding buttons (the dock, the Sources / Status pill).
+   - .glass-item:    a button inside a .glass-group: same size and radius, it shares
+                     the strip's fill (no glass on glass) and only tints on hover or when on.
+   - .glass-primary: with .glass-control, the one main action of a screen (always tinted). */
+.glass-control,
+.glass-group {
+  background-color: var(--color-glass-fill);
+  background-image: linear-gradient(var(--control-fill), var(--control-fill));
+  border: 1px solid var(--control-edge);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: blur(var(--control-blur));
+  backdrop-filter: blur(var(--control-blur));
+}
+.glass-group {
+  border-radius: calc(var(--control-radius));
+}
+.glass-control,
+.glass-item {
+  height: var(--control-h);
+  min-width: var(--control-h);
+  border-radius: var(--control-radius);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-foj), background-image var(--duration-fast) var(--ease-foj),
+    border-color var(--duration-fast) var(--ease-foj), color var(--duration-fast) var(--ease-foj);
+}
+.glass-item {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .glass-control,
+  .glass-item {
+    height: var(--control-h-touch);
+    min-width: var(--control-h-touch);
+  }
+}
+/* Icons take the text colour. */
+.glass-control svg,
+.glass-item svg {
+  color: inherit;
+}
+.glass-control:hover:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(var(--control-fill-hover), var(--control-fill-hover));
+  color: var(--color-ink);
+}
+.glass-item:hover:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--control-fill-hover);
+  color: var(--color-ink);
+}
+.glass-control:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']),
+.glass-item:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']),
+.glass-primary {
+  background-image: linear-gradient(var(--control-active-fill), var(--control-active-fill));
+  border-color: var(--control-active-edge);
+  color: var(--color-accent-ink);
+}
+.glass-item:is([aria-pressed='true'], [data-active='true'], [aria-current='page'], [aria-expanded='true']):hover {
+  background-color: transparent;
+}
+.glass-primary {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.glass-primary:hover:not(:disabled, [aria-disabled='true']) {
+  background-image: linear-gradient(var(--control-active-fill-hover), var(--control-active-fill-hover));
+}
+.glass-control:is(:disabled, [aria-disabled='true']),
+.glass-item:is(:disabled, [aria-disabled='true']) {
+  opacity: 0.4;
+  cursor: default;
+}
+.glass-control:focus-visible,
+.glass-item:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+/* The view switcher inside a group: the sliding thumb is the accent tint, and the
+   selected segment's text is the accent (the segment itself stays clear). */
+.glass-segments {
+  background: transparent;
+  padding: 0;
+  gap: 2px;
+}
+.glass-segments > span[aria-hidden] {
+  background-color: transparent;
+  background-image: linear-gradient(var(--control-active-fill), var(--control-active-fill));
+  border: 1px solid var(--control-active-edge);
+  border-radius: var(--control-radius);
+  box-shadow: none;
+}
+.glass-segments > .glass-item[data-selected] {
+  color: var(--color-accent-ink);
+  background-color: transparent;
+}
+/* A hairline between the groups of a .glass-group. */
+.glass-sep {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--control-edge);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-control,
+  .glass-item {
+    transition: none;
+  }
+}
+
 .safe-pad {
   padding: calc(var(--pad, 0px) + var(--safe-top)) calc(var(--pad, 0px) + var(--safe-right))
     calc(var(--pad, 0px) + var(--safe-bottom)) calc(var(--pad, 0px) + var(--safe-left));
@@ -106,8 +372,8 @@ canvas {
   background-color: rgba(255, 255, 255, 0.06);
 }
 .dark-field::placeholder {
-  color: #6b7280;
-  -webkit-text-fill-color: #6b7280;
+  color: #9ca3af;
+  -webkit-text-fill-color: #9ca3af;
   opacity: 1;
 }
 .dark-field:-webkit-autofill,
@@ -293,6 +559,23 @@ canvas {
   [data-print-modal] .text-gray-600 {
     color: #4b5563 !important;
   }
+
+  /* The same flattening for the token classes the windows use since the
+     revamp (surfaces and tints, ink colours). */
+  [data-print-modal] [class*="bg-surface-"],
+  [data-print-modal] [class*="bg-accent-soft"],
+  [data-print-modal] [class*="bg-exposure-"] {
+    background: transparent !important;
+  }
+
+  [data-print-modal] .text-ink,
+  [data-print-modal] .text-ink-secondary {
+    color: #111827 !important;
+  }
+
+  [data-print-modal] .text-ink-muted {
+    color: #4b5563 !important;
+  }
 }
 
 /* drei <Html> labels — outer host z-index is rewritten from camera distance.
@@ -320,6 +603,26 @@ canvas {
 .foj-job-label--recessed {
   z-index: 1 !important;
   opacity: 0.28;
+}
+/* With a mouse, job labels rest faded and only the hovered one lights up
+   (Iteration 2, Step 4d). Touch screens have no hover, and a tap on a
+   labelled job opens it, so there they stay lit. */
+@media (hover: hover) {
+  .foj-job-label--resting {
+    opacity: 0.28;
+  }
+}
+.foj-job-label--resting,
+.foj-job-label--recessed,
+.foj-job-label--front {
+  transition: opacity 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foj-job-label--resting,
+  .foj-job-label--recessed,
+  .foj-job-label--front {
+    transition: none;
+  }
 }
 
 /* Family names, field names and job labels swap with zoom: the old set fades
@@ -422,4 +725,20 @@ canvas {
   .iu-school--leave { animation: iu-school-fade 180ms ease-in reverse both; }
   .iu-school__shimmer,
   .iu-school__spark { display: none; }
+}
+
+/* The year slider's ruler (kit TimeScrubber): a little lower in the glass card, and on a
+   short screen (a phone on its side) one slim row with no year labels under the ticks.
+   Its year labels are 12px, the app's smallest text (Step 5; the kit draws 11px). */
+.year-scrub .tms-ruler { height: 50px; margin-top: 0; }
+.year-scrub .tms-hour { font-size: 12px; }
+@media (max-height: 480px) {
+  .year-scrub .tms-ruler { height: 26px; }
+  .year-scrub .tms-hour { display: none; }
+  .year-scrub .tms-tick { top: 4px; }
+  .year-scrub .tms-mark { top: 0; height: 22px; }
+}
+/* Revamp Step 5: on a touch screen the slim ruler still takes a 44px-tall touch (9px above and below, unseen). */
+@media (max-height: 480px) and (pointer: coarse) {
+  .year-scrub .tms-ruler::after { content: ''; position: absolute; inset: -9px 0; }
 }

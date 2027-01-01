@@ -69,7 +69,7 @@ describe('roadmap report', () => {
         const links = [...doc.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]);
         expect(links).toEqual([['Open course', COURSE.href]]);
         const text = doc.body.textContent!;
-        expect(text).toContain('Courses & Certifications');
+        expect(text).toContain('Courses & certifications');
         expect(text).toContain('No Link Course');
         expect(text).toContain('Made Up');
         expect(text).toContain('Tools & Platforms');
