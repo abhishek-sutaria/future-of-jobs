@@ -182,4 +182,35 @@ describe('a job name on a field', () => {
         await fire('pointerup', x, y);
         expect(openRole).toHaveBeenCalledTimes(1);
     });
+
+    /** A finger lifting: true when the page used the tap, so the browser sends no click after it. */
+    const liftUsesTap = () => {
+        const e = new Event('touchend', { bubbles: true, cancelable: true });
+        three.canvas.dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+
+    it('a tap that opens a job keeps its click from the panel under the finger; no other touch or click is used up', async () => {
+        const { title, x, y } = await findCard();
+        // On touch a name is a chip: its middle is where the card was found.
+        await away();
+        await fire('pointerdown', x, y, 'touch');
+        await fire('pointerup', x, y, 'touch');
+        expect(opened()).toEqual([title]);
+        expect(liftUsesTap()).toBe(true);
+        // That tap only: the next lift is its own.
+        expect(liftUsesTap()).toBe(false);
+
+        // A drag opens nothing, and its touch is left alone.
+        await fire('pointerdown', x, y, 'touch');
+        await fire('pointerup', x + 40, y, 'touch');
+        expect(liftUsesTap()).toBe(false);
+
+        // A mouse opens the job as before and uses up nothing.
+        await moveTo(x, y);
+        await fire('pointerdown', x, y);
+        await fire('pointerup', x, y);
+        expect(opened()).toEqual([title, title]);
+        expect(liftUsesTap()).toBe(false);
+    });
 });

@@ -6,8 +6,17 @@ import { YEAR_MIN, YEAR_MAX } from '../config/constants';
 import { Scrub } from './kit/TimeScrubber';
 import Counter from './kit/Counter';
 
-/** The ruler runs in tenths of a year: the old range input's 0.1 step, on whole units. */
+/** The ruler runs in tenths of a year, so the peaks change smoothly under the hand; it settles on whole years (step). */
 const TENTHS = 10;
+
+/**
+ * The year for a place on the ruler: the nearest tenth, but not up to a half before the mark is there.
+ * At 2029.47 the nearest is 2029.5 and the number would say 2030, while the mark settles on 2029.
+ */
+const yearAt = (u: number) => {
+    const tenth = Math.round(u);
+    return (tenth > u && tenth % TENTHS === TENTHS / 2 ? tenth - 1 : tenth) / TENTHS;
+};
 
 /** The slider's one line (iteration 2, B9): what peak height is, and its source. */
 const CAPTION = 'Peak height = number of jobs (BLS)';
@@ -52,10 +61,10 @@ export const YearSlider: React.FC = () => {
                     <div className="relative flex-1 min-w-0">
                         <Scrub
                             value={year * TENTHS}
-                            onChange={(u) => setYear(Math.round(u) / TENTHS)}
+                            onChange={(u) => setYear(yearAt(u))}
                             min={YEAR_MIN * TENTHS}
                             max={YEAR_MAX * TENTHS}
-                            step={1}
+                            step={TENTHS}
                             fit
                             tickEvery={TENTHS}
                             majorEvery={TENTHS}

@@ -4,6 +4,7 @@ import { Z } from '../../config/layers';
 import { CloseButton } from './CloseButton';
 import { getKit, usePrefetchKit, type KitModule } from '../kitChunk';
 import { WINDOW_ATTR } from './windowOpen';
+import { windowOpener } from '../../utils/windowOpener';
 
 interface ModalProps {
     isOpen: boolean;
@@ -165,7 +166,7 @@ function PlainModal({ isOpen, onClose, title, children, chrome, footer, size = '
 
     useEffect(() => {
         if (!isOpen) return;
-        previousFocus.current = document.activeElement as HTMLElement;
+        previousFocus.current = windowOpener();
         document.addEventListener('keydown', handleKeyDown);
         document.body.style.overflow = 'hidden';
 

@@ -473,7 +473,18 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             world.setPathsCard(null);
         };
 
+        // A tap opens a job on pointerup, and the browser sends the same tap's mouse events and click
+        // after it, to whatever is under the finger by then: a button of the panel that has just opened
+        // ("View methodology"). Cancelling the tap's touchend is how a page says it has used the tap,
+        // so no click follows (docs/final-phone-check/NOTES.md). A mouse has no touchend.
+        let tapOpenedJob = false;
+        const onTouchEnd = (e: TouchEvent) => {
+            if (tapOpenedJob && e.cancelable) e.preventDefault();
+            tapOpenedJob = false;
+        };
+
         const onDown = (e: PointerEvent) => {
+            tapOpenedJob = false;
             if (e.button !== 0) return;
             const { x, y } = local(e.clientX, e.clientY);
             press.down(e.clientX, e.clientY, performance.now(), hitLabel(x, y, e.pointerType === 'touch'));
@@ -522,7 +533,10 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             setTappedKey(null);
             if (action?.kind === 'family') world.focusFamily(action.id);
             if (action?.kind === 'field') world.focusContinent(action.code);
-            if (action?.kind === 'role') world.openRole(scene.peakByKey.get(action.key)!.entry);
+            if (action?.kind === 'role') {
+                tapOpenedJob = e.pointerType === 'touch';
+                world.openRole(scene.peakByKey.get(action.key)!.entry);
+            }
         };
 
         const onMove = (e: PointerEvent) => {
@@ -601,6 +615,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
         el.addEventListener('pointerdown', onDown, true);
         el.addEventListener('pointerup', onUp);
         el.addEventListener('pointercancel', press.drop);
+        el.addEventListener('touchend', onTouchEnd, { passive: false });
         el.addEventListener('pointermove', onMove);
         el.addEventListener('pointerleave', onLeave);
         return () => {
@@ -608,6 +623,7 @@ export const WorldMarkers: React.FC<{ scene: WorldScene }> = ({ scene }) => {
             el.removeEventListener('pointerdown', onDown, true);
             el.removeEventListener('pointerup', onUp);
             el.removeEventListener('pointercancel', press.drop);
+            el.removeEventListener('touchend', onTouchEnd);
             el.removeEventListener('pointermove', onMove);
             el.removeEventListener('pointerleave', onLeave);
             el.style.cursor = '';

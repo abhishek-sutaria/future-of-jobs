@@ -1,13 +1,15 @@
 /**
  * Support file for kit/CenterMorphModal.tsx (revamp Step 3), from beUI's registry item
  * https://beui.dev/r/center-morph-modal.json (fetched 2026-12-20). License: MIT (beUI, Saurabh Chauhan).
- * Changes: import paths only.
+ * Changes: import paths; the element that gets focus back is utils/windowOpener's (Safari leaves focus on the
+ * page body when a button is clicked).
  */
 /* ---- source file: lib/hooks/use-focus-trap.ts ---- */
 "use client";
 
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { cycleTab, focusFirstIn } from "./focusable";
+import { windowOpener } from "../../../../utils/windowOpener";
 import { inLayerAbove, type Layer, openLayer, ownsEscape, trapAbove } from "./layers";
 
 export interface FocusTrapOptions {
@@ -49,10 +51,7 @@ export function useFocusTrap(
       },
     };
     const closeLayer = openLayer(layer);
-    const returnFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const returnFocus = windowOpener();
     if (!panel.current.contains(document.activeElement)) focusFirstIn(panel.current);
 
     const onFocus = (event: FocusEvent) => {

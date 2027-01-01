@@ -96,13 +96,13 @@ export const TaskSplitView: React.FC = () => {
             style={{ background: 'radial-gradient(circle at 50% 0%, var(--color-ground-inner) 0%, var(--color-ground) 70%)' }}
         >
           <div
-            className="absolute inset-x-0 bottom-0 overflow-y-auto custom-scrollbar"
+            // From 1024px the right padding keeps the rows clear of the floating Sources pill,
+            // bottom-right in this view. Narrower (an upright iPad) the sidebar and that padding
+            // left the page a strip with its figures cut off, so the rows scroll past the pill.
+            className={`absolute inset-x-0 bottom-0 overflow-y-auto custom-scrollbar ${isMobile ? '' : 'lg:pr-[230px]'}`}
             style={{
                 top: topInset,
                 paddingLeft: isMobile ? undefined : MAP_SIDEBAR.CLEARANCE_PX,
-                // Keeps the rows clear of the floating Sources pill, which sits
-                // bottom-right in this view and would otherwise cover a role name.
-                paddingRight: isMobile ? undefined : 230,
             }}
           >
             <div className="mx-auto w-full max-w-4xl px-5 md:px-8 pt-1 pb-28">

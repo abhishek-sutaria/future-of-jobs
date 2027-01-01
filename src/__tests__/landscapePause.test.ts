@@ -24,6 +24,17 @@ describe('Landscape GL pause hardening', () => {
         expect(src).toMatch(/bumpInteraction,\s*year,\s*mapView,\s*selectedJob,\s*route,\s*canvasKey,\s*selectedOccupationSoc,\s*focusedContinent,\s*focusedFamily,\s*drawnStage,\s*kelleyOnly,\s*school,\s*focusRequestId,\s*careerPathsOpen,\s*pathsSelection,\s*pathsCardKey\]/);
     });
 
+    it('draws a paused map again for a moment after a resize: an idle phone turned on its side, a panel open', () => {
+        // In real WebKit and Chromium: docs/final-phone-check/NOTES.md.
+        expect(src).toMatch(/window\.addEventListener\('resize', onResize\)/);
+        expect(src).toMatch(/setTimeout\(\(\) => setResized\(false\), RESIZE_REDRAW_MS\)/);
+        expect(src).toMatch(/selectedJob != null && !resized/);
+        expect(src).toMatch(/selectedOccupationSoc != null && !resized/);
+        expect(src).toMatch(/isMobile && mobileIdle && !landingOn && !resized/);
+        // Hidden views stay paused.
+        expect(src).not.toMatch(/tabHidden && !resized|careerPathsOpen && !resized/);
+    });
+
     it('wakes the loop when Paths mode draws or changes its lines', () => {
         expect(src).toMatch(/const pathsSelection = useWorldStore\(\(s\) => s\.pathsSelection\);/);
         expect(src).toMatch(/careerPathsOpen,\s*pathsSelection,\s*pathsCardKey\]\);/);

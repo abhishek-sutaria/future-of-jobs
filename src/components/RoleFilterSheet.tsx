@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from './ui/Modal';
-import { RoleFilterChrome, RoleFilterRow } from './RoleSelectorBody';
+import { RoleFilterChrome, RoleFilterEmpty, RoleFilterRow } from './RoleSelectorBody';
 import { useStore } from '../store';
 import { useFilterRoles } from '../hooks/useFilterRoles';
 import { ROLE_LIST_DOT_COLOR } from '../config/theme';
@@ -62,6 +62,7 @@ export const RoleFilterSheet: React.FC<RoleFilterSheetProps> = ({ isOpen, onClos
                     onToggle={() => toggleRoleOnMap(job.id)}
                 />
             ))}
+            <RoleFilterEmpty show={searchQuery !== '' && filteredJobs.length === 0} />
         </div>
     );
 
